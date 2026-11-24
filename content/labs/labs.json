@@ -1,0 +1,202 @@
+[
+ {
+  "id": "lab1",
+  "title": "Multi-Tool Agent with Escalation Logic",
+  "domains": [
+   "D1",
+   "D2",
+   "D5"
+  ],
+  "objective": "Build an Agent SDK or API-loop support agent with 3-4 MCP tools, structured errors, a hook that enforces a business rule, and multi-concern handling.",
+  "optional_cost_note": "needs API key? yes (low volume; a handful of short agent runs)",
+  "steps": [
+   {
+    "id": "lab1-s1",
+    "text": "Define 3-4 tools (e.g. get_customer, lookup_order, process_refund, escalate_to_human) where at least two are similar; write detailed descriptions covering inputs, example queries, edge cases, and boundaries versus the similar tool.",
+    "hint": "Descriptions are the primary selection mechanism. State when to use AND when not to use each tool.",
+    "snippet": "tools = [\n  {'name': 'get_customer',\n   'description': 'Look up a customer by email or customer ID. Use FIRST in any account workflow; returns a verified customer ID. Not for order details (use lookup_order). If several customers match, returns all candidates.',\n   'input_schema': {'type': 'object', 'properties': {'email': {'type': 'string'}, 'customer_id': {'type': 'string'}}}},\n  {'name': 'lookup_order',\n   'description': 'Fetch one order by order number (format ORD-12345). Requires a verified customer ID. Not for customer profile data (use get_customer).',\n   'input_schema': {'type': 'object', 'properties': {'order_id': {'type': 'string'}, 'customer_id': {'type': 'string'}}, 'required': ['order_id', 'customer_id']}}\n]"
+   },
+   {
+    "id": "lab1-s2",
+    "text": "Implement the agentic loop: continue while stop_reason == 'tool_use', terminate on 'end_turn', and append the assistant content plus a user message of tool_result blocks each iteration.",
+    "hint": "Do not parse the text for 'done' and do not use an iteration cap as the primary stop; a max-iteration guard is only a safety net.",
+    "snippet": "import anthropic\nclient = anthropic.Anthropic()\nmessages = [{'role': 'user', 'content': user_text}]\nwhile True:\n    resp = client.messages.create(model=MODEL, max_tokens=1024, tools=tools, messages=messages)\n    if resp.stop_reason == 'end_turn':\n        break\n    if resp.stop_reason == 'tool_use':\n        messages.append({'role': 'assistant', 'content': resp.content})\n        results = []\n        for b in resp.content:\n            if b.type == 'tool_use':\n                out = run_tool(b.name, b.input)  # returns (text, is_error)\n                results.append({'type': 'tool_result', 'tool_use_id': b.id, 'content': out[0], 'is_error': out[1]})\n        messages.append({'role': 'user', 'content': results})\n    else:\n        break  # max_tokens, refusal, etc."
+   },
+   {
+    "id": "lab1-s3",
+    "text": "Return structured MCP-style tool errors with isError true and errorCategory (transient/validation/permission, plus business), isRetryable, and a human-readable message. Trigger and test each error type.",
+    "hint": "errorCategory and isRetryable are design conventions placed inside the result content, not MCP spec fields. Business-rule violations get isRetryable false plus a customer-friendly explanation.",
+    "snippet": "import json\ndef tool_error(category, retryable, message):\n    return {\n        'isError': True,\n        'content': [{'type': 'text', 'text': json.dumps({\n            'errorCategory': category,   # transient | validation | business | permission\n            'isRetryable': retryable,\n            'message': message})}]\n    }\n\ntool_error('transient', True, 'Order service timed out. Retry in a few seconds.')\ntool_error('validation', False, 'order_id must look like ORD-12345.')\ntool_error('business', False, 'Refunds are not allowed after 30 days.')"
+   },
+   {
+    "id": "lab1-s4",
+    "text": "Distinguish an access failure (error result) from a valid empty result (success, zero matches) in lookup_order, and verify the agent reacts differently to each.",
+    "hint": "Empty matches are NOT errors: return success with an empty list. A timeout is an error with transient category.",
+    "snippet": "def lookup_order(order_id, customer_id):\n    try:\n        rows = db.query(order_id, customer_id)\n    except TimeoutError:\n        return tool_error('transient', True, 'Order DB timeout')\n    # valid empty result: query succeeded, nothing matched\n    return {'isError': False, 'content': [{'type': 'text', 'text': json.dumps({'orders': rows})}]}"
+   },
+   {
+    "id": "lab1-s5",
+    "text": "Add a PreToolUse hook that intercepts process_refund and denies amounts above a threshold (e.g. 500), redirecting the agent to escalate_to_human. Test an under-threshold and over-threshold refund.",
+    "hint": "Deterministic enforcement beats a prompt rule. Denial reason text reaches Claude so it can redirect. Docs: shell hooks block with exit code 2; SDK callbacks return permissionDecision deny.",
+    "snippet": "# NOTE: matcher/class names differ by SDK version — confirm against the current Agent SDK hooks docs before relying on this.\nasync def refund_guard(input_data, tool_use_id, context):\n    if input_data.get('tool_name') != 'mcp__support__process_refund':\n        return {}\n    amount = input_data['tool_input'].get('amount', 0)\n    if amount > 500:\n        return {'hookSpecificOutput': {\n            'hookEventName': 'PreToolUse',\n            'permissionDecision': 'deny',\n            'permissionDecisionReason': 'Refunds over $500 require a human. Call escalate_to_human instead.'}}\n    return {}\n\noptions = ClaudeAgentOptions(\n    hooks={'PreToolUse': [HookMatcher(matcher='mcp__support__process_refund', hooks=[refund_guard])]})"
+   },
+   {
+    "id": "lab1-s6",
+    "text": "Add a programmatic prerequisite gate (hook or loop check) that blocks lookup_order and process_refund until get_customer has returned a verified customer ID. Verify the block triggers when the model tries to skip it.",
+    "hint": "Keep a verified_customer flag in state, set when get_customer succeeds; check it in the PreToolUse path.",
+    "snippet": "state = {'verified_customer_id': None}\nasync def prereq_gate(input_data, tool_use_id, context):\n    name = input_data.get('tool_name', '')\n    if name.endswith(('lookup_order', 'process_refund')) and not state['verified_customer_id']:\n        return {'hookSpecificOutput': {\n            'hookEventName': 'PreToolUse',\n            'permissionDecision': 'deny',\n            'permissionDecisionReason': 'Call get_customer and obtain a verified customer ID first.'}}\n    return {}"
+   },
+   {
+    "id": "lab1-s7",
+    "text": "Test a multi-concern message (e.g. a refund request plus an address change): confirm the agent decomposes it, handles each concern with shared context, and synthesizes one unified reply. Also test an explicit 'get me a human' request escalates immediately with a structured handoff summary.",
+    "hint": "Handoff fields: customer ID, root cause, refund amount, recommended action; the human has no transcript.",
+    "snippet": "escalate_tool = {\n  'name': 'escalate_to_human',\n  'description': 'Hand off to a human agent. Use when the customer asks for a human, policy is silent/ambiguous, or no progress is possible. Provide a self-contained summary.',\n  'input_schema': {'type': 'object', 'properties': {\n      'customer_id': {'type': 'string'}, 'root_cause': {'type': 'string'},\n      'refund_amount': {'type': ['number', 'null']}, 'recommended_action': {'type': 'string'}},\n    'required': ['customer_id', 'root_cause', 'recommended_action']}}"
+   }
+  ]
+ },
+ {
+  "id": "lab2",
+  "title": "Claude Code for Team Development Workflow",
+  "domains": [
+   "D3",
+   "D2"
+  ],
+  "objective": "Configure project CLAUDE.md, path-scoped rules, a forked skill, and MCP servers (project and personal), then test plan mode vs direct execution.",
+  "optional_cost_note": "needs API key? no API key needed beyond your normal Claude Code login; LOW COST (config exercise, a few short sessions)",
+  "steps": [
+   {
+    "id": "lab2-s1",
+    "text": "Create a project-level CLAUDE.md with universal standards (coding style, test commands, review expectations). Optionally use @import for a package-specific standards file. Check what loaded with /memory (guide) or /context all (docs).",
+    "hint": "Project CLAUDE.md is shared via VCS; ~/.claude/CLAUDE.md is personal and a new teammate would not get it. Keep it concise.",
+    "snippet": "# Project standards\n- Use TypeScript strict mode.\n- Run `npm test` before finishing a change.\n- Public API changes need a changelog entry.\n\n@docs/standards/api-conventions.md"
+   },
+   {
+    "id": "lab2-s2",
+    "text": "Create two files in .claude/rules/ with paths: frontmatter (one for src/api/**/*, one for **/*.test.*), then test that each loads only when you edit a matching file.",
+    "hint": "paths: is the only frontmatter field read. Globs match across directories, which a subdirectory CLAUDE.md cannot do for scattered test files.",
+    "snippet": "---\npaths:\n  - \"src/api/**/*\"\n---\n# API conventions\n- Validate all inputs; return the standard error envelope.\n\n<!-- second file: .claude/rules/testing.md -->\n---\npaths:\n  - \"**/*.test.*\"\n---\n# Testing conventions\n- Use shared fixtures; one behavior per test."
+   },
+   {
+    "id": "lab2-s3",
+    "text": "Create a project skill in .claude/skills/<name>/SKILL.md with context: fork, allowed-tools, and argument-hint. Invoke it and verify its verbose output stays out of the main conversation.",
+    "hint": "context: fork runs the skill in an isolated sub-agent. Docs caveat: allowed-tools pre-approves tools; it does not hard-restrict.",
+    "snippet": "---\nname: analyze-module\ndescription: Analyze a module's structure and report a short summary\ncontext: fork\nallowed-tools: Read Grep Glob\nargument-hint: [module-path]\n---\nAnalyze $ARGUMENTS: list exported functions, callers, and risks. Return a concise summary only."
+   },
+   {
+    "id": "lab2-s4",
+    "text": "Add a team MCP server in project .mcp.json using ${GITHUB_TOKEN} env var expansion, and a personal experimental server in ~/.claude.json (e.g. via claude mcp add --scope user). Verify both servers' tools are available with /mcp.",
+    "hint": "Never commit the literal token. All configured servers' tools are available at once. Project servers may ask for approval in interactive mode.",
+    "snippet": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.githubcopilot.com/mcp/\",\n      \"headers\": { \"Authorization\": \"Bearer ${GITHUB_TOKEN}\" }\n    }\n  }\n}\n\n# personal server (user scope, stored in ~/.claude.json):\n# claude mcp add --scope user --transport stdio my-experiment -- npx -y my-experimental-server"
+   },
+   {
+    "id": "lab2-s5",
+    "text": "Test plan mode vs direct execution on three tasks: (a) a single-file bug fix, (b) a multi-file library migration, (c) a new feature with multiple valid approaches. Record which mode fit each and why.",
+    "hint": "Direct for small well-scoped fixes with a clear stack trace; plan mode for multi-file, architectural, or multiple-approach work. Enter plan mode with Shift+Tab, /plan, or --permission-mode plan.",
+    "snippet": "# Plan mode from the CLI:\nclaude --permission-mode plan \"Migrate all date handling from moment to date-fns across the repo\"\n\n# Expected mapping to record in your notes:\n# (a) single-file bug fix        -> direct execution\n# (b) multi-file migration       -> plan mode first\n# (c) feature, several designs   -> plan mode, compare approaches"
+   }
+  ]
+ },
+ {
+  "id": "lab3",
+  "title": "Structured Data Extraction Pipeline",
+  "domains": [
+   "D4",
+   "D5"
+  ],
+  "objective": "Build an extraction tool with a JSON schema, a validation-retry loop, few-shot examples, a Message Batches run with custom_id recovery, and a human-review routing plan.",
+  "optional_cost_note": "needs API key? yes (use a handful of sample docs; Batches are 50% cheaper but keep volume small)",
+  "steps": [
+   {
+    "id": "lab3-s1",
+    "text": "Define an extraction tool whose input_schema has required and optional fields, nullable fields for info that may be absent, and an enum with 'other' plus a detail string. Call it with tool_choice 'any' (or forced) and read the result from the tool_use block.",
+    "hint": "Schema removes syntax errors only. Nullable prevents fabrication. Docs caveat: forced tool_choice returns 400 on some newer models; auto plus strict is the fallback.",
+    "snippet": "extract_tool = {\n  'name': 'extract_invoice',\n  'description': 'Extract structured fields from an invoice. Use null when a field is not present in the document.',\n  'input_schema': {'type': 'object', 'properties': {\n      'invoice_number': {'type': 'string'},\n      'po_number': {'type': ['string', 'null']},\n      'stated_total': {'type': 'number'},\n      'calculated_total': {'type': 'number'},\n      'category': {'type': 'string', 'enum': ['goods', 'services', 'subscription', 'unclear', 'other']},\n      'category_detail': {'type': ['string', 'null']}},\n    'required': ['invoice_number', 'stated_total', 'calculated_total', 'category']}}\nresp = client.messages.create(model=MODEL, max_tokens=1024, tools=[extract_tool],\n    tool_choice={'type': 'any'}, messages=[{'role': 'user', 'content': doc_text}])\ndata = next(b.input for b in resp.content if b.type == 'tool_use')"
+   },
+   {
+    "id": "lab3-s2",
+    "text": "Run the tool on a document that lacks a PO number and confirm po_number comes back null rather than a fabricated value.",
+    "hint": "If the model invents a value, make the field explicitly nullable and say so in the description or a few-shot example.",
+    "snippet": "assert data['po_number'] is None, 'fabricated value for absent field'"
+   },
+   {
+    "id": "lab3-s3",
+    "text": "Add semantic validation (e.g. Pydantic or jsonschema plus custom checks such as calculated_total == stated_total) and a retry loop that sends the original document, the failed extraction, and the specific validation errors. Track which failures are retry-resolvable versus information absent from the source.",
+    "hint": "Retries fix format/structural errors, not missing information. Cap retries.",
+    "snippet": "def validate(d):\n    errs = []\n    if abs(d['calculated_total'] - d['stated_total']) > 0.01:\n        errs.append('calculated_total does not match stated_total')\n    return errs\n\nfor attempt in range(3):\n    errs = validate(data)\n    if not errs:\n        break\n    followup = f'Document:\\n{doc_text}\\n\\nPrevious extraction: {data}\\nValidation errors: {errs}\\nRe-extract and fix only these.'\n    resp = client.messages.create(model=MODEL, max_tokens=1024, tools=[extract_tool],\n        tool_choice={'type': 'any'}, messages=[{'role': 'user', 'content': followup}])\n    data = next(b.input for b in resp.content if b.type == 'tool_use')"
+   },
+   {
+    "id": "lab3-s4",
+    "text": "Add 2-4 few-shot examples covering varied document formats (inline citations vs bibliographies, narrative vs tables) and compare null/empty extraction rates before and after.",
+    "hint": "Show the format and the reasoning for ambiguous cases; keep examples targeted.",
+    "snippet": "few_shot = (\n  'Example 1 (table): | Item | Qty | Price | -> line_items=[{item, qty, price}]\\n'\n  'Example 2 (narrative): \"We bought two widgets at $5\" -> line_items=[{item:\"widget\", qty:2, price:5}]\\n'\n  'If a field is not stated anywhere, return null; do not guess.')"
+   },
+   {
+    "id": "lab3-s5",
+    "text": "Submit ~100 documents through the Message Batches API with a unique custom_id per request, poll until processing_status is ended, and identify failures by custom_id.",
+    "hint": "Batches: 50% cost, up to 24h, no latency SLA, no multi-turn tool calling within a single request. custom_id matches results to requests (docs: 1-64 chars, letters/digits/_/-).",
+    "snippet": "batch = client.messages.batches.create(requests=[\n  {'custom_id': f'doc-{i}',\n   'params': {'model': MODEL, 'max_tokens': 1024, 'tools': [extract_tool],\n              'messages': [{'role': 'user', 'content': text}]}}\n  for i, text in enumerate(docs)])\n# poll: client.messages.batches.retrieve(batch.id).processing_status == 'ended'\nfor r in client.messages.batches.results(batch.id):\n    if r.result.type != 'succeeded':\n        failed_ids.append(r.custom_id)"
+   },
+   {
+    "id": "lab3-s6",
+    "text": "Resubmit only the failed custom_ids with a modification (e.g. chunk documents that exceeded context), and compute your submission window from an SLA (e.g. a 30-hour SLA with 24-hour batch processing means 4-hour submission windows).",
+    "hint": "Refine prompts on a small sample before large batches to maximize first-pass success.",
+    "snippet": "retry_requests = [make_request(cid + '-retry', chunk) for cid in failed_ids for chunk in split_doc(docs_by_id[cid])]\nclient.messages.batches.create(requests=retry_requests)\n# SLA math: window = SLA_hours - 24 = 30 - 24 = 6h max; use 4h windows for margin"
+   },
+   {
+    "id": "lab3-s7",
+    "text": "Design human review routing: output field-level confidence, calibrate thresholds on a labeled validation set, route low-confidence or conflicting extractions to reviewers, and report accuracy per document type and per field (stratified sample) rather than only in aggregate.",
+    "hint": "A 97% aggregate can hide a weak document type or field.",
+    "snippet": "from collections import defaultdict\nstats = defaultdict(lambda: [0, 0])  # (doc_type, field) -> [correct, total]\nfor s in labeled_sample:\n    for f, ok in s.field_correct.items():\n        stats[(s.doc_type, f)][0] += ok\n        stats[(s.doc_type, f)][1] += 1\nneeds_review = [k for k, (c, n) in stats.items() if c / n < 0.95]"
+   }
+  ]
+ },
+ {
+  "id": "lab4",
+  "title": "Multi-Agent Research Pipeline",
+  "domains": [
+   "D1",
+   "D2",
+   "D5"
+  ],
+  "objective": "Build a coordinator with web-search and document-analysis subagents, parallel execution, structured outputs with provenance, error propagation, and conflict-aware synthesis.",
+  "optional_cost_note": "needs API key? yes (multiple model calls per run; keep queries small)",
+  "steps": [
+   {
+    "id": "lab4-s1",
+    "text": "Create a coordinator with at least two subagents (web search, document analysis) using AgentDefinition, scoped tools per subagent, and allowedTools including 'Task' (docs: now also 'Agent').",
+    "hint": "Subagents get isolated context. Restrict each subagent's tools to its role. Match both Task and Agent names when detecting spawns.",
+    "snippet": "from claude_agent_sdk import query, ClaudeAgentOptions, AgentDefinition\noptions = ClaudeAgentOptions(\n    allowed_tools=['Task', 'Agent'],\n    agents={\n      'web-searcher': AgentDefinition(\n          description='Finds and summarizes web sources on a given subtopic.',\n          prompt='Search the web. Return claims with source URL and publication date.',\n          tools=['WebSearch', 'WebFetch']),\n      'doc-analyzer': AgentDefinition(\n          description='Analyzes provided documents for facts and quotes.',\n          prompt='Extract claims with evidence excerpt and document name.',\n          tools=['Read', 'Grep'])})"
+   },
+   {
+    "id": "lab4-s2",
+    "text": "Pass findings directly in subagent prompts (content separated from metadata) and confirm a subagent has no access to the coordinator's history. Write the coordinator prompt with goals and quality criteria rather than step-by-step procedure.",
+    "hint": "No automatic inheritance. Include complete prior findings and their source metadata in the prompt string.",
+    "snippet": "coordinator_prompt = '''Goal: produce a cited report on {topic}.\nQuality criteria: cover all major subtopics, every claim has a source and date, flag conflicts.\nSelect only the subagents the query needs. Re-delegate targeted queries if synthesis has gaps.'''\n\nsynthesis_prompt = f'''Findings (content):\\n{findings_json}\\nSources (metadata):\\n{sources_json}\\nWrite the report, keeping claim-source mappings.'''"
+   },
+   {
+    "id": "lab4-s3",
+    "text": "Make the coordinator spawn subagents in parallel by emitting multiple Task calls in one response, and measure latency versus sequential execution.",
+    "hint": "Parallel = several Task tool_use blocks in a single assistant turn. Time both runs.",
+    "snippet": "import time\nt0 = time.time()\n# prompt the coordinator: 'Launch the web-searcher and doc-analyzer subagents at the same time (multiple Task calls in ONE response).'\nasync for msg in query(prompt=coordinator_prompt, options=options):\n    pass\nprint('parallel seconds:', time.time() - t0)"
+   },
+   {
+    "id": "lab4-s4",
+    "text": "Require structured subagent output: claim, evidence excerpt, source URL or document name, publication date. Verify the final synthesis preserves attribution for each claim.",
+    "hint": "Claim-source mappings must survive summarization; dates prevent temporal differences being read as contradictions.",
+    "snippet": "{\n  \"findings\": [\n    {\n      \"claim\": \"Solar capacity grew 24% in 2024\",\n      \"evidence_excerpt\": \"...grew by 24 percent...\",\n      \"source\": \"https://example.org/report\",\n      \"publication_date\": \"2025-03-01\"\n    }\n  ]\n}"
+   },
+   {
+    "id": "lab4-s5",
+    "text": "Simulate a subagent timeout. Verify it does local retry for transient failures, and on failure returns structured error context (failure type, attempted query, partial results) so the coordinator proceeds with partial results and coverage-gap annotations.",
+    "hint": "Anti-patterns: silent empty success, generic 'search unavailable', aborting the whole workflow. Distinguish access failure from a valid empty result.",
+    "snippet": "{\n  \"status\": \"partial\",\n  \"failure_type\": \"timeout\",\n  \"attempted_query\": \"2025 EU battery recycling rates\",\n  \"partial_results\": [{\"claim\": \"...\", \"source\": \"...\"}],\n  \"alternatives\": [\"retry with narrower query\", \"try doc-analyzer on cached reports\"]\n}"
+   },
+   {
+    "id": "lab4-s6",
+    "text": "Feed two credible sources with conflicting values. Verify the report keeps both values with attribution and dates, and separates well-established findings from contested ones.",
+    "hint": "Do not pick a winner arbitrarily; annotate the conflict. The coordinator decides reconciliation before synthesis.",
+    "snippet": "report_template = '''## Well-established\\n- <claim> [source, date]\\n\\n## Contested\\n- <metric>: <value A> ([source A], <date A>) vs <value B> ([source B], <date B>). Possible reason: methodology/date difference.\\n\\n## Coverage gaps\\n- <topic> (source unavailable: timeout)'''"
+   }
+  ]
+ }
+]
