@@ -42,3 +42,10 @@ Desktop: top bar + left navigation (grouped Study / Practise / Reference / App).
 
 ## Accessibility checklist
 Landmarks (header, nav, main), one h1 per page, labelled controls, `aria-expanded` on accordions, `aria-pressed` toggles, `role=timer` (live announcements only at 15 and 5 minutes left), focus moves to the question card when the question changes, route changes move focus to main, tables scroll in a labelled region, glossary terms are real buttons with a dotted underline and an Esc-closable popover.
+
+## Visual pass (calmer, fewer boxes)
+Why: the owner found the app noisy. Every item sat in its own bordered, shadowed card, controls all had heavy outlines, and nothing led the eye.
+- Cheat sheet rebuilt as a reference page, not a card grid. One 760px column. Sections are separated by thin dividers and type size. Tabs are underlined text (sticky, scroll sideways on phone). Rules use big accent numbers. "Two answers look right?" is the one tinted panel. Domains use five equal D1..D5 buttons with the full name as a heading. A "Wrong:" fact gets a red label. Fix ladders are a vertical stepper (step 1 green). Traps use a red cross. Guide vs docs uses a green / blue left rule. Content in `sheet.json` is unchanged.
+- Global: cards lose their shadow; secondary buttons use a soft fill with a light edge (text contrast still passes; inputs and options keep the strong 3:1 border); ghost buttons are muted; page headers have more space below; the Simple/Define switch labels no longer repeat "On/Off" (the switch position and `role=switch` carry the state); the top bar is no longer sticky on phone, which frees about 100px.
+- Practice: the verdict ("Correct" / "Not quite, the right answer is B") now sits between the question and the options, not under the Next button.
+- Contrast check: 0 failures after the changes.

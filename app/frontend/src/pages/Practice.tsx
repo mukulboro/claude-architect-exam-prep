@@ -185,6 +185,14 @@ export default function Practice() {
             </div>
             <div className="q-stem"><Md text={q.stem} /></div>
             {q.type === 'multi' && <div className="q-hint"><Chip tone="warn" icon="info">Choose {need} answers</Chip></div>}
+            {cur.res && (
+              <div className="q-result" ref={feedback} role="status">
+                <div className={'result-banner ' + (cur.res.correct ? 'ok' : 'bad')}>
+                  <Icon name={cur.res.correct ? 'check' : 'x'} size={28} />
+                  <div>{cur.res.correct ? 'Correct' : 'Not quite'}<small>{cur.res.correct ? 'Well done. The answer is' : 'The right answer is'} {cur.res.answer_keys.join(' and ')}.</small></div>
+                </div>
+              </div>
+            )}
             <Options q={q} selected={cur.sel} onPick={pick} locked={!!cur.res} answerKeys={cur.res?.answer_keys}
               why={cur.res?.why_others_wrong} ruleOut={ruleOut} ro={cur.ro}
               onRo={(k, v) => patch({ ro: { ...cur.ro, [k]: v } })} />
@@ -206,11 +214,7 @@ export default function Practice() {
               <span><kbd>A</kbd>–<kbd>E</kbd> choose</span><span><kbd>Enter</kbd> {cur.res ? 'next' : 'check'}</span><span><kbd>F</kbd> flag</span><span><kbd>N</kbd> <kbd>P</kbd> next / back</span><span><kbd>?</kbd> all shortcuts</span>
             </div>
             {cur.res && (
-              <div className="feedback" ref={feedback} role="region" aria-label="Feedback" aria-live="polite">
-                <div className={'result-banner ' + (cur.res.correct ? 'ok' : 'bad')}>
-                  <Icon name={cur.res.correct ? 'check' : 'x'} size={28} />
-                  <div>{cur.res.correct ? 'Correct' : 'Not quite'}<small>{cur.res.correct ? 'Well done. The answer is' : 'The right answer is'} {cur.res.answer_keys.join(' and ')}.</small></div>
-                </div>
+              <div className="feedback" role="region" aria-label="Explanation">
                 <Explain standard={cur.res.explanation} simple={cur.res.explanation_simple} simpleOn={simple} />
                 {cur.res.doc_refs && cur.res.doc_refs.length > 0 && <div className="refs">Read more: {cur.res.doc_refs.join(' · ')}</div>}
                 <Link className="btn btn-secondary" to={`/syllabus/${q.task_statement}`}><Icon name="book" size={18} />Read the note for {q.task_statement}</Link>
