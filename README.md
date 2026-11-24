@@ -24,7 +24,7 @@ git clone <this-repo> && cd <this-repo>
 docker compose up --build        # first build takes a few minutes
 open http://localhost:8000       # Windows/Linux: just open the URL
 # progress is stored in the named volume `ccarf_data` and survives restarts
-make test                        # optional: lint bank + backend tests + smoke
+make check                       # optional: lint the bank + backend tests + smoke test (uses a throwaway server; safe)
 ```
 
 Set your exam date in **Settings** and the dashboard/study plan adapt to it.
@@ -101,11 +101,14 @@ The app works fully without both.
 ## Development
 
 ```bash
-make test                                  # bank lint + backend tests + smoke
+make check                                 # bank lint + backend tests + smoke (throwaway server)
+make test | make smoke | make lint-bank    # individually
 cd app/backend && uv run pytest            # backend only
 cd app/frontend && npm install && npm run dev   # UI with hot reload (proxies /api to :8000)
 cd app/backend && uv run uvicorn ccarf.main:app --reload --port 8000
 ```
+> `scripts/smoke.sh` writes test data. It refuses to run against an instance that already has study data; use `make smoke` (or a fresh container, as CI does), never your real app.
+
 Commit style: `type(scope): message` with `feat | fix | hotfix | chore | exp`.
 
 ## Disclaimer & license

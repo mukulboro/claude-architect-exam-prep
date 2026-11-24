@@ -19,4 +19,4 @@ uv run python scripts/bank.py stats                    # check key positions / l
 Avoid the tells: the correct option should not be systematically the longest or most detailed; don't reference options by letter inside other options; no "all/none of the above".
 
 ## Code
-Backend: `app/backend` (FastAPI, `uv run pytest`). Frontend: `app/frontend` (Vite + React, `npm run build`). `make test` runs everything. Commit messages: `type(scope): message` with types `feat`, `fix`, `hotfix`, `chore`, `exp`.
+Backend: `app/backend` (FastAPI, `uv run pytest`). Frontend: `app/frontend` (Vite + React, `npm run build`). `make check` runs everything (lint, tests, smoke on a throwaway server). Commit messages: `type(scope): message` with types `feat`, `fix`, `hotfix`, `chore`, `exp`.

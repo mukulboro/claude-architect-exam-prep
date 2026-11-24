@@ -2,6 +2,20 @@
 # End-to-end smoke test against a running API. Usage: BASE=http://localhost:8000 scripts/smoke.sh   (requires curl + jq)
 set -euo pipefail
 BASE="${BASE:-http://localhost:8000}"
+
+# --- SAFETY: this script WRITES (settings, answers, a mock exam, flashcard reviews, an import round-trip).
+# Never run it against an instance that holds real study progress. Use `make smoke` (throwaway server + temp DB),
+# or point BASE at a fresh container. Override only if you know the instance is disposable: SMOKE_FORCE=1.
+if [ "${SMOKE_FORCE:-0}" != "1" ]; then
+  EXISTING=$(curl -fsS "$BASE/api/export" 2>/dev/null | jq '(.answers|length) + (.mock_exams|length)' 2>/dev/null || echo "unreachable")
+  if [ "$EXISTING" = "unreachable" ]; then echo "cannot reach $BASE"; exit 2; fi
+  if [ "$EXISTING" != "0" ]; then
+    echo "REFUSING to run: $BASE already contains study data ($EXISTING answers/mocks)."
+    echo "This test would overwrite your settings and add fake progress. Run: make smoke"
+    exit 3
+  fi
+fi
+
 command -v jq >/dev/null || { echo "jq required"; exit 2; }
 g() { curl -fsS "$BASE$1"; }
 send() { local body="${3:-}"; [ -n "$body" ] || body='{}'; curl -fsS -X "$1" -H 'Content-Type: application/json' -d "$body" "$BASE$2"; }
