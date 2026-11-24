@@ -3,8 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>CCAR-F Prep</title>
-    <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script>
+      // Runs before first paint so there is no flash of the wrong theme.
+      try {
+        var q = new URLSearchParams(location.search).get('theme');
+        var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <style>html{background:#f5f6f8}@media(prefers-color-scheme:dark){html:not([data-theme=light]){background:#11141b}}html[data-theme=dark]{background:#11141b}</style>
   </head>
   <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

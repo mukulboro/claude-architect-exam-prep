@@ -1,0 +1,103 @@
+/* Design tokens. Light is default; dark follows the OS unless data-theme is set. */
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceff4;
+  --border: #d5d9e2;          /* decorative dividers and card edges */
+  --border-strong: #77809a;   /* controls: inputs, option cards, checkboxes (3:1+) */
+  --text: #181c27;
+  --text-muted: #485063;
+  --accent: #3454c8;
+  --accent-hover: #2843a8;
+  --accent-soft: #e6ecff;
+  --accent-text: #2843a8;
+  --on-accent: #ffffff;
+  --success: #16794a;
+  --success-soft: #e2f4ea;
+  --success-text: #0f5c37;
+  --on-success: #ffffff;
+  --warn: #9a5b00;
+  --warn-soft: #fcefd2;
+  --warn-text: #6f4100;
+  --on-warn: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --danger-text: #8f1b12;
+  --on-danger: #ffffff;
+  --info: #0b6a99;
+  --info-soft: #e0f1fa;
+  --info-text: #08577e;
+  --focus: #1d4ed8;
+  --bar-track: #dfe3ec;
+  --bar-track-edge: #77809a;
+  --bar-fill: #3454c8;
+  --code-bg: #eef0f5;
+  --shadow-1: 0 1px 2px rgba(20,28,50,.06), 0 1px 3px rgba(20,28,50,.06);
+  --shadow-2: 0 8px 28px rgba(20,28,50,.16);
+  --scrim: rgba(15,20,35,.5);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11141b;
+  --surface: #1a1e28;
+  --surface-2: #252a37;
+  --border: #323847;
+  --border-strong: #7d869c;
+  --text: #e9ecf3;
+  --text-muted: #aab2c3;
+  --accent: #8aa4ff;
+  --accent-hover: #a5b9ff;
+  --accent-soft: #232c4d;
+  --accent-text: #a9bcff;
+  --on-accent: #0d1224;
+  --success: #4fcf93;
+  --success-soft: #12301f;
+  --success-text: #7be0b0;
+  --on-success: #08170f;
+  --warn: #f0b64a;
+  --warn-soft: #36290c;
+  --warn-text: #f5ca7a;
+  --on-warn: #1d1400;
+  --danger: #ff8a80;
+  --danger-soft: #3b1a18;
+  --danger-text: #ffa9a2;
+  --on-danger: #2a0704;
+  --info: #6cc2f0;
+  --info-soft: #11293a;
+  --info-text: #8fd3f6;
+  --focus: #9db4ff;
+  --bar-track: #2c3242;
+  --bar-track-edge: #7d869c;
+  --bar-fill: #8aa4ff;
+  --code-bg: #141821;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-2: 0 10px 32px rgba(0,0,0,.6);
+  --scrim: rgba(0,0,0,.62);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11141b; --surface: #1a1e28; --surface-2: #252a37; --border: #323847; --border-strong: #7d869c;
+    --text: #e9ecf3; --text-muted: #aab2c3; --accent: #8aa4ff; --accent-hover: #a5b9ff; --accent-soft: #232c4d;
+    --accent-text: #a9bcff; --on-accent: #0d1224; --success: #4fcf93; --success-soft: #12301f; --success-text: #7be0b0;
+    --on-success: #08170f; --warn: #f0b64a; --warn-soft: #36290c; --warn-text: #f5ca7a; --on-warn: #1d1400;
+    --danger: #ff8a80; --danger-soft: #3b1a18; --danger-text: #ffa9a2; --on-danger: #2a0704; --info: #6cc2f0;
+    --info-soft: #11293a; --info-text: #8fd3f6; --focus: #9db4ff; --bar-track: #2c3242; --bar-track-edge: #7d869c;
+    --bar-fill: #8aa4ff; --code-bg: #141821; --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 10px 32px rgba(0,0,0,.6);
+    --scrim: rgba(0,0,0,.62);
+  }
+}
+/* Non-colour scales */
+:root {
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-sm: .875rem; --fs-base: 1.0625rem; --fs-md: 1.1875rem; --fs-lg: 1.375rem; --fs-xl: 1.75rem; --fs-2xl: 2.25rem; --fs-hero: 3.5rem;
+  --lh-tight: 1.25; --lh-read: 1.6;
+  --measure: 70ch;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
+  --ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+  --dur: 150ms; --ease: cubic-bezier(.2,.7,.3,1);
+  --touch: 44px;
+}

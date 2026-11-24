@@ -5,6 +5,7 @@ import type { Breakdown, MockData, MockRow, MockState, Report } from '../types'
 import { usePrefs } from '../prefs'
 import { Load, Md, fmtClock, fmtMs, fmtPct, useAsync, useKeys } from '../util'
 import Options, { Explain, StyleBadges, keyToOption } from './Options'
+import { Callout, Chip, Drawer, EmptyState, ErrorState, Icon, PageHead, Progress, Segmented, Skeleton, useMedia } from '../ui'
 
 
 export function MockHome() {
@@ -19,27 +20,54 @@ export function MockHome() {
     catch (e) { setErr((e as Error).message); setBusy(false) }
   }
   const open = rows.filter(r => r.status !== 'finished')
+  const done = rows.filter(r => r.status === 'finished')
   return (
     <div>
-      <h1>Mock exam</h1>
-      <div className="card">
-        <p>60 questions across 4 scenarios, 120 minutes. No feedback until you finish. Progress autosaves; you can pause and resume.</p>
-        <button className="primary" disabled={busy} onClick={start}>Start new mock</button>
-        {err && <div className="err">{err}</div>}
-      </div>
-      {open.length > 0 && (
-        <div className="card"><h3>Unfinished</h3>
-          {open.map(r => <div key={r.id} className="row"><Link to={`/mock/${r.id}`}>Resume #{r.id}</Link><span className="muted small">{new Date(r.started_at).toLocaleString()} · {r.status} · {r.answered}/{r.total} answered</span></div>)}
+      <PageHead title="Mock exam" lead="A full practice exam in real conditions. You see no answers until the end." />
+      <section className="card" aria-label="Start a mock exam">
+        <div className="row" style={{ gap: 'var(--s-6)', marginBottom: 'var(--s-5)' }}>
+          <div><b className="hero-num" style={{ fontSize: 'var(--fs-2xl)' }}>60</b><div className="muted">questions</div></div>
+          <div><b className="hero-num" style={{ fontSize: 'var(--fs-2xl)' }}>120</b><div className="muted">minutes</div></div>
+          <div><b className="hero-num" style={{ fontSize: 'var(--fs-2xl)' }}>4</b><div className="muted">scenarios</div></div>
         </div>
-      )}
-      <Load s={s}>{rows.some(r => r.status === 'finished') && (
-        <div className="card"><h3>Finished</h3>
-          {rows.filter(r => r.status === 'finished').map(r => (
-            <div key={r.id} className="row"><Link to={`/mock/${r.id}/report`}>Report #{r.id}</Link>
-              <span className="muted small">{new Date(r.started_at).toLocaleString()}</span><span>{r.raw_pct != null ? fmtPct(r.raw_pct) : ''}{r.score != null ? ` · scaled ${r.score}` : ''}</span></div>
-          ))}
-        </div>
-      )}</Load>
+        <ul className="muted" style={{ paddingLeft: '1.2em', marginTop: 0 }}>
+          <li>Your answers save automatically. You can pause and continue later.</li>
+          <li>You can flag questions and review them before you finish.</li>
+          <li>Find a quiet place. The timer starts as soon as you begin.</li>
+        </ul>
+        <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={start}><Icon name="play" size={18} />{busy ? 'Preparing your exam…' : 'Start a new mock exam'}</button>
+        {err && <div style={{ marginTop: 'var(--s-4)' }}><ErrorState message={err} onRetry={start} /></div>}
+      </section>
+      <Load s={s} skeleton={<div className="card"><Skeleton lines={3} /></div>}>
+        {open.length > 0 && (
+          <section className="card" aria-labelledby="unf-h"><h2 id="unf-h" style={{ fontSize: 'var(--fs-md)', marginBottom: 'var(--s-3)' }}>Continue where you stopped</h2>
+            <div className="mock-list">
+              {open.map(r => (
+                <div key={r.id} className="mock-item">
+                  <div className="grow"><b>Mock #{r.id}</b><div className="small muted">{new Date(r.started_at).toLocaleString()} · {r.answered} of {r.total} answered</div></div>
+                  <Chip tone={r.status === 'paused' ? 'warn' : 'info'}>{r.status === 'paused' ? 'Paused' : 'In progress'}</Chip>
+                  <Link className="btn btn-primary" to={`/mock/${r.id}`}>Continue</Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {done.length > 0 && (
+          <section className="card" aria-labelledby="fin-h"><h2 id="fin-h" style={{ fontSize: 'var(--fs-md)', marginBottom: 'var(--s-3)' }}>Finished exams</h2>
+            <div className="mock-list">
+              {done.map(r => (
+                <div key={r.id} className="mock-item">
+                  <div className="grow"><b>Mock #{r.id}</b><div className="small muted">{new Date(r.started_at).toLocaleString()}</div></div>
+                  {r.score != null && <span className="score-chip">{r.score}<span className="muted small"> / 1000</span></span>}
+                  {r.raw_pct != null && <Chip>{fmtPct(r.raw_pct)} correct</Chip>}
+                  <Link className="btn btn-secondary" to={`/mock/${r.id}/report`}>See report</Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {rows.length === 0 && !s.error && <p className="muted" style={{ textAlign: 'center' }}>No mock exams yet. Your first one will appear here.</p>}
+      </Load>
     </div>
   )
 }
@@ -115,6 +143,24 @@ export function MockRun() {
     return () => { clearInterval(tick); clearInterval(auto) }
   }, [m, save, finish])
 
+  const wide = useMedia('(min-width: 901px)')
+  const [navOpen, setNavOpen] = useState(false)
+  const level = rem <= 300000 ? 'red' : rem <= 900000 ? 'amber' : 'ok'
+  const [alertMsg, setAlertMsg] = useState('')
+  const lastLevel = useRef('ok')
+  useEffect(() => {
+    if (level === lastLevel.current) return
+    lastLevel.current = level
+    setAlertMsg(level === 'amber' ? 'Fifteen minutes left.' : level === 'red' ? 'Five minutes left.' : '')
+  }, [level])
+  const qRef = useRef<HTMLDivElement>(null)
+  const firstQ = useRef(true)
+  useEffect(() => {
+    if (firstQ.current) { if (m) firstQ.current = false; return }
+    if (!review) qRef.current?.focus()
+    // eslint-disable-next-line
+  }, [st.current, review])
+
   const q = m?.items[st.current]
   const update = (fn: (s: MockState) => MockState) => { const s = fn(flushTime()); stRef.current = s; setSt(s); setTimeout(save, 0) }
   const need = q ? (q.type === 'multi' ? q.select_count ?? 2 : 1) : 1
@@ -135,86 +181,125 @@ export function MockRun() {
     else { const k = keyToOption(q, e); if (k) pick(k) }
   })
 
-  if (err && !m) return <div className="err">{err}</div>
-  if (!m || !q) return <div className="muted">Loading…</div>
+  if (err && !m) return <ErrorState message={err} onRetry={() => window.location.reload()} />
+  if (!m || !q) return <div role="status" aria-busy="true"><span className="sr-only">Loading your exam…</span><div className="card"><Skeleton block={40} /><div style={{ height: 16 }} /><Skeleton lines={4} /></div></div>
   const answered = (qid: string) => (st.answers[qid]?.length ?? 0) > 0
   const nAns = m.items.filter(x => answered(x.id)).length
   const prev = m.items[st.current - 1]
   const sel = st.answers[q.id] ?? []
   const scenName = (id: string) => m.scenarios.find(s => s.id === id)?.name
+  const unanswered = m.items.map((x, i) => (answered(x.id) ? 0 : i + 1)).filter(Boolean)
+  const flagged = m.items.map((x, i) => (st.flags.includes(x.id) ? i + 1 : 0)).filter(Boolean)
+  const jump = (i: number) => { goto(i); setNavOpen(false) }
 
-  const nav_ = (
-    <div className="card">
-      <div className="navgrid">
+  const grid = (
+    <>
+      <div className="navgrid" role="group" aria-label="Question navigator">
         {m.items.map((x, i) => (
-          <button key={x.id} onClick={() => goto(i)}
+          <button key={x.id} type="button" onClick={() => jump(i)} aria-current={i === st.current ? 'true' : undefined}
+            aria-label={`Question ${i + 1}${answered(x.id) ? ', answered' : ', not answered'}${st.flags.includes(x.id) ? ', flagged' : ''}`}
             className={[answered(x.id) ? 'ans' : '', st.flags.includes(x.id) ? 'flg' : '', i === st.current ? 'cur' : ''].join(' ')}>{i + 1}</button>
         ))}
       </div>
-      <div className="small muted" style={{ marginTop: 8 }}>{nAns}/{m.items.length} answered · {st.flags.length} flagged</div>
-      <div className="row" style={{ marginTop: 8 }}>
-        <button onClick={() => setReview(true)}>Review &amp; finish</button>
-        <button onClick={pause}>Pause &amp; exit</button>
+      <div className="navgrid-legend" aria-hidden="true"><span><i className="sw a" />Answered</span><span><i className="sw" />Not yet</span><span><i className="sw f" />Flagged</span></div>
+    </>
+  )
+  const panel = (
+    <>
+      {grid}
+      <div className="small muted">{nAns} of {m.items.length} answered · {st.flags.length} flagged</div>
+      <div className="stack" style={{ marginTop: 'var(--s-4)' }}>
+        <button type="button" className="btn btn-primary btn-block" onClick={() => { setReview(true); setNavOpen(false) }}>Review and finish</button>
+        <button type="button" className="btn btn-secondary btn-block" onClick={pause}><Icon name="pause" size={18} />Pause and exit</button>
       </div>
-    </div>
+    </>
   )
 
   return (
     <div>
-      <div className="row" style={{ position: 'sticky', top: 48, background: 'var(--bg)', padding: '6px 0', zIndex: 4 }}>
-        <h1 style={{ margin: 0, fontSize: '1.2rem' }}>Mock #{id}</h1><span className="spacer" />
-        <span className="small muted mock-scen">{m.scenarios.map(s => `${s.id} ${s.name}`).join(' · ')}</span>
-        <span className={'timer' + (rem < 600000 ? ' low' : '')}>{fmtClock(rem)}</span>
-      </div>
-      {err && <div className="err">{err}</div>}
-      {review ? (
-        <div className="card">
-          <h2 style={{ marginTop: 0 }}>Review before finishing</h2>
-          <p>{nAns} of {m.items.length} answered; {st.flags.length} flagged. Unanswered: {m.items.filter(x => !answered(x.id)).map(x => m.items.indexOf(x) + 1).join(', ') || 'none'}.</p>
-          {nav_}
-          <div className="row">
-            <button onClick={() => setReview(false)}>Back to exam</button>
-            <button className="primary" disabled={finishing} onClick={() => { if (window.confirm('Finish the exam and see results? This cannot be undone.')) finish() }}>Finish exam</button>
+      <div className="mock-bar">
+        <div className="mock-bar-in">
+          <div className="title">Mock #{id}<small>{m.scenarios.map(s => s.id).join(' · ')}</small></div>
+          <div className="prog">
+            <Progress value={(nAns / m.items.length) * 100} label="Questions answered" />
+            <small>{nAns} of {m.items.length} answered</small>
           </div>
+          <div className={'timer ' + level} role="timer" aria-label="Time remaining">
+            <Icon name="clock" size={22} />{fmtClock(rem)}
+            {level !== 'ok' && <small>{level === 'red' ? 'Under 5 min' : 'Under 15 min'}</small>}
+          </div>
+          {!wide && !review && <button type="button" className="btn btn-secondary" onClick={() => setNavOpen(true)} aria-haspopup="dialog" aria-label="Open question list"><Icon name="grid" size={18} /><span className="lbl-q">Questions</span></button>}
         </div>
+        <div className="sr-only" role="status" aria-live="polite">{alertMsg}</div>
+      </div>
+      {err && <ErrorState message={err} onRetry={() => { setErr(''); save() }} />}
+      {review ? (
+        <section className="card" style={{ maxWidth: 760, margin: '0 auto' }} aria-labelledby="rev-h">
+          <h2 id="rev-h">Review before you finish</h2>
+          <div className="review-stats">
+            <div><b>{nAns}</b><span className="muted">answered</span></div>
+            <div><b>{unanswered.length}</b><span className="muted">not answered</span></div>
+            <div><b>{flagged.length}</b><span className="muted">flagged</span></div>
+          </div>
+          {unanswered.length > 0 && (unanswered.length > 12
+            ? <Callout tone="warn">{unanswered.length} questions have no answer yet. Choose a number below to go to it. Unanswered questions count as wrong.</Callout>
+            : <Callout tone="warn">Questions with no answer: {unanswered.map((n, k) => <span key={n}>{k ? ', ' : ''}<button type="button" className="text-link" style={{ minHeight: 0 }} onClick={() => jump(n - 1)}>{n}</button></span>)}. Unanswered questions count as wrong.</Callout>)}
+          {flagged.length > 0 && <Callout tone="info" icon="flag">You flagged: {flagged.map((n, k) => <span key={n}>{k ? ', ' : ''}<button type="button" className="text-link" style={{ minHeight: 0 }} onClick={() => jump(n - 1)}>{n}</button></span>)}</Callout>}
+          {grid}
+          <div className="mock-nav-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setReview(false)}><Icon name="left" size={18} />Back to the exam</button>
+            <span className="grow" />
+            <button type="button" className="btn btn-primary btn-lg" disabled={finishing} onClick={() => { if (window.confirm('Finish the exam and see results? This cannot be undone.')) finish() }}>{finishing ? 'Finishing…' : 'Finish exam'}</button>
+          </div>
+        </section>
       ) : (
-        <div className="mocklay">
-          <div className="card">
-            {(!prev || prev.scenario !== q.scenario) && <div className="pill warn" style={{ marginBottom: 6 }}>Scenario {q.scenario}{scenName(q.scenario) ? `: ${scenName(q.scenario)}` : ''}</div>}
-            <div className="row small muted">
-              <span>Question {st.current + 1} / {m.items.length}</span><span className="pill">{q.scenario}</span>
-              {st.flags.includes(q.id) && <span className="pill warn">flagged</span>}
-            </div>
-            <Md text={q.stem} />
-            {q.type === 'multi' && <div className="pill warn">Select {need} ({sel.length} chosen)</div>}
-            <Options q={q} selected={sel} onPick={pick} />
-            <div className="row" style={{ marginTop: 10 }}>
-              <span className="small muted">Confidence:</span>
-              {[1, 2, 3].map(c => (
-                <button key={c} className={st.confidence[q.id] === c ? 'primary' : ''}
-                  onClick={() => update(s => ({ ...s, confidence: { ...s.confidence, [q.id]: c } }))}>{c}</button>
-              ))}
-            </div>
-            <div className="row" style={{ marginTop: 10 }}>
-              <button onClick={() => goto(st.current - 1)} disabled={st.current === 0}>← Prev</button>
-              <button onClick={() => goto(st.current + 1)} disabled={st.current === m.items.length - 1}>Next →</button>
-              <button className={st.flags.includes(q.id) ? 'primary' : ''} onClick={flag}>⚑ Flag</button>
-              {st.current === m.items.length - 1 && <button className="primary" onClick={() => setReview(true)}>Review</button>}
+        <div className="mock-lay">
+          <div>
+            {(!prev || prev.scenario !== q.scenario) && <Callout tone="info" icon="book"><b>Scenario {q.scenario}</b>{scenName(q.scenario) ? `: ${scenName(q.scenario)}` : ''}</Callout>}
+            <div className="card q-card" ref={qRef} tabIndex={-1} aria-label={`Question ${st.current + 1} of ${m.items.length}`}>
+              <div className="q-meta">
+                <b>Question {st.current + 1} of {m.items.length}</b><Chip>{q.scenario}</Chip>
+                <StyleBadges q={q} />
+                <span className="spacer" />
+                <button type="button" className={'btn btn-sm ' + (st.flags.includes(q.id) ? 'btn-primary' : 'btn-secondary')} aria-pressed={st.flags.includes(q.id)} onClick={flag}>
+                  <Icon name="flag" size={16} />{st.flags.includes(q.id) ? 'Flagged' : 'Flag for review'}
+                </button>
+              </div>
+              <div className="q-stem"><Md text={q.stem} /></div>
+              {q.type === 'multi' && <div className="q-hint"><Chip tone="warn" icon="info">Choose {need} answers ({sel.length} chosen)</Chip></div>}
+              <Options q={q} selected={sel} onPick={pick} />
+              <div className="confidence">
+                <span className="cap">How sure are you? <span className="muted small">(optional)</span></span>
+                <Segmented value={st.confidence[q.id] ?? null} onChange={c => update(s => ({ ...s, confidence: { ...s.confidence, [q.id]: c } }))} label="How sure are you?"
+                  options={[{ value: 1, label: 'Guess' }, { value: 2, label: 'Not sure' }, { value: 3, label: 'Sure' }]} />
+              </div>
+              <div className="mock-nav-actions" style={{ marginTop: 'var(--s-4)' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => goto(st.current - 1)} disabled={st.current === 0}><Icon name="left" size={18} />Previous</button>
+                <span className="grow" />
+                {st.current === m.items.length - 1
+                  ? <button type="button" className="btn btn-primary btn-lg" onClick={() => setReview(true)}>Review and finish</button>
+                  : <button type="button" className="btn btn-primary btn-lg" onClick={() => goto(st.current + 1)}>Next<Icon name="arrow" /></button>}
+              </div>
+              <div className="kbd-hint" aria-hidden="true"><span><kbd>A</kbd>–<kbd>E</kbd> choose</span><span><kbd>Enter</kbd> next</span><span><kbd>F</kbd> flag</span><span><kbd>P</kbd> back</span></div>
             </div>
           </div>
-          <div>{nav_}</div>
+          {wide && <aside className="card mock-side" aria-label="Question navigator"><h2 style={{ fontSize: 'var(--fs-md)', marginBottom: 'var(--s-3)' }}>Questions</h2>{panel}</aside>}
         </div>
       )}
+      <Drawer open={navOpen && !wide} onClose={() => setNavOpen(false)} title="Questions" side="bottom">{panel}</Drawer>
     </div>
   )
 }
 
-function Table({ rows, label }: { rows: Breakdown[]; label: (r: Breakdown) => string }) {
+function BarTable({ rows, label }: { rows: Breakdown[]; label: (r: Breakdown) => string }) {
   return (
-    <table className="t"><tbody>
+    <table className="bar-table"><tbody>
       {rows.map(r => (
-        <tr key={label(r)}><td>{label(r)}</td><td>{r.correct}/{r.total}</td><td style={{ width: '45%' }}>
-          <div className="bar"><i style={{ width: r.pct * 100 + '%' }} /></div></td><td>{fmtPct(r.pct)}</td></tr>
+        <tr key={label(r)}>
+          <td className="name">{label(r)}</td>
+          <td className="bar"><Progress value={r.pct * 100} label={`${label(r)}: ${fmtPct(r.pct)}`} tone={r.pct >= 0.7 ? 'success' : r.pct < 0.5 ? 'warn' : 'accent'} /></td>
+          <td className="num">{r.correct}/{r.total} · {fmtPct(r.pct)}</td>
+        </tr>
       ))}
     </tbody></table>
   )
@@ -234,50 +319,72 @@ export function MockReport() {
     const correct = total.filter(q => !miss.has(q.id)).length
     return { st, correct, total: total.length, pct: total.length ? correct / total.length : 0 }
   })
+  const lowPct = (x: number) => ((x - 100) / 9)
   return (
     <div>
-      <h1>Mock #{id} report</h1>
-      <Load s={s}>{r && (
+      <PageHead title={`Mock exam #${id} results`} actions={<Link className="btn btn-secondary" to="/mock">All mock exams</Link>} />
+      <Load s={s} skeleton={<div className="card"><Skeleton block={160} /></div>}>{r && (
         <>
-          <div className="grid">
-            <div className="card"><div className="muted">Raw score</div><div className="big">{fmtPct(r.raw_pct)}</div><div>{r.raw_correct} / {r.total}</div></div>
-            <div className="card">
-              <div className="muted">Simulated scaled score</div>
-              <div className="big" style={{ color: r.pass ? 'var(--ok)' : 'var(--bad)' }}>{r.scaled}</div>
-              <div className="bar" style={{ marginTop: 8 }}>
-                <i style={{ width: ((r.scaled - 100) / 9) + '%', background: r.pass ? 'var(--ok)' : 'var(--bad)' }} />
-                <b style={{ left: ((r.pass_line - 100) / 9) + '%' }} />
-              </div>
-              <div className="small">{r.pass ? 'Above' : 'Below'} the {r.pass_line} pass line.</div>
-              <div className="small muted">Approximate: {r.note || 'real scaling is unpublished'}. Treat as a rough guide only.</div>
+          <section className="card score-hero" aria-labelledby="score-h">
+            <div className="eyebrow" id="score-h">Your estimated score</div>
+            <div style={{ marginTop: 'var(--s-2)' }}>
+              <span className="num" style={{ color: r.pass ? 'var(--success-text)' : 'var(--text)' }}>{r.scaled}</span>
+              <span className="muted"> / 1000</span>
+              <span className="verdict"><Chip tone={r.pass ? 'success' : 'warn'} icon={r.pass ? 'check' : 'info'}>{r.pass ? `Above the ${r.pass_line} pass line` : `Below the ${r.pass_line} pass line`}</Chip></span>
             </div>
-            <div className="card"><div className="muted">Time</div><div className="big">{fmtMs(r.time_total_ms)}</div><div>avg {fmtMs(r.time_avg_ms)} / question · {r.flagged_count} flagged</div></div>
-          </div>
+            <div className="scale" style={{ marginTop: 'var(--s-7)' }}>
+              <Progress value={lowPct(r.scaled)} tone={r.pass ? 'success' : 'accent'} label={`Estimated score ${r.scaled} out of 1000`} height={16} />
+              <div className="pass-line" style={{ left: lowPct(r.pass_line) + '%' }} />
+              <div className="pass-label" style={{ left: lowPct(r.pass_line) + '%' }}>Pass line {r.pass_line}</div>
+            </div>
+            <div className="scale-axis"><span>100</span><span>1000</span></div>
+            <Callout tone="info"><span><b>This score is approximate.</b> The real exam's scoring is not published, so use it as a rough guide, not a promise.</span></Callout>
+            <div className="stat-row" style={{ marginTop: 0 }}>
+              <span><b>{r.raw_correct} of {r.total}</b> correct ({fmtPct(r.raw_pct)})</span>
+              <span><b>{fmtMs(r.time_total_ms)}</b> total time</span>
+              <span><b>{fmtMs(r.time_avg_ms)}</b> per question</span>
+              <span><b>{r.flagged_count}</b> flagged</span>
+            </div>
+          </section>
           <div className="grid">
-            <div className="card"><h3>Per domain</h3><Table rows={r.per_domain} label={x => `Domain ${x.domain}`} /></div>
-            <div className="card"><h3>Per scenario</h3><Table rows={r.per_scenario} label={x => x.name ?? scenName(String(x.scenario)) ?? String(x.scenario)} /></div>
+            <section className="card" aria-labelledby="pd-h"><div className="card-title"><h2 id="pd-h">By domain</h2></div><BarTable rows={r.per_domain} label={x => `Domain ${x.domain}`} /></section>
+            <section className="card" aria-labelledby="ps-h"><div className="card-title"><h2 id="ps-h">By scenario</h2></div><BarTable rows={r.per_scenario} label={x => x.name ?? scenName(String(x.scenario)) ?? String(x.scenario)} /></section>
           </div>
           {items.data && styleRows.some(x => x.total > 0) && (
-            <div className="card"><h3>By question style</h3>
-              <Table rows={styleRows.filter(x => x.total > 0).map(x => ({ ...x, scenario: x.st }))} label={x => String(x.scenario)} />
-            </div>
+            <section className="card" style={{ marginTop: 'var(--s-4)' }} aria-labelledby="st-h"><div className="card-title"><h2 id="st-h">By question style</h2></div>
+              <BarTable rows={styleRows.filter(x => x.total > 0).map(x => ({ ...x, scenario: x.st }))} label={x => String(x.scenario)} />
+            </section>
           )}
           {r.slowest && r.slowest.length > 0 && (
-            <div className="card"><h3>Slowest questions</h3>
-              {r.slowest.map((x, i) => <div key={i}>{x.question_id ?? x.id} — {fmtMs(x.time_ms)}</div>)}</div>
+            <section className="card" aria-labelledby="sl-h"><div className="card-title"><h2 id="sl-h">Slowest questions</h2></div>
+              <ul className="list">{r.slowest.map((x, i) => <li key={i}><span className="grow">{x.question_id ?? x.id}</span><Chip icon="clock">{fmtMs(x.time_ms)}</Chip></li>)}</ul></section>
           )}
-          <h2>Misses ({r.misses.length})</h2>
-          {r.misses.map(({ question: q, selected, time_ms, confidence }) => (
-            <div className="card" key={q.id}>
-              <div className="row small muted"><span className="pill">{q.scenario}</span><span className="pill">{q.task_statement}</span>
-                <StyleBadges q={{ ...q, style: q.style ?? items.data?.items.find(x => x.id === q.id)?.style }} />
-                <span>{fmtMs(time_ms)}</span>{confidence != null && <span>confidence {confidence}</span>}</div>
-              <Md text={q.stem} />
-              <Options q={q} selected={selected ?? []} onPick={() => {}} locked answerKeys={q.answer_keys ?? []} why={q.why_others_wrong} />
-              <Explain standard={q.explanation} simple={q.explanation_simple} simpleOn={simple} />
-            </div>
+          <h2 style={{ margin: 'var(--s-6) 0 var(--s-2)' }}>Questions to review ({r.misses.length})</h2>
+          <p className="muted">Open a question to see the right answer and why. Wrong or unanswered questions are listed here.</p>
+          {r.misses.length === 0 && <EmptyState title="No misses. Great work!">You answered every question correctly.</EmptyState>}
+          {r.misses.map(({ question: q, selected, time_ms, confidence }, n) => (
+            <details className="card miss" key={q.id}>
+              <summary>
+                <span className="rank" aria-hidden="true">{n + 1}</span>
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span className="q-meta" style={{ marginBottom: 'var(--s-2)' }}>
+                    <Chip>{q.scenario}</Chip><Chip>Task {q.task_statement}</Chip>
+                    <StyleBadges q={{ ...q, style: q.style ?? items.data?.items.find(x => x.id === q.id)?.style }} />
+                    <Chip icon="clock">{fmtMs(time_ms)}</Chip>
+                    {confidence != null && <Chip>Sure level {['Guess', 'Not sure', 'Sure'][confidence - 1] ?? confidence}</Chip>}
+                  </span>
+                  <span className="stem">{q.stem.replace(/[#*`>_]/g, '')}</span>
+                </span>
+                <Icon name="down" className="chev" />
+              </summary>
+              <div className="miss-body">
+                <div className="q-stem"><Md text={q.stem} /></div>
+                {(selected ?? []).length === 0 && <Callout tone="warn">You did not answer this question.</Callout>}
+                <Options q={q} selected={selected ?? []} onPick={() => {}} locked answerKeys={q.answer_keys ?? []} why={q.why_others_wrong} />
+                <div style={{ marginTop: 'var(--s-5)' }}><Explain standard={q.explanation} simple={q.explanation_simple} simpleOn={simple} /></div>
+              </div>
+            </details>
           ))}
-          <Link to="/mock">Back to mock exams</Link>
         </>
       )}</Load>
     </div>

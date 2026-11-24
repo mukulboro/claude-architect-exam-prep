@@ -1,9 +1,10 @@
 import type { Question } from '../types'
 import { Gloss } from '../prefs'
 import { Md } from '../util'
+import { Chip, Icon } from '../ui'
 
 export type RO = 'holds' | 'now' | 'later'
-export const ROL: [RO, string][] = [['holds', 'holds'], ['now', 'breaks now'], ['later', 'breaks later']]
+export const ROL: [RO, string][] = [['holds', 'Holds up'], ['now', 'Breaks now'], ['later', 'Breaks later']]
 
 interface Props {
   q: Question
@@ -19,30 +20,35 @@ interface Props {
 
 export default function Options({ q, selected, onPick, locked, answerKeys, why, ruleOut, ro, onRo }: Props) {
   return (
-    <div>
-      {q.options.map((o, i) => {
-        let cls = 'opt'
-        if (selected.includes(o.key)) cls += ' sel'
-        if (locked && answerKeys) {
-          if (answerKeys.includes(o.key)) cls += ' right'
-          else if (selected.includes(o.key)) cls += ' wrong'
-        }
+    <div className="options" role="group" aria-label="Answer options">
+      {q.options.map(o => {
+        const isSel = selected.includes(o.key)
+        const isRight = !!(locked && answerKeys && answerKeys.includes(o.key))
+        const isWrong = !!(locked && answerKeys && !isRight && isSel)
+        let cls = 'option'
+        if (isRight) cls += ' right'
+        else if (isWrong) cls += ' wrong'
         const r = ro?.[o.key]
         if (ruleOut && r) cls += ' ro-' + r
         return (
-          <div key={o.key}>
-            <button className={cls} disabled={locked && !answerKeys} onClick={() => !locked && onPick(o.key)} aria-pressed={selected.includes(o.key)}>
-              <span className="k">{o.key}</span><span><Gloss text={o.text} /></span>
-              <span className="muted small" style={{ marginLeft: 'auto' }}>{i < 5 ? i + 1 : ''}</span>
+          <div key={o.key} className="opt-wrap">
+            <button type="button" className={cls} disabled={locked && !answerKeys} aria-disabled={locked || undefined}
+              onClick={() => !locked && onPick(o.key)} aria-pressed={isSel}>
+              <span className="badge" aria-hidden="true">{isRight ? <Icon name="check" size={20} /> : isWrong ? <Icon name="x" size={20} /> : o.key}</span>
+              <span className="option-text"><span className="sr-only">Option {o.key}. </span><Gloss text={o.text} />
+                {isRight && <span className="option-tag">{isSel ? 'Your answer: correct' : 'Correct answer'}</span>}
+                {isWrong && <span className="option-tag">Your answer: not correct</span>}
+              </span>
+              <span />
             </button>
-            {ruleOut && onRo && (
-              <div className="ro">
+            {ruleOut && onRo && !locked && (
+              <div className="ro" role="group" aria-label={`Rule out option ${o.key}`}>
                 {ROL.map(([v, l]) => (
-                  <button key={v} className={r === v ? 'on' : ''} onClick={() => onRo(o.key, r === v ? undefined : v)}>{l}</button>
+                  <button key={v} type="button" aria-pressed={r === v} onClick={() => onRo(o.key, r === v ? undefined : v)}>{l}</button>
                 ))}
               </div>
             )}
-            {locked && why?.[o.key] && !answerKeys?.includes(o.key) && <div className="why"><b>{o.key} is wrong:</b> <Gloss text={why[o.key]} /></div>}
+            {locked && why?.[o.key] && !isRight && <div className="why"><b>Why not {o.key}:</b> <Gloss text={why[o.key]} /></div>}
           </div>
         )
       })}
@@ -59,23 +65,26 @@ export function keyToOption(q: Question, e: KeyboardEvent): string | null {
   return null
 }
 
-/** Explanation block: in simple mode shows the simple text first, standard collapsed. */
+/** Explanation block: "In simple words" first when available; the full text is collapsed. */
 export function Explain({ standard, simple, simpleOn }: { standard?: string | null; simple?: string | null; simpleOn: boolean }) {
-  if (simpleOn && simple) {
+  if (simple) {
     return (
       <div className="explain">
-        <h3>In simple words</h3>
-        <Md text={simple} />
-        <details><summary>Full explanation</summary><Md text={standard ?? ''} /></details>
+        <div className="simple-box"><h3>In simple words</h3><Md text={simple} /></div>
+        <details className="disclosure" open={!simpleOn}><summary>Full explanation</summary><div><Md text={standard ?? ''} /></div></details>
       </div>
     )
   }
-  return <div className="explain"><h3>Explanation</h3><Md text={standard ?? ''} /></div>
+  return (
+    <div className="explain">
+      <details className="disclosure" open><summary>Full explanation</summary><div><Md text={standard ?? ''} /></div></details>
+    </div>
+  )
 }
 
 const STYLE_LABEL: Record<string, string> = {
-  'tie-breaker': 'tie-breaker', 'fix-ladder': 'fix-ladder', 'root-cause-elsewhere': 'root cause elsewhere',
+  'tie-breaker': 'Tie-breaker', 'fix-ladder': 'Fix ladder', 'root-cause-elsewhere': 'Root cause elsewhere',
 }
 export function StyleBadges({ q }: { q: Question }) {
-  return <>{(q.style ?? []).map(s => <span key={s} className={'pill style style-' + s}>{STYLE_LABEL[s] ?? s}</span>)}</>
+  return <>{(q.style ?? []).map(s => <Chip key={s} tone="info">{STYLE_LABEL[s] ?? s}</Chip>)}</>
 }

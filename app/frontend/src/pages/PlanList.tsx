@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { put } from '../api'
 import type { PlanItem } from '../types'
+import { Chip, EmptyState, Icon } from '../ui'
 
 export function itemLink(it: PlanItem): string | null {
   switch (it.type) {
@@ -13,6 +14,9 @@ export function itemLink(it: PlanItem): string | null {
     default: return null
   }
 }
+const TYPE_LABEL: Record<string, string> = {
+  read_note: 'Read', practice: 'Practice', flashcards: 'Flashcards', mock: 'Mock exam', lab: 'Lab', review_weak: 'Weak spots',
+}
 
 export default function PlanList({ items, onChange }: { items: PlanItem[]; onChange: (items: PlanItem[]) => void }) {
   const toggle = async (it: PlanItem) => {
@@ -20,20 +24,22 @@ export default function PlanList({ items, onChange }: { items: PlanItem[]; onCha
     onChange(items.map(x => (x.id === it.id ? { ...x, done } : x)))
     try { await put(`/plan/items/${it.id}`, { done }) } catch { onChange(items) }
   }
-  if (!items.length) return <div className="muted">No items today.</div>
+  if (!items.length) return <EmptyState title="Nothing planned today">Enjoy the rest, or open Practice to keep going.</EmptyState>
   return (
-    <div>
+    <ul className="checklist">
       {items.map(it => {
         const l = itemLink(it)
         return (
-          <label key={it.id} className="row" style={{ padding: '4px 0' }}>
-            <input type="checkbox" checked={it.done} onChange={() => toggle(it)} />
-            <span style={it.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{it.label}</span>
-            <span className="pill">{it.type.replace('_', ' ')}{it.target_count ? ` ×${it.target_count}` : ''}</span>
-            {l && <Link to={l} onClick={e => e.stopPropagation()}>go →</Link>}
-          </label>
+          <li key={it.id} className={'check-item' + (it.done ? ' done' : '')}>
+            <label>
+              <input type="checkbox" checked={it.done} onChange={() => toggle(it)} />
+              <span className="label-text">{it.label}</span>
+            </label>
+            <Chip tone="neutral">{TYPE_LABEL[it.type] ?? it.type.replace('_', ' ')}{it.target_count ? ` ×${it.target_count}` : ''}</Chip>
+            {l && <Link className="btn btn-secondary btn-sm go" to={l} aria-label={`Start: ${it.label}`}>Start<Icon name="arrow" size={16} /></Link>}
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

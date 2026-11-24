@@ -1,44 +1,48 @@
 import { useEffect, useState } from 'react'
 import { get } from '../api'
 import type { GlossaryTerm } from '../types'
+import { Chip, EmptyState, ErrorState, PageHead, Segmented, Skeleton } from '../ui'
 
 export default function Glossary() {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState('')
   const [terms, setTerms] = useState<GlossaryTerm[] | null>(null)
   const [err, setErr] = useState('')
+  const [n, setN] = useState(0)
   useEffect(() => {
     const h = setTimeout(() => {
       get<{ terms: GlossaryTerm[] }>('/glossary' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : ''))
         .then(r => { setTerms(r.terms); setErr('') }).catch(e => setErr(String(e.message || e)))
     }, 200)
     return () => clearTimeout(h)
-  }, [q])
+  }, [q, n])
   const shown = (terms ?? []).filter(t => !kind || t.kind === kind)
   const conf = (c: GlossaryTerm['confusable_with']) => (Array.isArray(c) ? c.join('; ') : c)
   return (
     <div>
-      <h1>Glossary</h1>
-      <div className="card row">
-        <input type="search" placeholder="Search terms" aria-label="Search glossary" value={q} onChange={e => setQ(e.target.value)} />
-        <select value={kind} onChange={e => setKind(e.target.value)} aria-label="Kind">
-          <option value="">Kind: all</option>
-          <option value="technical">technical</option>
-          <option value="stem-lingo">stem-lingo</option>
-        </select>
-        <span className="muted small">{terms ? `${shown.length} terms` : ''}</span>
+      <PageHead title="Glossary" lead="Plain-language meanings for technical words and exam wording." />
+      <div className="row" style={{ marginBottom: 'var(--s-4)', alignItems: 'flex-end' }}>
+        <label className="field search">Search words
+          <input type="search" placeholder="For example: context window" value={q} onChange={e => setQ(e.target.value)} />
+        </label>
+        <Segmented value={kind} onChange={setKind} label="Kind of word" options={[{ value: '', label: 'All' }, { value: 'technical', label: 'Technical' }, { value: 'stem-lingo', label: 'Exam wording' }]} />
       </div>
-      {err && <div className="err">{err}</div>}
-      {terms === null && !err && <div className="muted">Loading…</div>}
-      {terms && shown.length === 0 && <div className="card muted">No matching terms.</div>}
+      <p className="muted small" role="status">{terms ? `${shown.length} ${shown.length === 1 ? 'word' : 'words'}` : ''}</p>
+      {err && <ErrorState message={err} onRetry={() => setN(x => x + 1)} />}
+      {terms === null && !err && <div className="card" role="status" aria-busy="true"><span className="sr-only">Loading…</span><Skeleton lines={4} /></div>}
+      {terms && shown.length === 0 && <EmptyState title="No matching words">Try a shorter search, or choose "All".</EmptyState>}
       {shown.map(t => (
-        <div className="card glossary-entry" key={t.term}>
-          <div className="row"><h3 style={{ margin: 0 }}>{t.term}</h3><span className="pill">{t.kind}</span></div>
-          <p>{t.simple}</p>
-          {t.exam_phrase && <div className="small"><b>Exam phrase:</b> {t.exam_phrase}</div>}
-          {t.example && <div className="small"><b>Example:</b> {t.example}</div>}
-          {t.confusable_with && <div className="small"><b>Don't confuse with:</b> {conf(t.confusable_with)}</div>}
-        </div>
+        <article className="card term" key={t.term}>
+          <div className="term-head"><h2 style={{ fontSize: 'var(--fs-md)' }}>{t.term}</h2><Chip tone={t.kind === 'technical' ? 'info' : 'neutral'}>{t.kind === 'stem-lingo' ? 'Exam wording' : t.kind}</Chip></div>
+          <p style={{ marginTop: 'var(--s-2)', marginBottom: 0, maxWidth: 'var(--measure)' }}>{t.simple}</p>
+          {(t.exam_phrase || t.example || t.confusable_with) && (
+            <dl>
+              {t.exam_phrase && <><dt>Exam phrase</dt><dd>{t.exam_phrase}</dd></>}
+              {t.example && <><dt>Example</dt><dd>{t.example}</dd></>}
+              {t.confusable_with && <><dt>Do not mix up with</dt><dd>{conf(t.confusable_with)}</dd></>}
+            </dl>
+          )}
+        </article>
       ))}
     </div>
   )
