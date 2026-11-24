@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python / Node
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+app/frontend/dist/
+
+# Local runtime data
+data/
+*.db
+.env
+.env.*
+
+# Claude Code local state
+.claude/settings.local.json
+
+# Third-party / copyrighted material — NOT redistributed. See README ("Optional local content").
+content/exam-guide.pdf
+exam guide.pdf
+content/questions/official.json
+scripts/local/
+
+# Derived validation artifacts (regenerate with scripts/bank.py strip + validators)
+validation/stripped/
+validation/answers/
+validation/doccheck/
