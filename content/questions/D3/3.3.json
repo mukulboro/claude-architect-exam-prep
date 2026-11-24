@@ -411,7 +411,7 @@
   "answer_keys": [
    "A"
   ],
-  "explanation": "Fix ladder: emphasis was rung 1, but the evidence shows the rule is not loading at all for these files. Patterns are matched against project-relative paths, so src/api/**/*.ts matches only a top-level src/ and never packages/orders/src/api/.... A pattern that tolerates the package prefix fixes the actual cause while preserving conditional loading.",
+  "explanation": "Fix ladder: emphasis was rung 1, but the evidence shows the rule is not loading at all for these files. Path globs are written relative to the project root, and the stem's evidence shows the rule never loads for the nested packages, so the literal src/api/** prefix is not reaching packages/orders/src/api/.... (Check how your glob library treats leading directories; the exam point is to diagnose non-loading from evidence rather than add emphasis.) A pattern that tolerates the package prefix fixes the actual cause while preserving conditional loading.",
   "why_others_wrong": {
    "C": "Would make the rule load, but gives up the stated goal of keeping it out of unrelated sessions.",
    "D": "Fourteen copies drift apart and each directory-level file only covers its own tree.",
