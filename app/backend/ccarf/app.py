@@ -570,7 +570,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             md = p.read_text(encoding="utf-8")
             title = next((ln[2:].strip() for ln in md.splitlines() if ln.startswith("# ")), p.stem.replace("-", " ").title())
             secs.append({"id": p.stem, "title": title, "markdown": md})
-        return {"sections": secs}
+        sheet = read_json(d / "sheet.json") if d.is_dir() else None
+        return {"sheet": sheet, "sections": secs}
 
     @app.get("/api/guide.pdf")
     def guide():

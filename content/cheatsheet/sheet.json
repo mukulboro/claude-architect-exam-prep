@@ -1,0 +1,207 @@
+{
+  "exam": [
+    ["60", "questions"],
+    ["120", "minutes"],
+    ["4 of 6", "scenarios"],
+    ["720", "to pass (of 1000)"]
+  ],
+  "pacing": [
+    "Pass 1: about 1.4 minutes per question. If you doubt after ~90 seconds, flag it and move on.",
+    "Read the question sentence first, then the scenario for facts.",
+    "Pass 2: go back to flagged questions. Keep ~10 minutes spare.",
+    "Multi-select: pick exactly the number the question asks. Do not change an answer without a concrete reason."
+  ],
+  "rules": [
+    {"t": "Critical rule? Use code, not a prompt.", "d": "Money, identity, compliance: enforce with a hook or a prerequisite gate. \"Stronger prompt\" and few-shot are the classic wrong answers."},
+    {"t": "Fix the root cause.", "d": "Find which layer actually failed (the stem usually shows evidence) and fix that layer."},
+    {"t": "\"First step\" = cheapest fix for the stated cause.", "d": "Not a classifier, router, bigger model, or new infrastructure."},
+    {"t": "\"Already tried, still failing\" = next rung.", "d": "Unless the stem shows the earlier fix targeted the wrong cause. Then fix the real cause."},
+    {"t": "Least privilege.", "d": "Few, scoped tools per agent (4-5, not 18). Narrow tool for a narrow need."},
+    {"t": "Independent reviewer beats self-review.", "d": "A fresh instance without the generator's reasoning. Not a bigger context window, not majority vote."},
+    {"t": "Blocking = synchronous. Not blocking = Batch.", "d": "Pre-merge checks cannot wait up to 24 hours. Overnight and weekly jobs can."},
+    {"t": "Do not trust self-reported confidence or sentiment.", "d": "They are weak proxies. Use explicit criteria and checks."},
+    {"t": "Explicit criteria + examples beat \"be conservative\".", "d": "Say what to report and what to skip, with examples of each."},
+    {"t": "Team convention = project scope in git. Personal = user scope.", "d": "Applies to CLAUDE.md, .mcp.json, skills, commands."}
+  ],
+  "domains": [
+    {"id": 1, "name": "Agentic architecture", "weight": 27, "tasks": [
+      {"id": "1.1", "title": "Agentic loop", "points": [
+        "Continue while `stop_reason == \"tool_use\"`. Stop on `\"end_turn\"`.",
+        "Wrong: parse the text for \"done\", or use an iteration cap as the main stop.",
+        "Add tool results to the conversation each turn. The model decides the next tool.",
+        "Fixed order is right only when a rule demands the same steps every time."]},
+      {"id": "1.2", "title": "Coordinator + subagents", "points": [
+        "Hub-and-spoke: all communication goes through the coordinator.",
+        "Report misses topics? Suspect the coordinator's decomposition first.",
+        "Coordinator can re-delegate to fill gaps. Partition scope so subagents do not duplicate."]},
+      {"id": "1.3", "title": "Spawning subagents", "points": [
+        "Subagents inherit nothing. Put the findings in their prompt.",
+        "Coordinator needs `\"Task\"` in `allowedTools`.",
+        "Parallel = several Task calls in ONE response. Dependent steps wait for the next turn.",
+        "Give goals and quality criteria, not step-by-step procedures."]},
+      {"id": "1.4", "title": "Enforcement and handoff", "points": [
+        "Critical order (verify identity before refund): programmatic prerequisite gate.",
+        "Prompt and few-shot only reduce the error rate. They do not guarantee.",
+        "Handoff to a human: structured summary (customer, root cause, actions taken, recommendation)."]},
+      {"id": "1.5", "title": "Hooks", "points": [
+        "`PostToolUse`: normalize or trim tool results BEFORE the model sees them.",
+        "Pre-call interception: block a policy-violating call and redirect (for example to escalation).",
+        "Use hooks for guarantees. Use prompts for guidance."]},
+      {"id": "1.6", "title": "Decomposition patterns", "points": [
+        "Fixed pipeline (prompt chain) for predictable multi-step work.",
+        "Adaptive decomposition when the steps depend on what you find.",
+        "Big code review: per-file passes + one cross-file integration pass."]},
+      {"id": "1.7", "title": "Sessions", "points": [
+        "`--resume <name>` continues a named session.",
+        "Resumed but files changed? Tell it which files changed, or start fresh with a summary.",
+        "`fork_session` = branch from a shared baseline to compare approaches."]}
+    ]},
+    {"id": 2, "name": "Tools and MCP", "weight": 18, "tasks": [
+      {"id": "2.1", "title": "Tool descriptions", "points": [
+        "Descriptions drive tool choice. Fix them FIRST: inputs, examples, edge cases, boundaries.",
+        "Then rename or split overlapping tools. Then reduce tool count. Router is last.",
+        "Keywords in the system prompt can bias selection. Check them."]},
+      {"id": "2.2", "title": "Tool errors", "points": [
+        "Return structured errors: category, retryable or not, readable message.",
+        "Access failure (could not check) is different from a valid empty result.",
+        "`isRetryable` and `errorCategory` are design conventions, not MCP protocol fields."]},
+      {"id": "2.3", "title": "Tool distribution and tool_choice", "points": [
+        "4-5 tools per agent. Give each subagent only what it needs.",
+        "`auto`: may answer in text. `any`: must call some tool. Forced: must call that named tool.",
+        "Forced is for the FIRST request only. Switch to `auto` after, or the loop never ends."]},
+      {"id": "2.4", "title": "MCP configuration", "points": [
+        "Project `.mcp.json` = shared, committed. Use `${ENV_VAR}` for secrets, `${VAR:-default}` for defaults.",
+        "User `~/.claude.json` = personal or experimental.",
+        "MCP resources = content catalogs to read. Tools = actions."]},
+      {"id": "2.5", "title": "Built-in tools", "points": [
+        "Grep = search file contents. Glob = match file paths.",
+        "Edit fails on a non-unique match: guide says Read + Write fallback.",
+        "Explore subagent isolates verbose discovery and returns a summary."]}
+    ]},
+    {"id": 3, "name": "Claude Code", "weight": 20, "tasks": [
+      {"id": "3.1", "title": "CLAUDE.md", "points": [
+        "Three levels: user (`~/.claude/CLAUDE.md`, NOT shared), project (committed), directory.",
+        "`@import` splits it into files (max 4 hops). Imports do not reduce context cost.",
+        "Rules not applied? Check which files loaded with `/memory`."]},
+      {"id": "3.2", "title": "Commands and skills", "points": [
+        "Skills: on-demand workflows in `.claude/skills/`. CLAUDE.md: always-on rules.",
+        "Skill frontmatter: `context: fork` (isolate noisy output), `allowed-tools`, `argument-hint`.",
+        "Shared command: project `.claude/commands/`. Personal: `~/.claude/commands/`."]},
+      {"id": "3.3", "title": "Path-specific rules", "points": [
+        "`.claude/rules/*.md` with `paths:` globs load only for matching files.",
+        "Use for conventions spread across directories (like test files everywhere).",
+        "Rule never loads? Check the glob against the real paths, not the wording."]},
+      {"id": "3.4", "title": "Plan mode vs direct", "points": [
+        "Plan mode: unclear scope, architecture, many files, several valid approaches.",
+        "Direct execution: small, well-defined change.",
+        "Explore subagent keeps big searches out of the main context."]},
+      {"id": "3.5", "title": "Iterating", "points": [
+        "Show concrete input/output examples. Tests first, then iterate on failures.",
+        "Interview pattern: let Claude ask questions before building when you are unsure.",
+        "Interacting problems: one message. Independent problems: separate."]},
+      {"id": "3.6", "title": "CI/CD", "points": [
+        "`claude -p \"...\"` = non-interactive. `--output-format json`, `--json-schema` for parseable findings.",
+        "Review in a fresh, independent instance. Pass prior findings so it does not repeat comments.",
+        "Give explicit review criteria and examples in the CLAUDE.md the CI run reads."]}
+    ]},
+    {"id": 4, "name": "Prompts and structured output", "weight": 20, "tasks": [
+      {"id": "4.1", "title": "Explicit criteria", "points": [
+        "Categorical rules (report X, skip Y) beat \"be conservative\".",
+        "Too many false positives? Sharpen criteria; temporarily disable a noisy category.",
+        "False positives destroy trust in every category."]},
+      {"id": "4.2", "title": "Few-shot examples", "points": [
+        "Show the decision and the reason, including ambiguous and edge cases.",
+        "Include examples of acceptable vs real problems and of null or missing data.",
+        "Few-shot helps format and judgment. It does not enforce rules."]},
+      {"id": "4.3", "title": "Structured output", "points": [
+        "Schema (tool use) removes SYNTAX errors, not SEMANTIC errors.",
+        "Nullable/optional fields stop the model inventing values. Enum + `other` + detail.",
+        "`calculated_total` vs `stated_total`. `detected_pattern` to study dismissals."]},
+      {"id": "4.4", "title": "Validation and retry", "points": [
+        "Retry with: original document + failed output + the specific error.",
+        "Retry fixes format and structure. It CANNOT recover information missing from the source.",
+        "Absent in source? Make field nullable and return null."]},
+      {"id": "4.5", "title": "Message Batches", "points": [
+        "50% cheaper, up to 24 hours, NO latency guarantee, match with `custom_id`.",
+        "No multi-turn tool loop inside one request.",
+        "SLA math: submission window + 24h must fit. Resubmit only failed `custom_id`s.",
+        "Refine the prompt on a small sample before a big batch."]},
+      {"id": "4.6", "title": "Review design", "points": [
+        "Self-review in the same session is weak (it keeps its own reasoning).",
+        "Use an independent instance. Large PR: per-file + integration pass.",
+        "Confidence per finding can route review, but calibrate it first."]}
+    ]},
+    {"id": 5, "name": "Context and reliability", "weight": 15, "tasks": [
+      {"id": "5.1", "title": "Long conversations", "points": [
+        "Keep a case-facts block (ids, amounts, dates) OUTSIDE summarized history.",
+        "Summaries blur numbers and dates. Trim verbose tool output to what matters.",
+        "Put key findings first. Middle of long input is the weak spot."]},
+      {"id": "5.2", "title": "Escalation", "points": [
+        "Customer explicitly asks for a human: escalate now.",
+        "Policy gap (rules do not cover it): escalate.",
+        "Frustration alone: acknowledge, offer help, escalate only if they insist or you cannot resolve.",
+        "Several matching records: ask for identifiers. Do not guess."]},
+      {"id": "5.3", "title": "Error propagation", "points": [
+        "Return structured error context: what failed, what was tried, partial results, alternatives.",
+        "Do not hide failures. Do not abort the whole workflow for one failure.",
+        "Transient: retry locally. Otherwise propagate with coverage-gap notes."]},
+      {"id": "5.4", "title": "Large codebases", "points": [
+        "Scratchpad files hold findings across contexts. Subagents do verbose exploration.",
+        "`/compact` shrinks a bloated session. A manifest helps crash recovery.",
+        "Still degraded after compacting? Start fresh with a structured summary."]},
+      {"id": "5.5", "title": "Human review", "points": [
+        "Check accuracy PER segment (document type, field) with stratified samples.",
+        "Do not cut human review based on one overall accuracy number.",
+        "Route low-confidence or ambiguous items to people."]},
+      {"id": "5.6", "title": "Provenance", "points": [
+        "Keep claim to source mappings through every step.",
+        "Conflicting values: keep both with their sources. Do not pick silently.",
+        "Require publication dates so old data is not read as a conflict."]}
+    ]}
+  ],
+  "ladders": [
+    {"p": "Wrong tool keeps getting picked", "t": "2.1", "s": ["Rewrite descriptions (inputs, examples, boundaries)", "Rename or split overlapping tools; check prompt keywords", "Fewer tools per agent; routing is last"]},
+    {"p": "Critical step skipped (identity before refund)", "t": "1.4", "s": ["Programmatic prerequisite gate or hook", "Hook redirects to human escalation", "Structured handoff with context"]},
+    {"p": "Agent escalates the wrong cases", "t": "5.2", "s": ["Explicit escalation criteria", "Add few-shot escalate vs resolve examples", "Policy-gap rules; ask for identifiers (sentiment and confidence are weak)"]},
+    {"p": "Reviewer: too many false positives", "t": "4.1", "s": ["Explicit categorical criteria with severity examples", "Few-shot: acceptable vs genuine issue", "Disable the noisy category for now; track `detected_pattern`"]},
+    {"p": "Big PR review is inconsistent", "t": "4.6", "s": ["Per-file passes + cross-file integration pass", "Independent reviewer instance", "Confidence per finding to route review (never bigger window or voting)"]},
+    {"p": "Extraction fails validation", "t": "4.4", "s": ["Retry with document + failed output + specific error", "Is the info absent? Stop retrying; make field nullable", "Human review route; `calculated` vs `stated` totals"]},
+    {"p": "Model makes up values", "t": "4.3", "s": ["Make fields optional or nullable", "Few-shot with empty/null cases", "Enum with `unclear`/`other` + detail; normalization rules"]},
+    {"p": "Subagent returned partial or failed", "t": "5.3", "s": ["Retry locally if transient", "Return structured error context", "Coordinator continues with partial results + coverage-gap note"]},
+    {"p": "Research report misses topics", "t": "1.2", "s": ["Check the coordinator's decomposition (root cause)", "Coordinator detects gaps and re-delegates", "Partition scopes to avoid duplicates"]},
+    {"p": "Long session loses details", "t": "5.1", "s": ["Case-facts block outside the summary; trim tool output", "Scratchpad files or subagents for exploration", "`/compact`, or fresh session with structured summary"]},
+    {"p": "Resumed session uses stale results", "t": "1.7", "s": ["Tell it which files changed", "Start fresh with an injected summary", "`fork_session` to compare approaches"]},
+    {"p": "Conventions not applied", "t": "3.1", "s": ["Check scope/hierarchy and `/memory`", "Split into `.claude/rules/` with `paths:`", "`@import` per package; skills only for on-demand work"]},
+    {"p": "CI job hangs or output cannot be parsed", "t": "3.6", "s": ["Add `-p`", "`--output-format json` + `--json-schema`", "Dedupe against prior findings; independent reviewer"]},
+    {"p": "Cost too high", "t": "4.5", "s": ["Batch only the non-blocking work", "Refine prompt on a sample first; resubmit only failures", "Check submission window against the SLA"]}
+  ],
+  "traps": [
+    {"n": "Wrong layer", "d": "Fixes a different component than the one that failed."},
+    {"n": "Prompt-only for a critical rule", "d": "\"Add MUST in capitals\" or \"add few-shot\" for money or identity."},
+    {"n": "Over-engineered first step", "d": "Classifier, router, fine-tune, new infrastructure, bigger model."},
+    {"n": "Invented flag or feature", "d": "A setting or CLI option that does not exist."},
+    {"n": "Trusts self-report", "d": "Gates on model confidence or customer sentiment alone."},
+    {"n": "More of the same", "d": "More retries or a bigger window for a structural problem."},
+    {"n": "Batch for a blocking step", "d": "Using the 24-hour Batch API where someone is waiting."},
+    {"n": "Wrong scope", "d": "Personal (user) setting for a team convention, or the reverse."},
+    {"n": "Fix already tried", "d": "Repeats the step the stem says already failed."},
+    {"n": "Too heavy for the cause", "d": "Rewrites the system when a description or criteria change would do."}
+  ],
+  "tiebreak": [
+    "For each option ask: does it HOLD, break NOW, or break LATER under the stem's constraint?",
+    "Pick the one that works without relying on model judgment, uses a documented mechanism, and is proportionate.",
+    "\"Most effective first step\" = cheapest fix for the cause. \"Most reliable\" = safeguard strength matches the risk."
+  ],
+  "vs": [
+    {"topic": "Subagent tool", "guide": "The `Task` tool; `allowedTools` includes `\"Task\"`", "docs": "Renamed `Agent`; `Task` still works as alias"},
+    {"topic": "Skill `allowed-tools`", "guide": "Which tools the skill may use", "docs": "Pre-approves those tools"},
+    {"topic": "Commands vs skills", "guide": "Commands in `.claude/commands/`, skills in `.claude/skills/`", "docs": "Commands merged into skills; both work"},
+    {"topic": "See loaded memory files", "guide": "`/memory`", "docs": "`/memory` mostly edits; `/context` shows usage"},
+    {"topic": "Edit on non-unique match", "guide": "Fall back to Read + Write", "docs": "Add more context or use `replace_all`"},
+    {"topic": "Forced `tool_choice`", "guide": "`any` = some tool; named = that tool", "docs": "Rejected on newest models and with extended thinking"},
+    {"topic": "Batch + tools", "guide": "No multi-turn tool calling in one batch request", "docs": "Less explicit"},
+    {"topic": "Batch timing", "guide": "50%, up to 24h, no SLA", "docs": "Most finish within an hour"},
+    {"topic": "Grep / Glob", "guide": "Grep = contents, Glob = paths", "docs": "Not default on some platforms"}
+  ],
+  "vs_note": "On the exam, when an option matches the guide's wording, pick it. Know the docs wording only so you are not surprised."
+}

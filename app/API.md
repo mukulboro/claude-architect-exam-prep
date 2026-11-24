@@ -6,7 +6,7 @@
 - `notes/<task>.md` (frontmatter task/title/domain, markdown body)
 - `flashcards/*.json` arrays {id,task_statement,front,back,tags}
 - `labs/labs.json` [{id,title,domains,objective,optional_cost_note,steps:[{id,text,hint,snippet}]}]
-- `cheatsheet/*.md` (decision-heuristics.md, summary.md, guide-vs-docs.md)
+- `cheatsheet/sheet.json` (structured cards) + `cheatsheet/*.md` (deep dive: decision-heuristics.md, summary.md, guide-vs-docs.md)
 - `exam-guide.pdf` served at `GET /api/guide.pdf`
 
 ## SQLite tables (minimum)
@@ -27,7 +27,7 @@ questions(id pk, json, domain, task_statement, scenario, difficulty, type, sourc
 - GET /api/weakspots → {questions:[ids ranked], flashcards:[ids], reasons:{id:reason}} (ranks: wrong recently > correct-but-confidence 1–2 > spaced-repetition due for questions answered wrong (intervals 1,3,7 d)); also exposes per-task stats.
 - Flashcards: GET /api/flashcards?due=1&task=&limit= → items (+counts new/due) · POST /api/flashcards/{id}/review {grade:0..5} (SM-2 update) 
 - Labs: GET /api/labs (with progress) · PUT /api/labs/{lab}/steps/{step} {done:bool}
-- GET /api/cheatsheet → {sections:[{id,title,markdown}]}
+- GET /api/cheatsheet → {sheet:{exam,pacing,rules,domains[{tasks}],ladders,traps,tiebreak,vs,vs_note}|null, sections:[{id,title,markdown}] (deep-dive docs)}
 - GET /api/dashboard → {days_to_exam|null, exam_date, readiness:{score 0-100, basis, target:75}, domains:[{domain,name,weight,accuracy|null,answered,target_share}], weakest_tasks:[5 × {task,title,accuracy,answered}], streak_days, today:{questions_done, plan_items}, mock_history:[{id,date,raw_pct}]}. readiness = Σ weight_d × accuracy_d (accuracy over latest answer per question, recency-weighted; domains with <5 answered count as 0.5 × coverage prior) — document the formula in code comments.
 - Study plan: GET /api/plan → today's plan (generate if none) : items [{id,type: read_note|practice|flashcards|mock|lab|review_weak, task?, label, target_count, done}] from days left + weakness (more items for weak tasks/high-weight domains; mock on days 2 & last-2; light day before exam) · POST /api/plan/regenerate · PUT /api/plan/items/{id} {done}
 - GET /api/export → full JSON of user tables (answers, attempts, notes_progress, flashcards state, mock_exams, lab_progress, study_plan, settings, schema_version) · POST /api/import (same shape; replaces user data after validation)
