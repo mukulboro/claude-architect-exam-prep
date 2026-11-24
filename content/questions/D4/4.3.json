@@ -1,0 +1,589 @@
+[
+ {
+  "id": "D4-4.3-01",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction service currently asks Claude to \"respond with JSON matching this schema\" and parses the text reply. About 3% of responses fail parsing because of trailing commentary, unescaped quotes, or truncated brackets, which stalls downstream integration. What change most reliably eliminates these syntax failures?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Define an extraction tool whose input_schema is the target schema and read the result from the tool_use block's input."
+   },
+   {
+    "key": "B",
+    "text": "Add a regex clean-up step that strips any commentary before the first opening brace and after the last closing brace of each reply before parsing."
+   },
+   {
+    "key": "C",
+    "text": "Add a complete example of a correctly formatted JSON reply to the prompt, right after the schema definition, so the model can imitate it."
+   },
+   {
+    "key": "D",
+    "text": "Retry any unparseable reply up to five times with the same prompt, logging each failed attempt for later review."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Tool use with a JSON schema is the most reliable route to schema-compliant output and removes JSON syntax errors; the structured data arrives in the tool_use input rather than free text. Current docs also offer strict tool use for grammar-constrained inputs.",
+  "why_others_wrong": {
+   "B": "Regex clean-up treats symptoms of free-text output and cannot repair unescaped quotes or truncation.",
+   "C": "An example improves the odds of well-formed text but is still probabilistic, so a failure rate remains.",
+   "D": "Retries add cost and latency and do not remove the underlying cause."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "heuristic:programmatic-over-prompt",
+   "distractor:prompt-only",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-02",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline ingests mixed documents (invoices, purchase orders, delivery notes) and defines three extraction tools, one per schema. Document type is unknown at request time. With tool_choice set to auto, about 5% of requests come back as conversational text such as \"This looks like an invoice, shall I extract it?\" and no tool call. What is the most appropriate fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to \"any\" so the model must call an extraction tool while still choosing which schema fits."
+   },
+   {
+    "key": "B",
+    "text": "Force the extract_invoice tool for every document, since a forced call always produces structured output."
+   },
+   {
+    "key": "C",
+    "text": "Merge the three tools into one extract_document tool with a union schema, keeping tool_choice on auto so the model fills in whichever fields apply."
+   },
+   {
+    "key": "D",
+    "text": "Parse the conversational reply and issue a second request naming the extraction tool it mentioned."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "tool_choice auto lets the model answer in text; 'any' guarantees that some tool is called while leaving the choice among schemas to the model, which suits an unknown document type. Note: current docs say forced any/tool is rejected by some newest models and with manual extended thinking, where auto plus strict tool use is advised; the guide tests these semantics.",
+  "why_others_wrong": {
+   "B": "Forcing one tool would push every document through the invoice schema, including non-invoices.",
+   "C": "With auto, the model can still reply in text instead of calling the merged tool, so the conversational responses persist while the schema gets looser.",
+   "D": "A second request that depends on parsing free text is fragile and adds latency."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-choice-matches-need",
+   "distractor:wrong-layer",
+   "distractor:wrong-tool-choice",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-03",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction workflow must always run extract_metadata (document type, language, page count) first, and only then run enrichment tools that depend on that metadata. In testing, the model occasionally starts with an enrichment tool and guesses the missing metadata. How should you guarantee the ordering for the first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep every tool available on the first request and instruct the model in the prompt to call extract_metadata before any enrichment tool."
+   },
+   {
+    "key": "B",
+    "text": "Force the first request with tool_choice naming the extract_metadata tool, then handle enrichment in follow-up turns."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to auto and describe the required order in the system prompt, including a numbered list of steps the model must follow."
+   },
+   {
+    "key": "D",
+    "text": "Set tool_choice to \"any\" for the first request so that some tool is certain to run before any plain-text reply is produced."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A forced tool_choice naming a specific tool guarantees that extract_metadata runs first; later turns then proceed with the other tools. 'any' only guarantees that some tool runs, not which one. Caveat from current docs: forced selection is rejected on some newest models, so check model support; the guide tests the semantics.",
+  "why_others_wrong": {
+   "C": "A prompt describing order is probabilistic, which is exactly the failure observed.",
+   "D": "'any' lets the model choose an enrichment tool first, so ordering is not guaranteed.",
+   "A": "Ordering instructions in the prompt with all tools still present is the same probabilistic mechanism that already failed in testing; nothing enforces the first call."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-choice-matches-need",
+   "distractor:prompt-only",
+   "distractor:wrong-tool-choice",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your invoice schema marks purchase_order_number as a required string, and the prompt already tells the model not to invent PO numbers. Roughly 20% of invoices have no PO number, and in those cases the model still returns varied placeholder-looking values (\"PO-0000\", \"N/A\", \"UNKNOWN-1\") that pass schema validation and pollute the ERP system. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep the field required and rephrase the existing prompt instruction more firmly, warning that invented PO numbers cause financial errors."
+   },
+   {
+    "key": "B",
+    "text": "Make purchase_order_number optional or nullable so the model can return null when the source has no PO number."
+   },
+   {
+    "key": "C",
+    "text": "Add a code check that rejects the known placeholder strings and re-sends the invoice for extraction up to three times."
+   },
+   {
+    "key": "D",
+    "text": "Remove the field from the schema and have the accounts team collect PO numbers manually after extraction."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "When a source may lack information, a required field pressures the model to fabricate a value, and a prompt instruction already failed to counter that. Optional or nullable fields give it a legitimate way to report absence and prevent fabrication.",
+  "why_others_wrong": {
+   "A": "The schema still demands a string, and the existing instruction already failed; a firmer prompt keeps fighting the structure.",
+   "C": "The placeholders vary, so the blocklist misses new ones, and retrying cannot produce a PO number that is not in the document.",
+   "D": "Dropping the field discards data that exists on 80% of invoices and shifts work to humans."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:nullable-prevents-fabrication",
+   "distractor:prompt-only",
+   "distractor:blind-retry",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-05",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your contract-extraction schema has a document_category enum with six values. Each month, new contract types arrive (for example, data-processing addenda) and the model forces them into the nearest existing value, which corrupts reporting. You want new types to be captured without breaking the schema. Which design is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask the model to choose the closest value and add a confidence field so low-confidence classifications can be reviewed later."
+   },
+   {
+    "key": "B",
+    "text": "Add a new enum value each time a new type appears and redeploy the updated schema to the extraction service."
+   },
+   {
+    "key": "C",
+    "text": "Replace the enum with a free-text string so that any category name can be returned without constraint."
+   },
+   {
+    "key": "D",
+    "text": "Keep the six values and add an \"other\" value plus a detail string field the model fills in when it chooses other."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "An enum with 'other' plus a detail string keeps the category set queryable while letting unexpected types be captured and later reviewed to decide on new enum values. This is the extensible-category pattern.",
+  "why_others_wrong": {
+   "C": "Free text loses the consistency that made the enum useful for reporting.",
+   "B": "Redeploying per new type means misclassification continues until someone notices.",
+   "A": "A confidence field does not stop forced misclassification and self-reported confidence is unreliable."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:enum-other-plus-detail",
+   "distractor:loses-structure",
+   "distractor:confidence-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your agentic extraction loop forces tool_choice to the extract_metadata tool on the first request, which works. Your code returns the tool_result and continues the loop, but the request payload still carries the same forced tool_choice. Logs show extract_metadata being called 10 times in a row on one document until the loop cap, and enrichment tools are never reached. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Lower the loop cap from ten iterations to three and return whatever has been extracted when the cap is reached."
+   },
+   {
+    "key": "B",
+    "text": "Keep the forced tool_choice only on the first request and use auto on later requests so the model can call enrichment tools or finish."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to \"any\" on every request so the model can pick a different tool each turn instead of repeating one."
+   },
+   {
+    "key": "D",
+    "text": "Add a system-prompt line saying extract_metadata must be called only once per document and never again after its result arrives."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "tool_choice applies per request. A forced named tool guarantees that tool is called on every request that carries it, so the loop can never proceed or end. Forcing is for the first step only; later requests should use auto, which lets the model call other tools or return its final text. Note: current docs say some newest models reject forced selection, so check model support; the guide tests the semantics.",
+  "why_others_wrong": {
+   "A": "A lower cap only truncates the loop sooner and still returns without enrichment ever running.",
+   "C": "'any' forces a tool call on every turn, so the model could never end the loop with a final text answer and may still pick the same tool.",
+   "D": "A prompt instruction does not override a forced tool_choice, which constrains the model's output regardless of the prompt."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "style:root-cause-elsewhere",
+   "heuristic:tool-choice-matches-need",
+   "distractor:wrong-tool-choice",
+   "distractor:prompt-only",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After moving to tool use with a strict JSON schema, your invoice extractions never fail to parse. However, an audit finds 4% of invoices where the extracted line items sum to $1,284.50 but the total field says $1,248.50 (digits transposed). Every one of these outputs is schema-valid. What does this reveal, and what should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tool use failed here; switch back to free-text JSON, which tends to give better accuracy on numeric fields."
+   },
+   {
+    "key": "B",
+    "text": "Add a format check on the total field requiring exactly two decimal places and a positive value, and reject any extraction that does not satisfy it."
+   },
+   {
+    "key": "C",
+    "text": "Schema enforcement removes syntax errors but not semantic ones, so add validation that checks line items sum to the total."
+   },
+   {
+    "key": "D",
+    "text": "The schema is too loose; adding min and max constraints plus a decimal-precision pattern to the total field will prevent transpositions reaching the ERP."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Tool use with a strict schema eliminates syntax errors but cannot guarantee semantic correctness such as values summing correctly or being placed in the right field. Semantic checks belong in your own validation code.",
+  "why_others_wrong": {
+   "D": "Numeric range constraints cannot encode a relationship between fields, so a transposed total within range still passes.",
+   "A": "Free text would reintroduce syntax errors without improving semantic accuracy.",
+   "B": "A well-formed two-decimal positive number is exactly what the transposed total already is; a per-field format check cannot detect that it disagrees with the line items."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:syntax-vs-semantic",
+   "distractor:fixes-format-not-meaning",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A colleague summarizes what extraction via tool use with a JSON schema does and does not guarantee. Select TWO statements that are accurate.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The structure is read from the tool_use block's input rather than from free text."
+   },
+   {
+    "key": "B",
+    "text": "Marking a field as required guarantees that it will contain a value actually found in the source document."
+   },
+   {
+    "key": "C",
+    "text": "It eliminates JSON syntax errors in the structured output."
+   },
+   {
+    "key": "D",
+    "text": "With tool_choice set to auto, the model is guaranteed to return its result through a tool_use block on every request."
+   },
+   {
+    "key": "E",
+    "text": "It guarantees that every extracted value is placed in the semantically correct field of the schema."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "Tool use with a schema yields structured data in the tool_use input and removes syntax errors. It does not ensure semantic correctness such as sums or field placement, a required field only guarantees that something is present, and auto still allows a plain-text reply.",
+  "why_others_wrong": {
+   "D": "With auto the model may answer in text with no tool call; only any or a forced tool guarantees a tool_use block.",
+   "E": "Values can still land in the wrong field while remaining schema-valid.",
+   "B": "A required field guarantees presence, not truth; it can even push the model to invent a value when the source lacks one."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:syntax-vs-semantic",
+   "distractor:fixes-format-not-meaning",
+   "distractor:near-miss"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-09",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction uses a tool with a strict schema in which carrier_name is already nullable, and the prompt says to return null when no carrier is stated. Yet 6% of scanned shipping documents with no stated carrier still return a filled carrier_name. Sampling those outputs, every filled value is the company in the letterhead, such as \"Harbor Supply Co\", which is the shipper. The schema description for the field reads only \"Name of carrier.\" Documents that name a carrier in a \"Carried by\" box extract correctly. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a second extraction pass that compares carrier names across documents and corrects outliers to the most common carrier."
+   },
+   {
+    "key": "B",
+    "text": "Define the field precisely in the schema description (the company transporting the goods, not the shipper or letterhead) and add an example where the letterhead is the shipper and carrier_name is null."
+   },
+   {
+    "key": "C",
+    "text": "Add a conflict_detected flag so documents whose letterhead and carrier name differ are routed to a person for review."
+   },
+   {
+    "key": "D",
+    "text": "Switch from the strict tool schema back to free-text JSON so the model can leave out the carrier_name field entirely."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The schema already allows null, so absence handling is not the cause. The ambiguous field definition lets the model read the letterhead as the carrier. A precise definition with a contrasting example addresses that misreading directly.",
+  "why_others_wrong": {
+   "A": "Cross-document correction cannot recover a value the document never stated and would overwrite real, rare carriers.",
+   "C": "The letterhead and filled carrier_name are the same value, so no conflict is detected; the flag would never fire.",
+   "D": "Free-text JSON reintroduces syntax failures and does nothing about how the field is defined."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/structured-outputs"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:nullable-prevents-fabrication",
+   "distractor:over-engineered",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-10",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support-ticket extraction schema has a urgency enum with values low, medium, and high. Many tickets are vague (\"please look when you can, but it might be affecting a customer\"), and the model picks medium or high arbitrarily, producing noisy analytics. What schema change best addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add more enum values such as medium-low and medium-high to give the model finer granularity on urgency."
+   },
+   {
+    "key": "B",
+    "text": "Add a required justification string before urgency so the model writes out its reasoning, while keeping only the three existing values."
+   },
+   {
+    "key": "C",
+    "text": "Make urgency a free-text string that describes the situation in the customer's own words."
+   },
+   {
+    "key": "D",
+    "text": "Add an \"unclear\" enum value for ambiguous cases so the model can say so instead of guessing."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "An explicit 'unclear' value gives the model a valid answer for ambiguous input, removing the pressure to guess among the real categories while preserving a structured enum.",
+  "why_others_wrong": {
+   "B": "A justification field documents the guess but the model must still choose among three values, so vague tickets are still forced into one.",
+   "A": "Finer-grained categories increase arbitrary choices rather than reduce them.",
+   "C": "Free text loses the aggregate-friendly enum structure."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:enum-unclear-for-ambiguity",
+   "distractor:different-failure",
+   "distractor:loses-structure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-11",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are designing the JSON schema for a lease-extraction tool. Some leases omit the security deposit; others use payment frequencies you have not anticipated. Select TWO design choices that fit these facts.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make security_deposit optional or nullable so a lease without one yields null."
+   },
+   {
+    "key": "B",
+    "text": "Mark every field required so the output is always complete and downstream code never sees a missing value."
+   },
+   {
+    "key": "C",
+    "text": "Store all lease terms in a single free-text field to avoid mismatches between the schema and the lease wording."
+   },
+   {
+    "key": "D",
+    "text": "Define payment_frequency as an enum with an \"other\" value plus a detail string for unlisted cases."
+   },
+   {
+    "key": "E",
+    "text": "Define payment_frequency as an enum of exactly the five known values with no escape value, to keep the data tightly controlled."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Nullable or optional fields prevent fabricated values for absent information, and an enum with 'other' plus a detail string keeps extensibility without losing structure. Making everything required or closing the enum forces wrong or invented values.",
+  "why_others_wrong": {
+   "B": "Requiring every field pushes the model to fabricate when information is missing.",
+   "E": "A closed enum forces unfamiliar frequencies into the wrong value.",
+   "C": "One free-text field discards the structure that makes extraction useful."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/structured-outputs"
+  ],
+  "tags": [
+   "heuristic:nullable-prevents-fabrication",
+   "heuristic:enum-other-plus-detail",
+   "distractor:forces-fabrication",
+   "distractor:loses-structure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-12",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction service feeds an automated ledger-posting job. Postings are due within seconds of receipt, and last quarter a single truncated payload halted the posting queue for 40 minutes until an operator cleared it. Today the service asks for plain-text JSON and re-asks on parse failure; about 2.5% of replies need a re-ask, each adding roughly 6 seconds. Which change is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep plain-text JSON and run a second Claude call to validate and reformat the output before it is posted."
+   },
+   {
+    "key": "B",
+    "text": "Keep plain-text JSON and add a regex repair step that fixes common malformations before parsing."
+   },
+   {
+    "key": "C",
+    "text": "Keep plain-text JSON and re-ask up to three times on parse failure until a valid payload arrives."
+   },
+   {
+    "key": "D",
+    "text": "Define an extraction tool whose input_schema is the target schema, read the result from the tool_use input, and enable strict tool use so inputs conform to the schema."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Syntax failures here cost real queue time and the re-asks add latency to a seconds-level budget. Tool use with a schema eliminates JSON syntax errors up front, so no retry or repair step is needed (docs: strict: true or output_config.format for guaranteed schema conformance). Semantic checks such as sums still require validation.",
+  "why_others_wrong": {
+   "C": "Re-asking adds latency and still allows failures after the final attempt.",
+   "B": "Regex repair cannot reliably fix truncation or malformed quoting.",
+   "A": "A second model call adds latency and cost, and still operates on text that may be malformed."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:programmatic-over-prompt",
+   "distractor:valid-but-slower",
+   "distractor:over-engineered",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ }
+]

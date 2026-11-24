@@ -1,0 +1,577 @@
+[
+ {
+  "id": "D1-1.2-01",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research coordinator always invokes all four subagents (web search, document analysis, synthesis, report generation) in sequence. For narrow lookups such as \"in which year was the Basel III framework published?\", it still spends about 90 seconds and four subagent runs, and the answer is correct. For broad queries the pipeline works well. What is the best adjustment?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Lower each subagent's maximum number of turns so that all four finish faster on every query, whether it is narrow or broad."
+   },
+   {
+    "key": "B",
+    "text": "Merge the four subagents into one general agent that has every tool, so that there are no handoffs to wait for between stages."
+   },
+   {
+    "key": "C",
+    "text": "Cache every subagent's result for 24 hours, keyed by the query text, so that repeated queries skip all four stages."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator analyze each query and invoke only the subagents it needs, instead of always running the full pipeline."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A core coordinator responsibility is to choose which subagents to invoke based on query complexity. A narrow lookup may need only web search, while open-ended research warrants the full set. Dynamic selection removes wasted work without changing quality for broad queries.",
+  "why_others_wrong": {
+   "A": "Reduces thoroughness on broad queries and does not stop simple queries from invoking irrelevant stages.",
+   "C": "Helps only for exact repeats; every new narrow lookup would still run all four stages.",
+   "B": "Removes role separation and scoped tools; it trades the real problem (always running everything) for over-provisioning."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:right-tool-wrong-layer",
+   "distractor:over-provisioning"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For the topic \"renewable energy adoption in emerging markets\", the coordinator launches three web-search subagents concurrently with the prompts \"research renewable energy adoption\", \"find renewable energy adoption data\" and \"investigate adoption of renewables\". The three return largely the same 14 articles, nearly all about installed solar and wind capacity, and the report has no coverage of financing or policy. What is the most effective fix at the coordinator level?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Increase the number of web-search subagents from three to eight with the same prompts, so that more distinct articles are found by chance."
+   },
+   {
+    "key": "B",
+    "text": "Add a deduplication step in the report generator so that repeated articles are cited only once and the final bibliography stays clean and concise."
+   },
+   {
+    "key": "C",
+    "text": "Have the three subagents record the URLs they visit in a shared file that each checks before fetching a page, so that no article is read twice."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator split the topic into distinct areas (solar and wind capacity, financing, regional policy) and assign each subagent one bounded scope."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The duplication and the missing financing and policy coverage both originate at assignment time: the coordinator gave overlapping, undifferentiated tasks. Partitioning the scope across subagents addresses both, and it has to happen where decomposition happens, in the coordinator. Skipping already-visited URLs would reduce repeats but would not direct any subagent toward the uncovered areas.",
+  "why_others_wrong": {
+   "A": "More agents with the same vague scopes multiplies cost and duplication without fixing the missing financing and policy coverage.",
+   "C": "Reduces repeated reads, but every subagent still searches the same capacity theme with a different set of pages, so financing and policy stay uncovered; the subagents also run in isolation, so this needs extra shared infrastructure.",
+   "B": "Cleans up the symptom downstream but does not add the missing coverage."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:right-tool-wrong-layer",
+   "distractor:over-provisioning"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To cut latency, an engineer proposes that the document-analysis subagent send its findings straight to the synthesis subagent, bypassing the coordinator. Your team lead wants to keep the hub-and-spoke design. Which is the strongest justification for keeping all inter-subagent communication routed through the coordinator?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Subagents can only call tools that the coordinator relays on their behalf, so they could not hand data to a peer any other way."
+   },
+   {
+    "key": "B",
+    "text": "Routing through the coordinator guarantees that no information is lost, because the coordinator rewrites every finding in its own words."
+   },
+   {
+    "key": "C",
+    "text": "It lets all subagents share one context window, which prevents contradictory findings from being produced in parallel."
+   },
+   {
+    "key": "D",
+    "text": "It gives a single point for observability, consistent error handling and control over which information each subagent receives."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Hub-and-spoke centralizes visibility and policy: the coordinator can log every handoff, handle failures uniformly and decide what each subagent should see. The latency cost is accepted for those benefits.",
+  "why_others_wrong": {
+   "A": "Not a technical limitation; subagents have their own configured tools, and the reason for the hub is design quality, not capability.",
+   "B": "Rewriting findings tends to lose detail and attribution; the benefit is control and observability, not lossless rewriting.",
+   "C": "Subagents have isolated context; they do not share a context window."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-04",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A new engineer asks why the research system uses a hub-and-spoke coordinator rather than letting subagents call each other directly. Select TWO accurate reasons.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The coordinator controls what information flows to each subagent, which keeps handoffs observable and limits unintended context leakage."
+   },
+   {
+    "key": "B",
+    "text": "The coordinator can apply uniform error handling when a subagent times out, fails outright or returns only partial data."
+   },
+   {
+    "key": "C",
+    "text": "Parallel execution of subagents is only possible when a single coordinator spawns them; peers that call each other always run one after another."
+   },
+   {
+    "key": "D",
+    "text": "Subagents automatically inherit the coordinator's full conversation history, so direct calls would duplicate it."
+   },
+   {
+    "key": "E",
+    "text": "Direct calls between subagents are blocked by the Agent SDK, so the pattern cannot be implemented in any other way."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "The benefits cited for hub-and-spoke are consistent error handling, observability and controlled information flow, all of which rely on every message passing through one orchestrator. Subagents start with fresh context rather than inheriting history.",
+  "why_others_wrong": {
+   "C": "Peers are not inherently serial; the hub is chosen for control and visibility, not because it is the only way to get parallelism.",
+   "D": "Subagents have isolated context; the only parent-to-subagent channel is the prompt string.",
+   "E": "The claim that the pattern \"cannot be implemented any other way\" is an absolute that is false: direct hand-offs can be built (for example through nested subagent spawning in some configurations), so hub-and-spoke is a design choice made for control, not a necessity."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/sub-agents",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:non-existent-feature",
+   "guide-docs-gap",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After the first synthesis pass on \"global semiconductor supply chain risk\", the draft report has strong coverage of East Asia but only a single weak source on raw-material supply. Your coordinator currently sends the draft straight to report generation. Which change best improves coverage without redoing everything?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Increase each subagent's search result limit from 10 to 30 and rerun only the first pass, so that it returns more material on every area, raw materials included."
+   },
+   {
+    "key": "B",
+    "text": "Tell the synthesis subagent to note that raw-material information was limited, then proceed to report generation with the existing sources."
+   },
+   {
+    "key": "C",
+    "text": "Rerun the complete research pipeline with the same decomposition a second time and keep whichever of the two reports cites the most sources."
+   },
+   {
+    "key": "D",
+    "text": "Add a refinement loop: the coordinator checks the synthesis for gaps, re-delegates targeted queries (raw materials), and re-synthesizes once coverage suffices."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Iterative refinement lets the coordinator assess the aggregated output against the goal, issue narrowly targeted follow-up delegations to fill specific gaps, and re-synthesize. It addresses the observed gap and nothing more.",
+  "why_others_wrong": {
+   "C": "Wasteful and gives no reason to expect a different decomposition; it repeats the same blind spot.",
+   "A": "A larger result limit does not direct effort toward the neglected area.",
+   "B": "Documenting a gap is useful when sources are truly unavailable, but here a targeted retry is available and has not been attempted."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:valid-but-not-first",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A user spent 20 turns with your coordinator agent refining a research brief (audience: regulators, exclude pre-2020 material, focus on EU). The coordinator then spawns a document-analysis subagent with the prompt \"Analyze the attached filings\". The subagent returns a summary that ignores the date limit and the regulatory audience. Which statement best explains this behavior?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The subagent's system prompt in its AgentDefinition lacks a regulatory-audience persona, so it defaulted to writing for a general audience."
+   },
+   {
+    "key": "B",
+    "text": "The subagent shares memory with the coordinator, but it only reads that shared memory when its prompt explicitly includes the word \"context\"."
+   },
+   {
+    "key": "C",
+    "text": "The coordinator should have waited until the user confirmed the constraints a second time before spawning any subagent at all."
+   },
+   {
+    "key": "D",
+    "text": "The subagent starts with isolated context, so its only brief was the prompt string, which did not contain the user's constraints."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Subagents do not inherit the coordinator's conversation; the prompt the coordinator writes is the only channel from parent to subagent. Constraints that exist only in the coordinator's history are invisible to it, so they must be passed explicitly.",
+  "why_others_wrong": {
+   "A": "A static persona in the definition cannot carry this session's specific constraints (EU focus, date cutoff); those must be passed per invocation.",
+   "B": "There is no shared memory that is read by keyword.",
+   "C": "The constraints were already confirmed; the issue is what was passed along."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:explicit-context",
+   "distractor:blames-wrong-component",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your coordinator splits \"drivers of urban air pollution\" into five subtopics and sends them to five search subagents. The log shows that the subagent for \"industrial emissions\" returned zero results because its search tool failed, yet the coordinator forwarded all five outputs to synthesis, and the final report reads as complete. Where should the design change be made first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "In the synthesis subagent: instruct it to infer the missing industrial-emissions content from background knowledge and mark it as covered."
+   },
+   {
+    "key": "B",
+    "text": "In the other four search subagents: widen their scopes so that each one also overlaps industrial emissions and can pick up the slack."
+   },
+   {
+    "key": "C",
+    "text": "In the report generator: append a generic disclaimer to every report noting that some areas may be missing or only partially covered by the sources."
+   },
+   {
+    "key": "D",
+    "text": "In the coordinator: check each subagent result against the decomposition plan, and re-delegate or flag missing coverage before synthesis."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The coordinator owns decomposition and aggregation, so it is the component that should verify that each assigned area came back with usable content. A coverage check lets it retry, re-route or explicitly annotate the gap.",
+  "why_others_wrong": {
+   "A": "Fills the gap with unsourced content and hides the failure.",
+   "B": "Reintroduces overlap and does not guarantee that the missing area is covered.",
+   "C": "A blanket disclaimer gives no information about which area failed and prevents no recovery."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:blames-wrong-component",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Reviewing coordinator logs, you notice that for open-ended topics it tends to produce 3 subtasks that all fall under the first dimension it thinks of (technical aspects), so reports miss economic and social angles. The subagents execute their subtasks correctly. Which prompt change for the coordinator most directly reduces this narrow decomposition?",
+  "options": [
+   {
+    "key": "A",
+    "text": "First enumerate the topic's major dimensions, then decompose so each gets at least one subtask, with coverage as an explicit criterion."
+   },
+   {
+    "key": "B",
+    "text": "Add a rule that the coordinator must always create exactly eight subtasks regardless of topic, so that breadth is guaranteed by sheer number of subtasks."
+   },
+   {
+    "key": "C",
+    "text": "Instruct the report generator to always add economic and social sections to every report, even if no research supports them, to fill the angles."
+   },
+   {
+    "key": "D",
+    "text": "Tell every subagent to broaden its own search into adjacent economic and social areas beyond the narrow subtopic it was originally assigned."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Narrow decomposition is a coordinator-level flaw, so the fix belongs in how the coordinator is told to plan: explicit goals and a coverage criterion, not a step-by-step script. Scaling the plan to the topic's breadth addresses the actual gap.",
+  "why_others_wrong": {
+   "B": "A fixed subtask count is arbitrary and neither guarantees breadth nor suits simple queries.",
+   "C": "Produces sections without evidence, which is fabrication rather than coverage.",
+   "D": "Pushes the coordinator's responsibility to subagents and recreates the overlap problem."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:blames-wrong-component",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your coordinator's refinement loop re-delegates gap-filling queries after each synthesis pass. In one run it looped 9 times, each time finding a marginally new gap in a niche subtopic, and cost tripled. Reports for other topics are good after 1 to 2 passes. What is the best way to tune the loop?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Require a human reviewer to approve each additional refinement pass beyond the second, and stop whenever approval is withheld."
+   },
+   {
+    "key": "B",
+    "text": "Set a flat limit of three passes for every topic and end the run with whatever draft exists at that point, without evaluating how complete it is."
+   },
+   {
+    "key": "C",
+    "text": "Define explicit sufficiency criteria (dimensions covered, minimum corroborating sources), stop when met, and keep a modest pass limit as a backstop."
+   },
+   {
+    "key": "D",
+    "text": "Remove the refinement loop entirely and always do a single synthesis pass for every topic, then ship whatever coverage that produces."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The loop needs a principled definition of 'sufficient' that the coordinator evaluates after each synthesis. A pass limit is only a backstop. This keeps the benefit of targeted refinement for hard topics while preventing endless marginal gains.",
+  "why_others_wrong": {
+   "A": "Shifts the burden to people and slows every run.",
+   "B": "A bare pass limit caps cost but can cut off topics that still have real gaps and lets easy topics run extra passes; it is a backstop, not a stop criterion.",
+   "D": "Throws away the refinement that fixes real gaps on other topics."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:shifts-burden-to-humans",
+   "distractor:arbitrary-cap",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-10",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support system uses a coordinator agent with two subagents: a billing specialist and a shipping specialist. A customer's message concerns a double charge and a lost parcel. The shipping specialist discovers that the parcel was returned to the warehouse, which affects the billing specialist's refund calculation. How should this information reach the billing specialist?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The shipping specialist writes to a shared scratch location and the billing specialist polls it for updates before computing the refund."
+   },
+   {
+    "key": "B",
+    "text": "The shipping specialist invokes the billing specialist directly with the warehouse return data, skipping the coordinator to save a hop."
+   },
+   {
+    "key": "C",
+    "text": "The billing specialist re-runs the shipping lookup itself, using its own copy of the tracking tool, whenever it suspects status matters."
+   },
+   {
+    "key": "D",
+    "text": "The shipping specialist returns its finding to the coordinator, which passes it in the billing specialist's prompt for the refund."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "In hub-and-spoke orchestration the coordinator aggregates subagent output and routes the relevant parts to others, which keeps information flow observable and controlled. Because subagents have isolated context, the data must be passed explicitly in the next prompt.",
+  "why_others_wrong": {
+   "A": "An ad hoc shared channel bypasses the coordinator and creates an uncontrolled, unobserved flow.",
+   "B": "Direct subagent-to-subagent calls defeat centralized control and error handling.",
+   "C": "Gives the billing specialist out-of-role tools and duplicates work."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:right-tool-wrong-layer",
+   "distractor:over-provisioning"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You built a coordinator for exploring a 40-package monorepo. It launches four exploration subagents with the prompt \"understand how authentication works in this repo\". Two of them read the same auth-service package and a third spends its budget on unrelated logging code, while the gateway package is never explored. What should the coordinator do differently?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Let the four subagents message each other at the start of the run to negotiate who explores which packages, then proceed independently and in parallel once they agree."
+   },
+   {
+    "key": "B",
+    "text": "Run one subagent that reads the entire repository sequentially, package by package, and drop the other three to avoid any overlap."
+   },
+   {
+    "key": "C",
+    "text": "Raise each subagent's turn limit from the current value to a much larger one so that all four eventually reach the gateway package."
+   },
+   {
+    "key": "D",
+    "text": "Run a quick structure scan, then give each subagent a distinct, bounded slice (auth-service, gateway, session storage, client SDK) and a specific question."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Partitioning scope is a coordinator duty. After a quick structural scan, each subagent gets a disjoint slice and a specific question, which minimizes duplication and leaves no uncovered area.",
+  "why_others_wrong": {
+   "C": "Gives more budget to the same undifferentiated assignments.",
+   "A": "Peer negotiation bypasses the coordinator and subagents have no built-in channel for it.",
+   "B": "Loses parallelism and floods one context with verbose exploration output."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your coordinator delegates codebase-exploration questions to three parallel subagents and then merges their summaries. Select TWO practices that best reduce duplicated effort and wasted context across the subagents.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Let each subagent decide on its own which other subagents to ask for help whenever it gets stuck."
+   },
+   {
+    "key": "B",
+    "text": "Give each subagent a disjoint scope (for example distinct directories or modules) in its prompt."
+   },
+   {
+    "key": "C",
+    "text": "Give every subagent the whole repository as its scope so that none of them can miss anything."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator state one specific question per subagent, so each returns a focused summary rather than everything it read."
+   },
+   {
+    "key": "E",
+    "text": "Ask each subagent to return its complete raw file contents so that the coordinator can verify its work line by line."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "D"
+  ],
+  "explanation": "Disjoint scopes plus focused questions are coordinator-level decomposition practices that avoid overlap, keep each subagent's work purposeful, and return concise summaries to the coordinator's context.",
+  "why_others_wrong": {
+   "C": "Guarantees overlap and exhausts context for each subagent.",
+   "A": "Peer-to-peer delegation bypasses the coordinator and makes work unobservable.",
+   "E": "Returning raw contents defeats the purpose of isolating verbose exploration; the coordinator's context would fill with it."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:coordinator-owns-decomposition",
+   "distractor:over-provisioning"
+  ],
+  "shuffled": true
+ }
+]

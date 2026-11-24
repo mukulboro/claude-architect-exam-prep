@@ -1,0 +1,485 @@
+[
+ {
+  "id": "D2-2.4-01",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Five developers each ran claude mcp add by hand for the same internal documentation MCP server, and their configurations have drifted. New hires regularly miss the server entirely. You want every developer to get the same server definition automatically when they clone the repository. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Distribute a bootstrap script that writes the server into each developer's ~/.claude.json."
+   },
+   {
+    "key": "B",
+    "text": "Commit a project-level .mcp.json at the repository root defining the server."
+   },
+   {
+    "key": "C",
+    "text": "Document the claude mcp add command in the README and ask new hires to run it."
+   },
+   {
+    "key": "D",
+    "text": "List the server's launch command in the root CLAUDE.md so that Claude starts it automatically."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Project-level .mcp.json is the mechanism for shared team tooling, version-controlled and delivered on clone. User-level ~/.claude.json is for personal configuration and does not travel with the repository.",
+  "why_others_wrong": {
+   "C": "A README step relies on each person remembering to do it, which is how the drift occurred.",
+   "A": "This reproduces the manual per-machine setup in a user-level file that is not shared through version control.",
+   "D": "CLAUDE.md provides context and instructions; it is not a place that defines or launches MCP servers."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-02",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer wants to try an experimental MCP server for personal exploration across all of their projects. The server should not appear for teammates and should not touch the shared repository. Where should it be configured?",
+  "options": [
+   {
+    "key": "A",
+    "text": "At user level in ~/.claude.json, for example by adding it with the user scope option."
+   },
+   {
+    "key": "B",
+    "text": "In the project .mcp.json on a short-lived feature branch that will not be merged."
+   },
+   {
+    "key": "C",
+    "text": "In the repository's CLAUDE.md under a section for experimental tools that the agent should load."
+   },
+   {
+    "key": "D",
+    "text": "In the project .mcp.json, with a note in the pull request asking teammates to disable it locally."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Personal and experimental servers belong in user-level configuration in ~/.claude.json, which applies to the developer across projects and is not shared via version control. The project .mcp.json is for shared team tooling.",
+  "why_others_wrong": {
+   "B": "A branch file still risks being committed or merged and is a poor fit for a per-person setup.",
+   "C": "CLAUDE.md does not define MCP servers.",
+   "D": "This exposes the server to the whole team and pushes the cleanup burden onto them."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:shifts-burden"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer's project has a committed .mcp.json that defines a GitHub server, and their ~/.claude.json defines a personal notes server. A teammate asks whether the agent can use tools from both servers in one session. What is the accurate answer?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tools from all configured servers are discovered at connection time and are available at the same time."
+   },
+   {
+    "key": "B",
+    "text": "Claude Code loads one configuration file per session and prompts the developer to choose which one to use."
+   },
+   {
+    "key": "C",
+    "text": "Only the project servers load; user-level servers are ignored whenever a project .mcp.json exists in the repository."
+   },
+   {
+    "key": "D",
+    "text": "User-level servers load first and block project servers that offer overlapping capabilities with their own tools."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Tools from every configured MCP server are discovered when connections are made and are available simultaneously. Scopes decide who gets a server, not whether servers coexist; scope precedence matters only when two entries share the same server name.",
+  "why_others_wrong": {
+   "C": "User-level servers are not suppressed by a project file.",
+   "B": "There is no per-session choice between configuration files.",
+   "D": "Servers do not block each other based on overlapping capabilities."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:nonexistent-feature",
+   "recall"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team's MCP tool search_symbols is backed by a semantic index that finds usages across languages and generated code and returns ranked results. You already rewrote its description to explain the index and to say it 'looks up a symbol name', and its query parameter is described only as 'symbol'. Traces show the agent picks search_symbols for about 95% of exact-name lookups but picks the built-in Grep for about 80% of partial-name or phrase queries such as 'invoice rounding', which is where the semantic index would do best. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Repeat the semantic index explanation in the project CLAUDE.md and the system prompt so that the agent sees it in more than one place."
+   },
+   {
+    "key": "B",
+    "text": "Rename search_symbols to semantic_code_search and leave the description and parameter text exactly as they are."
+   },
+   {
+    "key": "C",
+    "text": "State in the description and the query parameter that partial names and descriptive phrases are accepted, with example queries and a contrast: this tool for cross-language symbol and usage lookups, Grep for literal text."
+   },
+   {
+    "key": "D",
+    "text": "Remove Grep from the agent's available tools so that only the MCP tool can be used for any kind of code search, including literal-text lookups and log-line searches."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The trace shows the agent uses the tool correctly where the description fits and avoids it where the description implies it does not apply: the description says it takes a symbol name, so phrase queries seem to belong to Grep. The cause is a mismatch between what the description and parameter say and what the tool can do. Stating the accepted inputs, adding example queries, and drawing an explicit boundary with Grep fixes that at the source.",
+  "why_others_wrong": {
+   "D": "Removing Grep is a heavier step that also loses exact-text search the agent legitimately needs.",
+   "A": "Repeating the same explanation elsewhere does not change the narrow input the description and parameter advertise.",
+   "B": "A better name may help a little, but the description and parameter would still say that only symbol names are accepted, which is what steers phrase queries to Grep."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:root-cause",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent needs ticket history from the company's Jira service desk and a lookup against a proprietary refund-risk scoring API that exists only inside your company. The two-person team launches in two weeks, and one engineer has already spent three days on a custom Jira server that handles authentication but not pagination or field mapping. Which plan fits best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use a community Jira server but wrap it in a custom proxy server that rewrites all its tool descriptions and error formats before the agent sees them, then build the scoring tool."
+   },
+   {
+    "key": "B",
+    "text": "Use a community server for both by pointing a generic HTTP MCP server at the scoring API and describing it minimally."
+   },
+   {
+    "key": "C",
+    "text": "Adopt an existing community Jira MCP server and build a custom MCP tool only for the refund-risk scoring API."
+   },
+   {
+    "key": "D",
+    "text": "Build custom MCP servers for both Jira and the scoring API so that all tools share the same conventions and descriptions."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Standard integrations such as Jira are best served by existing community or vendor servers, while custom servers are reserved for team-specific workflows like a proprietary scoring API. With two engineers and two weeks, and a custom Jira server that is still missing basic features, building only what is unique is the best fit; the three days already spent are a sunk cost.",
+  "why_others_wrong": {
+   "D": "Rebuilding a standard integration spends the team's scarce effort on something already available, and finishing the half-built Jira server would consume most of the two weeks.",
+   "B": "A generic HTTP server gives no purpose-specific tool descriptions or contracts for the scoring API.",
+   "A": "A rewriting proxy is a real pattern but adds a second server to build and maintain for the one integration that did not need custom work."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:prefer-standard-solutions",
+   "distractor:over-engineered",
+   "style:tie-breaker",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When answering policy questions, the support agent makes 4 to 6 exploratory search_policies calls to find the right document among about 60 policies organized in a stable hierarchy. The documents average about 8,000 tokens each, and conversations already average 90K tokens before any policy lookup happens. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Cache search_policies responses within each conversation so that a repeated query is never run twice against the policy store."
+   },
+   {
+    "key": "B",
+    "text": "Raise the number of results returned per search from five to twenty so that the right policy is more likely to appear in each response."
+   },
+   {
+    "key": "C",
+    "text": "Expose the policy hierarchy as an MCP resource catalog of titles, URIs, and descriptions so the agent sees what exists first."
+   },
+   {
+    "key": "D",
+    "text": "Prefetch all 60 policy documents into the system prompt at the start of every conversation so that no searching is needed later."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The documents total roughly 480K tokens, far more than the budget left in a conversation, which rules out preloading. An MCP resource exposing a content catalog lets the agent see what is available and read only the relevant document, reducing exploratory calls without bloating context.",
+  "why_others_wrong": {
+   "B": "More results per search still leaves the agent guessing keywords and adds tokens.",
+   "D": "Preloading about 480K tokens of documents cannot fit alongside conversations that already average 90K tokens.",
+   "A": "Caching removes only exact repeats; the exploratory calls are different queries, so the agent still probes without knowing what exists."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/resources",
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:content-catalog-as-resource",
+   "distractor:right-tool-wrong-layer",
+   "distractor:speculative-context",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A project .mcp.json in your repository includes a CRM server entry with a literal bearer token, and the security team flagged it. The repository is cloned by 12 developers and by CI runners, and the onboarding guide promises that a new hire can use the agent right after cloning and exporting their own credentials. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add .mcp.json to .gitignore and share the file contents with each new teammate through the team chat instead of the repository."
+   },
+   {
+    "key": "B",
+    "text": "Replace the literal token with a ${CRM_API_TOKEN} reference, keep the entry in the committed file, have each developer set the variable in their own environment, and rotate the exposed token."
+   },
+   {
+    "key": "C",
+    "text": "Base64-encode the token in .mcp.json so that it is no longer readable at a glance to anyone who browses the repository."
+   },
+   {
+    "key": "D",
+    "text": "Remove the entry from the repository and have each developer add it to their own ~/.claude.json with a personal literal token."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The .mcp.json file supports environment variable expansion, so the committed definition can reference ${CRM_API_TOKEN} while the actual secret stays in each developer's environment. This keeps the shared definition in version control and secrets out of it, and the token that was already committed must be treated as exposed and rotated.",
+  "why_others_wrong": {
+   "D": "This removes the shared definition from the repository, so every developer would have to recreate it by hand and the drift returns.",
+   "C": "Encoding is not protection; the secret is still committed.",
+   "A": "Ignoring the file removes the shared definition from version control and sends new hires to chat history for setup."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The document analysis subagent works over an internal library of about 2,000 reports. You already gave search_reports a richer description, but traces still show 5 to 8 exploratory search_reports calls at the start of each task, using broad queries such as 'report', 'annual', and 'Q1' that return five hits each, before the agent settles on a relevant report. It never sees what report types or date ranges exist. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add pagination to search_reports so the subagent can page through every result of a broad query."
+   },
+   {
+    "key": "B",
+    "text": "Cache search_reports responses so that repeated exploratory queries are answered instantly in later tasks."
+   },
+   {
+    "key": "C",
+    "text": "Raise the number of results search_reports returns per call so each exploratory search covers more ground in the library."
+   },
+   {
+    "key": "D",
+    "text": "Expose an index of report titles, IDs, publication dates, and topics as an MCP resource that the agent reads once before deciding what to search for or open."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The trace shows the agent probing with generic keywords because it has no visibility into what the library contains; a better search description cannot supply that. Publishing a content catalog as an MCP resource gives it that overview in one read, so it can go straight to relevant reports.",
+  "why_others_wrong": {
+   "C": "Larger result sets still require probing and consume more tokens.",
+   "A": "Pagination lets the agent walk through more hits of the same blind queries, which costs more tokens and still does not show what exists.",
+   "B": "Caching helps only repeated identical queries; the exploratory queries differ, and the first run of each still pays the full token cost."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/resources",
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:content-catalog-as-resource",
+   "distractor:valid-not-first",
+   "distractor:right-tool-wrong-layer",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your research team is wiring MCP servers into Claude Code. They want a shared web-search server that needs an API key, plus one engineer's personal experimental server. Select TWO practices that are correct.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Put the shared search server in each engineer's ~/.claude.json, since user-level servers also load automatically when the repository is opened."
+   },
+   {
+    "key": "B",
+    "text": "Embed the literal API key in .mcp.json because the repository is private and only the team can read it."
+   },
+   {
+    "key": "C",
+    "text": "Define the shared server in the project .mcp.json and reference the key as ${SEARCH_API_KEY} instead of embedding it."
+   },
+   {
+    "key": "D",
+    "text": "Put the personal experimental server in ~/.claude.json so that it stays out of the shared repository."
+   },
+   {
+    "key": "E",
+    "text": "Put the personal experimental server in the project .mcp.json so that it syncs across the engineer's machines."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Shared servers belong in the version-controlled project file, with secrets kept out through environment variable expansion. Personal or experimental servers belong in user-level ~/.claude.json so teammates are unaffected.",
+  "why_others_wrong": {
+   "B": "Even private repositories leak secrets through history and clones.",
+   "E": "The project file is shared with the whole team, so a personal server would reach everyone.",
+   "A": "The server would load, but per-machine user configuration is not shared or version-controlled, so definitions drift between engineers and new hires miss it."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-10",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The research team's committed .mcp.json defines a search server whose URL host must be a staging host for local development and a production host in CI, where the pipeline exports SEARCH_HOST. Developers should be able to clone and run with no setup step, and nobody should edit the committed file. Which configuration fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set the url to https://${SEARCH_HOST:-search-staging.internal.example}/mcp so that an unset variable falls back to the staging host."
+   },
+   {
+    "key": "B",
+    "text": "Commit separate staging and production configuration files and ask each developer to copy the staging one over .mcp.json after cloning."
+   },
+   {
+    "key": "C",
+    "text": "Set the url to https://${SEARCH_HOST}/mcp with no default and document in the README that every developer must export SEARCH_HOST first."
+   },
+   {
+    "key": "D",
+    "text": "Point the committed url at production and have each developer add a same-named local-scope entry that overrides it with the staging host."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Environment variable expansion in .mcp.json supports a default value with the ${VAR:-default} form, including in the url field. CI's exported variable wins when set, and developers with nothing set get staging automatically, so one committed file works everywhere with no setup. Without a default, an unset variable is left as literal text with a warning.",
+  "why_others_wrong": {
+   "B": "Copying files by hand is a setup step that depends on every developer remembering it and leaves the committed file edited or duplicated.",
+   "D": "A local-scope override per developer is a manual setup step on every machine, and a whole entry would replace the shared one rather than being the shared default.",
+   "C": "Without a default, an unset variable stays as literal text with a warning, so every new hire's server fails until they set it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:valid-not-first",
+   "distractor:shifts-burden",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ }
+]

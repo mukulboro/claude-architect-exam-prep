@@ -1,0 +1,448 @@
+[
+ {
+  "id": "D4-4.6-01",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your CI pipeline, a Claude Code session writes a patch and, in the same session, is then asked to \"review your changes for bugs.\" Over the past quarter, bugs that a human later found in these patches were almost never mentioned in the self-review. Which explanation and remedy fit best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The review should run twice in the same session and report only issues found both times, since repeated agreement signals real bugs."
+   },
+   {
+    "key": "B",
+    "text": "The session retains its generation reasoning and rarely questions its own choices; review in a separate instance lacking that reasoning."
+   },
+   {
+    "key": "C",
+    "text": "The review step gets too little reasoning time; enable a larger extended thinking budget for the same session's review of its own patch."
+   },
+   {
+    "key": "D",
+    "text": "The session should write a short statement of the patch's intended behavior first and then check its own diff against that statement."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A model reviewing its own work in the same session carries the reasoning that produced the code and tends not to challenge it. An independent review instance without that context catches subtler issues than self-review instructions.",
+  "why_others_wrong": {
+   "D": "The intent statement comes from the same reasoning that produced the bug, so the check inherits the same blind spots.",
+   "C": "More thinking inside the same session still starts from the generator's own assumptions; the issue is lack of independence, not depth.",
+   "A": "Repeating in the same session keeps the bias and consensus filtering can suppress real findings."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:independent-review",
+   "distractor:wrong-layer",
+   "distractor:voting"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI job reviews all 14 files of a large PR in a single pass. Last month you added \"spend equal effort on every file and apply the same standard to identical patterns\" to the prompt. Since then, comment counts have not changed: files 1-4 average 6.5 comments each and files 10-14 average 0.8, and the same unchecked-return pattern is flagged in one file but passed without comment in an identical form in another. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch to a model with a larger context window and keep reviewing all 14 files in one pass so everything stays in view at once."
+   },
+   {
+    "key": "B",
+    "text": "Review each file in its own focused pass for local issues, then run a separate integration pass for cross-file and data-flow issues."
+   },
+   {
+    "key": "C",
+    "text": "Enable a larger extended thinking budget so the reviewer can work through each of the 14 files more carefully in the same pass."
+   },
+   {
+    "key": "D",
+    "text": "Reject any PR touching more than five files and ask authors to split larger changes before the review job will run."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The even-handed instruction was already tried and the comment counts show attention dilution in a single large pass, a structural problem a prompt line does not change and a larger context window does not cure. Splitting into per-file local passes gives each file consistent depth, and a separate integration pass covers issues that only appear between files.",
+  "why_others_wrong": {
+   "A": "More context capacity does not fix uneven attention across files, so the shallow and inconsistent feedback would remain.",
+   "C": "More reasoning budget still spreads the same pass over 14 files; the declining depth by file position persists.",
+   "D": "Rejecting large PRs shifts the burden to developers instead of improving the review design."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:per-file-plus-integration",
+   "distractor:bigger-context",
+   "distractor:wrong-layer",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-03",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI job reviews each changed file in a 9-file PR separately, and per-file feedback is now consistent and detailed. However, a bug slipped through where a function signature changed in one file while two callers in other files were not updated. The log for the defining file's pass reads \"signature of load_config now takes a required strict argument; no callers visible in this file\", and the callers' passes saw only their own unchanged lines. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch to a model with a larger context window and review the whole PR in a single pass again, as before."
+   },
+   {
+    "key": "B",
+    "text": "Repeat the per-file passes with a more detailed checklist for each file, including a section on function signatures."
+   },
+   {
+    "key": "C",
+    "text": "Only post findings that two out of three review runs agree on, so unstable results are filtered out."
+   },
+   {
+    "key": "D",
+    "text": "Add an integration pass after the per-file passes that examines changed interfaces and their callers across files."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The logs show each per-file pass noticed or saw only part of the picture: the defining file's pass could not see callers, and the callers' passes could not see the change. That is a gap by design, so a dedicated cross-file integration pass over changed interfaces and their call sites is the right addition.",
+  "why_others_wrong": {
+   "B": "A better per-file checklist still cannot see problems that exist only between files; the defining file's pass already noticed the signature change.",
+   "A": "A bigger context window does not fix attention quality and returns to the single-pass design that gave uneven results.",
+   "C": "Consensus voting would suppress real, intermittently found issues."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:per-file-plus-integration",
+   "distractor:bigger-context",
+   "distractor:voting"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-04",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude generates database-migration scripts that are applied to production tables, roughly 15 per day. Last quarter one migration that passed the pipeline's same-session self-review dropped an index and caused a three-hour outage. The generating session already uses extended thinking, and a review call costs about $0.20. How should the pipeline be changed?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the same-session review three times and proceed if two of three runs pass, so that one lenient run cannot approve a risky migration alone."
+   },
+   {
+    "key": "B",
+    "text": "Skip automated review and have the generator add inline comments explaining its decisions so human DBAs can audit them before running."
+   },
+   {
+    "key": "C",
+    "text": "Add an independent review instance that sees the migration and criteria but not the generator's reasoning, gating execution on its findings."
+   },
+   {
+    "key": "D",
+    "text": "Keep same-session review and extend its checklist with migration-specific items such as locks and rollbacks to catch the index-drop class of error."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The defect passed a review done by the same session that wrote the script, and the extra cost of an independent call is trivial next to a multi-hour outage. An independent instance without the generator's reasoning is more likely to question its decisions, so it is the right gate.",
+  "why_others_wrong": {
+   "D": "A longer checklist keeps the shared reasoning context, which is what let the index drop through.",
+   "A": "Majority voting inside the same session keeps the same bias and can let real issues through.",
+   "B": "Explanatory comments are the generator's own reasoning, not an independent check."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:independent-review",
+   "distractor:cheaper-but-weaker",
+   "distractor:voting"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your review pipeline has limited human-reviewer capacity. You want each automated finding to carry a signal that helps decide which findings a human should look at first. Which design reflects a verification pass that supports calibrated review routing?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the model report a confidence per finding, calibrate thresholds on labeled past findings, and route low-confidence ones to humans first."
+   },
+   {
+    "key": "B",
+    "text": "Route findings by length so shorter ones are looked at first, since brevity usually signals a clear and specific defect that is quick to confirm."
+   },
+   {
+    "key": "C",
+    "text": "Ask the model to rank findings by how annoyed a developer would be if each were ignored, then review the most annoying first."
+   },
+   {
+    "key": "D",
+    "text": "Hide all findings the model rates below 0.9 so reviewers never see them, keeping the human queue short and focused on high-certainty items."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A verification pass can include per-finding confidence to route review attention, but raw confidence should be calibrated on labeled data and used to direct attention rather than to silently discard findings.",
+  "why_others_wrong": {
+   "D": "Hiding low-confidence findings silently drops potentially real issues and relies on uncalibrated confidence.",
+   "C": "Predicted annoyance is an unrelated proxy.",
+   "B": "Length has no relationship to defect likelihood."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:calibrated-confidence-routing",
+   "distractor:confidence-filtering",
+   "distractor:irrelevant-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A regulated lender extracts APR and fee figures from loan documents. An audit found 11 of 400 documents where the extraction session took the APR from a promotional paragraph instead of the disclosure table, even though the session ended each time by stating \"all values verified against the source.\" Each misstatement carries about a $25,000 penalty, a document is worth roughly $900, and an extra Claude call costs about $0.05. Which design is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the extraction twice in the same pipeline and keep only the values that match across both runs, sending mismatches to human reviewers."
+   },
+   {
+    "key": "B",
+    "text": "Accept the model's own verification statement and have compliance staff spot-check a sample of documents once a month."
+   },
+   {
+    "key": "C",
+    "text": "Ask the same session to re-verify each value with a stricter, more detailed prompt that demands a source quotation for every field."
+   },
+   {
+    "key": "D",
+    "text": "Send the source and the extracted values to a separate Claude instance without the extraction reasoning, and have it check each field."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The session's own verification statement was wrong on documents it had already misread, and the cost of an independent check is negligible against the penalty. A separate instance that lacks the extractor's reasoning is more likely to catch the wrong-paragraph error.",
+  "why_others_wrong": {
+   "C": "A stricter prompt in the same session still shares the original reasoning context and may quote the same promotional paragraph.",
+   "B": "Trusting the model's own statement plus monthly spot-checks is too weak for this risk.",
+   "A": "Two runs of the same process can repeat the same systematic error and match."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:independent-review",
+   "distractor:cheaper-but-weaker",
+   "distractor:self-confidence"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your CI system reviews large Claude-generated PRs, and reviews are inconsistent: shallow on some files, contradictory across files, and blind to the generator's own mistakes. Select TWO architectural changes that address these problems.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Review each file in its own local pass, then run a separate integration pass for cross-file issues."
+   },
+   {
+    "key": "B",
+    "text": "Run three identical full-PR reviews and keep only findings that appear in at least two."
+   },
+   {
+    "key": "C",
+    "text": "Tell the generating session to review with extra care and extended thinking enabled."
+   },
+   {
+    "key": "D",
+    "text": "Use a separate review instance that did not take part in generating the code."
+   },
+   {
+    "key": "E",
+    "text": "Limit PR size by rejecting any PR over four files and asking authors to split larger changes."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "An independent instance addresses the generator's blind spots, and per-file passes plus an integration pass address attention dilution and contradictory feedback across files.",
+  "why_others_wrong": {
+   "C": "Same-session extra care leaves the retained reasoning in place.",
+   "B": "Consensus voting can suppress real findings and does not fix attention dilution.",
+   "E": "Rejecting large PRs shifts the burden to developers instead of improving the review design."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:independent-review",
+   "heuristic:per-file-plus-integration",
+   "distractor:voting",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline extracts parties, dates, and amounts from a bundle of 25 related agreements, one document per request. A spot audit of 200 individual extractions found 99.5% field accuracy. The remaining errors appear only when records are read together: the same counterparty spelled three different ways across the bundle, and an amendment dated earlier than its base agreement. What change is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Merge all 25 agreements into one request and extract everything in a single pass, relying on a larger context window."
+   },
+   {
+    "key": "B",
+    "text": "Re-run each per-document extraction with a longer prompt, more examples, and a second verification step per document."
+   },
+   {
+    "key": "C",
+    "text": "Send each field of the bundle to three different models and take the majority answer for every value across the bundle."
+   },
+   {
+    "key": "D",
+    "text": "Add a separate integration pass over the extracted records from all 25 documents to reconcile entities and check date logic."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Per-document accuracy is already high and the errors only appear across documents. Per-document passes cannot see those relationships, so a dedicated cross-document integration pass over the extracted records is the right addition.",
+  "why_others_wrong": {
+   "B": "Improving per-document extraction targets a part that already scores 99.5% and cannot see cross-document inconsistencies.",
+   "A": "A single pass over all documents reintroduces the attention dilution that per-document passes avoid.",
+   "C": "Voting across models adds cost and does not reconcile cross-document relationships."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:per-file-plus-integration",
+   "distractor:voting",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-09",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI review already runs a fresh per-file pass for each changed file followed by an integration pass. A PR renamed a keyword parameter of apply_credit() in billing.py and two callers in other files still pass the old keyword, which later failed at runtime. All per-file passes reported no issues, and the integration pass logged \"no cross-file issues found.\" Inspection shows the integration pass received only the PR description and each per-file pass's summary (about three lines per file, saying \"no issues\"). What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the integration pass three times and post only cross-file findings that appear in at least two of the runs."
+   },
+   {
+    "key": "B",
+    "text": "Give the integration pass the diffs of changed interfaces and the call sites that use them, instead of only per-file summaries."
+   },
+   {
+    "key": "C",
+    "text": "Add a section on parameter and signature changes to each per-file checklist so every file pass checks its own interfaces."
+   },
+   {
+    "key": "D",
+    "text": "Run the integration pass inside the same session as the per-file passes so it retains their reasoning about each file."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The integration pass exists but cannot detect the break: its inputs were summaries that said \"no issues,\" so the information about the renamed parameter and its callers never reached it. Supplying the changed interfaces and their call sites gives it the material needed for cross-file checking. The structure was right; the input was the cause.",
+  "why_others_wrong": {
+   "A": "Repeating a pass that lacks the relevant input yields the same blind result, and agreement filtering would also suppress intermittent real findings.",
+   "D": "Merging into the earlier session carries over the per-file reasoning that concluded there were no issues, undermining independence without adding the missing call-site data.",
+   "C": "A per-file pass for the defining file cannot see callers in other files, so a better local checklist still cannot detect the break."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:per-file-plus-integration",
+   "distractor:voting",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

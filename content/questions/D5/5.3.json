@@ -1,0 +1,396 @@
+[
+ {
+  "id": "D5-5.3-01",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A research run on 'EU battery regulation' produced a report stating that no regulatory documents exist on one subtopic. The coordinator log shows the document-analysis subagent returned status 'success' with an empty results list for the regulatory database query. A later manual check shows the database API key had expired and every call returned HTTP 401. What is the most likely root cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The web search agent's queries were too narrow, so regulatory documents never surfaced in the sources that fed the final brief."
+   },
+   {
+    "key": "B",
+    "text": "The subagent reported an access failure as a valid empty result, so the coordinator never learned the query had not run."
+   },
+   {
+    "key": "C",
+    "text": "The synthesis agent failed to flag the missing regulatory material as a coverage gap when it assembled the final brief from the reports."
+   },
+   {
+    "key": "D",
+    "text": "The coordinator's decomposition left the regulatory subtopic out of the plan entirely, so no subagent was ever assigned to it."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The log shows the subtopic was assigned and the subagent reported success with no results. The failure was an access problem, not an empty answer, and reporting it as a valid empty result suppressed the error so no recovery was possible. Access failures and valid empty results must be distinguished.",
+  "why_others_wrong": {
+   "D": "The subtopic was delegated, as the subagent log shows; decomposition is not at fault.",
+   "C": "Synthesis only saw an apparent success with no results, so it had nothing to flag.",
+   "A": "The web search agent is not involved in the regulatory database query."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (access failure vs valid empty result)",
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:distinguish-failure-from-empty",
+   "distractor:blames-wrong-component"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two of six planned sources (a paywalled journal and an unreachable government portal) failed during a run on water scarcity policy. Subagents now return structured error objects (failure type, attempted query, partial results), and the coordinator log shows it received both and carried on with the four successful reports. The synthesis agent's input trace contains only those four reports, and the final brief reads as complete and uniformly confident. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Pass the two failure records to synthesis and have it add coverage annotations that name the unavailable sources and the findings they leave unsupported."
+   },
+   {
+    "key": "B",
+    "text": "Add a synthesis instruction to be cautious about claims that might rest on thin evidence and to hedge any finding it is unsure about."
+   },
+   {
+    "key": "C",
+    "text": "Have the failed subagents retry the paywalled journal and the government portal several more times before synthesis starts."
+   },
+   {
+    "key": "D",
+    "text": "Add a per-finding confidence rating to the synthesis output, based on how many of the four successful reports corroborate each claim."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The error context was captured but never reached the agent writing the report: the coordinator filters to successful results before synthesis, so synthesis cannot know anything is missing. The fix is to hand it the failure records and require coverage annotations that distinguish well-supported findings from gaps caused by unavailable sources.",
+  "why_others_wrong": {
+   "B": "Synthesis has no knowledge that sources failed, so a generic hedging instruction cannot point to the actual gaps and weakens well-supported findings too.",
+   "C": "More retries may help recovery, but a paywall and an unreachable portal are unlikely to resolve, and the report would still hide the gap if they do not.",
+   "D": "Corroboration counts rate the claims that exist; they do not reveal which topics are absent because two sources were unavailable."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (coverage annotations)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:coverage-annotations",
+   "distractor:prompt-only",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The web search subagent hits one-to-three-second timeouts on roughly 10% of queries. Today every timeout is sent up to the coordinator, which re-plans and adds about 20 seconds per incident. A manual check shows most of these succeed on an immediate retry. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Retry transient failures locally with a bounded retry and propagate only unresolved failures, with attempted queries and partial results."
+   },
+   {
+    "key": "B",
+    "text": "Move all retry logic into the coordinator so that it has full visibility of every failed attempt and can decide what to re-run for each source it delegated."
+   },
+   {
+    "key": "C",
+    "text": "Cache successful search results in the subagent so that repeated queries within a run are answered without calling the search tool again."
+   },
+   {
+    "key": "D",
+    "text": "After a retry fails, have the subagent return an empty result list marked successful so the run keeps moving without further re-planning."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Transient failures should be recovered locally inside the subagent; only errors it cannot resolve are propagated, carrying what was attempted and any partial results so the coordinator can decide. This removes needless coordinator round trips while keeping real failures visible.",
+  "why_others_wrong": {
+   "B": "Routing every blip through the coordinator is the source of the extra latency.",
+   "C": "Caching only helps for repeated identical queries; the timeouts hit first-time queries, so they would still escalate to the coordinator.",
+   "D": "Reporting a failure as an empty success suppresses the error and blocks any recovery decision."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (local recovery for transient failures)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:local-recovery-propagate-unresolved",
+   "distractor:silent-suppression",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-04",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Four parallel subagents research four subtopics for a brief that is presented to a steering committee in 15 minutes. Three have returned results; the fourth timed out, and past runs of that subagent have taken about 25 minutes end to end. The coordinator currently aborts the whole run on any subagent error. What should the coordinator do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Drop the failed subtopic without comment and present the brief as covering the full topic, so the committee gets a clean report on time."
+   },
+   {
+    "key": "B",
+    "text": "Proceed with the three completed results, record the failure with its context, and flag the missing subtopic as a coverage gap."
+   },
+   {
+    "key": "C",
+    "text": "Abort and restart all four subagents with a longer timeout so that every subtopic is researched in a single consistent pass."
+   },
+   {
+    "key": "D",
+    "text": "Wait for the failed subagent to be re-run with an alternative query, then synthesize all four subtopics into a complete brief."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Re-running with an alternative query is a sound recovery in general, but a 25-minute re-run cannot meet a 15-minute presentation. Proceeding with the partial results while recording the structured failure and flagging the gap meets the time without hiding what is missing, and the coordinator can offer the re-run as a follow-up.",
+  "why_others_wrong": {
+   "D": "This misses the presentation time given how long that subagent takes.",
+   "C": "Aborting discards completed work and makes the time even harder to meet.",
+   "A": "Silently omitting the subtopic suppresses the failure and misleads readers about coverage."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (partial results, no total abort)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:partial-results-with-annotation",
+   "distractor:total-abort",
+   "distractor:silent-suppression"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The team is redesigning how failures move through the research system. Select TWO changes that together implement sound error propagation.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Subagents return only a generic 'search unavailable' status, to keep coordinator inputs small and avoid cluttering its context."
+   },
+   {
+    "key": "B",
+    "text": "The synthesis output includes coverage annotations separating well-supported findings from gaps caused by unavailable sources."
+   },
+   {
+    "key": "C",
+    "text": "Subagents mark failed lookups as successful with empty results so the pipeline always continues without interruption or re-planning."
+   },
+   {
+    "key": "D",
+    "text": "The coordinator retries each failed subagent up to three times, then labels the report 'incomplete' without saying which sources were affected."
+   },
+   {
+    "key": "E",
+    "text": "Subagents return structured error context for unresolved failures: failure type, attempted query, partial results, alternatives."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Structured error context lets the coordinator choose recovery (retry differently, use alternatives, proceed), and coverage annotations tell readers what the final report does and does not support. The other options are anti-patterns: suppressing errors as success, hiding context behind a generic status, or flagging incompleteness without identifying the gap.",
+  "why_others_wrong": {
+   "C": "Empty results marked successful silently suppress failures and prevent recovery.",
+   "D": "Retrying is reasonable, but an unspecific 'incomplete' label tells readers nothing about which topics lack support and gives no basis for follow-up.",
+   "A": "A generic status hides the failure type and attempted query the coordinator needs."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:structured-error-context",
+   "distractor:silent-suppression",
+   "distractor:generic-status"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The web search subagent gets an HTTP 403 from a subscription news archive and reports only 'error: request failed'. The coordinator re-delegates the identical query three times, each failing, wasting about four minutes. What change best helps the coordinator recover?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator scan the error text for keywords such as 'forbidden' or '403' to decide whether a retry is worthwhile."
+   },
+   {
+    "key": "B",
+    "text": "Return structured error context from the subagent: failure category, whether a retry is worthwhile, and the attempted query."
+   },
+   {
+    "key": "C",
+    "text": "Add exponential backoff to the subagent for every error type before it reports anything back to the coordinator, so retries are spaced out."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator re-delegate the query each time with a different phrasing, in case the archive blocks that specific wording."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A permission failure will not succeed on retry, but a generic message hides that. Structured metadata (an error category and whether a retry is sensible, a design convention rather than an MCP field) plus the attempted query lets the coordinator skip wasted retries and try another source.",
+  "why_others_wrong": {
+   "D": "Rephrasing can help with a bad query, but a 403 is an access problem that a different wording will not fix, so the retries still fail.",
+   "C": "Backoff helps transient errors but is wasted on a permission failure.",
+   "A": "Keyword scanning of free text is brittle and substitutes guessing for explicit error metadata."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (structured error context)",
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:structured-error-context",
+   "distractor:generic-status",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly extraction run over 2,000 PDFs logs 'no data' for 30 documents. Twelve are scans where the OCR service timed out; eighteen are valid documents that simply contain no invoice number. Both groups are recorded the same way and neither is revisited. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Retry all 30 documents up to three times before giving up, then log whichever ones are still empty."
+   },
+   {
+    "key": "B",
+    "text": "Record the eighteen as successful no-match results; send the twelve to a recovery queue with structured error context."
+   },
+   {
+    "key": "C",
+    "text": "Treat all 30 as failures and route every one of them to human review, with the raw OCR output attached."
+   },
+   {
+    "key": "D",
+    "text": "Keep one 'no_data' status for all 30 and add each file's size to the log so analysts can guess which ones are probably scans."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "An access failure (OCR timeout) calls for a recovery decision, while a valid empty result is a successful query with no matches. Keeping them distinct, with error context for the failures, avoids both wasted retries and silently dropped documents.",
+  "why_others_wrong": {
+   "A": "Retrying valid empty documents wastes effort and cannot change their content.",
+   "C": "Sending valid empty results to humans burdens reviewers and ignores that the failures can be recovered automatically.",
+   "D": "File size is a guess at the cause; the outcomes remain conflated in the record and the twelve failures still are not recovered."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (access failure vs valid empty result)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:distinguish-failure-from-empty",
+   "distractor:silent-suppression"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After a redesign, subagents return structured errors and the synthesis agent is required to emit a coverage_gaps list. In a run where the patent database was unreachable, the synthesis output JSON contains coverage_gaps: [\"patent filings: database unreachable (timeout), no partial results\"]. Yet the PDF brief that the user receives contains no mention of any gap, and the template that builds the PDF reads only the findings array. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator abort any run where a coverage gap is recorded so that no brief is delivered without full coverage."
+   },
+   {
+    "key": "B",
+    "text": "Strengthen the synthesis prompt to describe coverage gaps with more emphasis and more detail inside the coverage_gaps field."
+   },
+   {
+    "key": "C",
+    "text": "Update the report template to render the coverage_gaps list in a visible section alongside the findings."
+   },
+   {
+    "key": "D",
+    "text": "Add a second synthesis pass that re-reads the first brief and checks whether every source was successfully queried."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The propagation chain worked all the way to the synthesis output; the gap information is lost at the final rendering step, which ignores the coverage_gaps field. The fix belongs at that layer: surface the field in the delivered report. Upstream changes cannot help when the data already exists and is simply dropped.",
+  "why_others_wrong": {
+   "B": "The field is already populated correctly; making its content richer changes nothing for a template that never renders it.",
+   "A": "Aborting throws away usable partial results and is the total-abort anti-pattern, when the real problem is a display omission.",
+   "D": "A second pass would diagnose a gap that is already known, adding cost while the template still drops the result."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (coverage annotations)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:coverage-annotations",
+   "distractor:wrong-layer",
+   "distractor:total-abort"
+  ],
+  "shuffled": true
+ }
+]

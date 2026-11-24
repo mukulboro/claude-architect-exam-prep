@@ -1,0 +1,483 @@
+[
+ {
+  "id": "D3-3.4-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You must replace a date library across a 48-file TypeScript service. Some call sites could be handled by a thin compatibility wrapper, others need real rewrites, and the right split depends on how the library is used in each module. Which approach should you take with Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Enter plan mode to explore usage across the codebase, compare wrapper and rewrite strategies, and agree on an approach before editing."
+   },
+   {
+    "key": "B",
+    "text": "Use direct execution after writing a long upfront prompt that prescribes the compatibility-wrapper approach for every one of the 48 files."
+   },
+   {
+    "key": "C",
+    "text": "Start with direct execution on the first module and let the overall migration strategy emerge from the changes as you go."
+   },
+   {
+    "key": "D",
+    "text": "Use direct execution, and switch to plan mode only if tests begin failing midway through the migration."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A library migration touching dozens of files with several valid approaches is the canonical plan-mode case: it allows safe exploration and design before committing, avoiding costly rework. The complexity is already known from the stem, so deferring planning adds risk.",
+  "why_others_wrong": {
+   "C": "Letting the approach emerge risks inconsistent changes and rework across 48 files.",
+   "B": "Prescribes a strategy before exploring whether it fits each module.",
+   "D": "Defers planning to a point where inconsistent edits already exist; the complexity is known now."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "heuristic:plan-for-known-complexity",
+   "distractor:incremental-discovery-for-known-complex-change",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A production log shows a NullPointerException with a stack trace pointing to line 88 of InvoiceMapper.java, where an optional discount field is dereferenced. The fix is a null check in that one method plus a unit test. How should you work with Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use direct execution: give Claude the stack trace and ask it to add the null check and a unit test."
+   },
+   {
+    "key": "B",
+    "text": "Enter plan mode and require a written design document covering alternatives before touching InvoiceMapper.java at all."
+   },
+   {
+    "key": "C",
+    "text": "Spawn an Explore subagent to map every caller of InvoiceMapper across the repository before making any edit."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to propose a plan for restructuring discount handling consistently across all the mapper classes."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A single-file bug with a clear stack trace is a simple, well-scoped change, so direct execution is the proportionate approach. Plan mode and broad exploration add overhead without reducing risk here.",
+  "why_others_wrong": {
+   "B": "Plan mode is for complex or multi-approach work; a null check does not need a design document.",
+   "C": "Broad caller mapping is unnecessary for a localized fix with a known location.",
+   "D": "Expands scope far beyond the reported defect."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "heuristic:direct-for-simple",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-03",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A ticket reads 'make the nightly sync resilient to 503s from the partner API', and the change touches one HTTP client function. In standup, one teammate proposed in-process exponential backoff; another proposed pushing failed calls onto a shared Redis retry queue so other services can see them, which the platform team does not run yet and would have to approve. Nobody resolved it, and either edit would be under 40 lines. How should the developer proceed with Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use direct execution with the in-process backoff because it is smaller, requires no new infrastructure, and can be revisited later."
+   },
+   {
+    "key": "B",
+    "text": "Use plan mode to lay out both designs, including the platform-team approval the queue needs, settle on one, and then implement it."
+   },
+   {
+    "key": "C",
+    "text": "Implement both approaches directly on separate branches and compare them after the fact."
+   },
+   {
+    "key": "D",
+    "text": "Use direct execution with the Redis queue because it offers more visibility and can be simplified later."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The ticket hides an unmade architectural decision with different infrastructure and approval implications. Even though the code is small, that decision is what plan mode is for: lay out alternatives before committing. Picking either approach directly bakes in a choice nobody made.",
+  "why_others_wrong": {
+   "A": "Quietly chooses an architecture for the team; the small size is irrelevant to the unresolved decision.",
+   "D": "Commits to new infrastructure without evaluating it first.",
+   "C": "Doubles the implementation effort instead of reasoning through the choice before building."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:plan-for-known-complexity",
+   "distractor:valid-but-not-first",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are locating where invoice rounding happens in a 400-file legacy codebase. Your main session has already consumed a large share of its context on grep output and file listings, and answers have started to reference 'typical' patterns instead of the specific classes found earlier. The same session also holds a half-built refactor plan and twelve design decisions agreed with the team, which must stay verbatim and uncluttered. Each of the several remaining areas would return roughly 2,500 lines of matches. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delegate discovery to the Explore subagent so verbose search output stays isolated and only a summary returns."
+   },
+   {
+    "key": "B",
+    "text": "Start a brand-new session each time and re-explain the whole problem from memory, discarding what was already found."
+   },
+   {
+    "key": "C",
+    "text": "Run /compact now with instructions to preserve the class names found so far, then continue exploring in the main session."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to keep reading the next modules in the main conversation, since all accumulated context is useful."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The Explore subagent runs discovery in its own context and returns a summary, preserving the main session for coordination, the plan, and the agreed decisions. This directly addresses context exhaustion from verbose exploration that will keep recurring.",
+  "why_others_wrong": {
+   "D": "Continuing to accumulate raw search output worsens the degradation already seen.",
+   "B": "Throws away what has been learned and relies on the developer's memory to recreate it.",
+   "C": "Compaction is lossy, so the plan and the twelve verbatim decisions are at risk, and each remaining area would put another 2,500 lines back in the main session beside them."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "heuristic:isolate-verbose-output",
+   "distractor:valid-but-not-first",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-05",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are adding audit logging to an unfamiliar legacy order system. First you must understand how orders flow through six services and choose where to hook in. Once the design is agreed, the actual edits are three mechanical changes in known files. Which workflow uses the modes most appropriately?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use plan mode for the whole task, including the three mechanical edits, so that every single action is gated for review."
+   },
+   {
+    "key": "B",
+    "text": "Use direct execution to investigate the flow and edit, and use plan mode only for the final review of the changes."
+   },
+   {
+    "key": "C",
+    "text": "Use plan mode to investigate the flow and agree on hook points, then switch to direct execution for the agreed edits."
+   },
+   {
+    "key": "D",
+    "text": "Use direct execution throughout, asking Claude to investigate the services and make the edits in the same pass."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Plan mode suits the open-ended investigation and design decision; once the approach is settled and the edits are simple and well scoped, direct execution is the efficient way to implement. Combining them matches each phase to its needs.",
+  "why_others_wrong": {
+   "A": "Keeps heavy gating for trivial edits after the design is settled.",
+   "D": "Mixes investigation and edits so a wrong guess about hook points leads to rework.",
+   "B": "Reverses the roles: exploration is where planning matters, not the final review."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "heuristic:plan-for-known-complexity",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You asked Claude Code to refactor authentication across roughly 60 files using direct execution, then reran it with a much longer upfront prompt describing the target structure. Results are still inconsistent: 14 tests break. The transcript shows Claude edited 23 files before it ever opened the session-management code, and the repo contains two competing implementations (legacy/session.ts and auth/sessions/) that your prompt's 'SessionStore' wording does not distinguish; modules were migrated to different ones. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a before-and-after example of one converted module to the prompt and rerun direct execution across the remaining files."
+   },
+   {
+    "key": "B",
+    "text": "Switch to plan mode so Claude explores both session implementations and their callers, proposes one canonical design for you to approve, and then implements it."
+   },
+   {
+    "key": "C",
+    "text": "Document the target session abstraction in CLAUDE.md so every later run loads it, then rerun direct execution."
+   },
+   {
+    "key": "D",
+    "text": "Run direct execution in batches of ten files, committing after each batch so inconsistencies surface early."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The evidence shows editing began before the dependencies were understood, and the real gap is an unmade design decision: which of two implementations is canonical. Plan mode puts exploration and an approved design ahead of edits. Examples, CLAUDE.md text, and batching all help communicate or checkpoint a design, but none of them makes that decision or surveys the callers first.",
+  "why_others_wrong": {
+   "A": "An example shows one conversion but cannot settle which of two implementations is canonical for the other 59 files.",
+   "C": "Documents a target that is still undecided; Claude would again edit before exploring the competing implementations.",
+   "D": "Batching limits the damage per run but still edits without a design, so each batch can diverge again."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:plan-for-known-complexity",
+   "distractor:valid-but-not-first",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-07",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While mapping a legacy system, your session is at about 70% of its context after only two modules, almost all of it grep output and file listings (roughly 3,000 lines per module). Five more modules remain, and each must be reconciled against the team's agreed design constraints and the cross-module dependency notes you have built up interactively in this session, which you want to keep in context as written. The team lead wants the full map by end of day. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Stop exploring and implement from what you already know, accepting gaps in coverage of the remaining modules."
+   },
+   {
+    "key": "B",
+    "text": "Run /compact after each module and keep exploring in the main session, trusting the summary to retain details."
+   },
+   {
+    "key": "C",
+    "text": "Delegate each module's discovery to the Explore subagent so the main session receives only summaries."
+   },
+   {
+    "key": "D",
+    "text": "Write the dependency notes to a scratchpad file, then keep exploring every remaining module in this same session and reread the file whenever answers start to drift."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The numbers show the verbose output will recur five more times, and the current session holds constraints and dependency notes that must stay intact. Isolating discovery in an Explore subagent keeps that context in place and prevents the accumulation, whereas compaction or restarting only resets after it fills again, at the cost of the session's accumulated state.",
+  "why_others_wrong": {
+   "B": "Repeated compaction cleans up after the fact and risks dropping the constraints and dependency notes that must stay as written.",
+   "A": "Trades correctness for convenience and leaves modules uninvestigated.",
+   "D": "A scratchpad file preserves findings, but exploring all five remaining modules in this same session still pours roughly 3,000 lines of grep output per module into the main context; it does not isolate the verbose discovery."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:isolate-verbose-output",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A team lead is listing tasks for the coming sprint and deciding which to start in plan mode. Select TWO tasks that are best suited to plan mode.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Choose between an event-driven and a polling-based integration, which have different infrastructure requirements."
+   },
+   {
+    "key": "B",
+    "text": "Fix an off-by-one error at a line already identified in a production stack trace."
+   },
+   {
+    "key": "C",
+    "text": "Rename a local variable inside one method purely for readability, with no behavior change."
+   },
+   {
+    "key": "D",
+    "text": "Migrate logging across 45 files to a new library, with two candidate designs for the wrapper layer."
+   },
+   {
+    "key": "E",
+    "text": "Add a single date-format validation conditional inside one existing function that has clear tests."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Plan mode fits large multi-file changes and decisions among valid approaches or architectures. Small, well-scoped edits like a one-line fix, a single conditional, or a local rename are best done with direct execution.",
+  "why_others_wrong": {
+   "B": "A localized fix with a known location is a direct-execution task.",
+   "E": "A single conditional in one function is simple and well scoped.",
+   "C": "A local rename carries little risk and needs no design phase."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "heuristic:plan-for-known-complexity",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-09",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are replacing a legacy AuthClient across a 60-module service. Direct execution came out inconsistent, so you switched to plan mode; Claude produced a tidy plan covering 11 modules, you approved it, and those 11 were migrated cleanly. A repository-wide search afterward finds 49 other modules still calling AuthClient, and the transcript shows the planning exploration consisted of reading about a dozen files in the main session. A full search returns roughly 3,400 matching lines. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the search in the main session and plan from the raw matches so nothing is lost in summarization."
+   },
+   {
+    "key": "B",
+    "text": "Re-enter plan mode and ask for a more detailed step-by-step plan, keeping the same exploration as before."
+   },
+   {
+    "key": "C",
+    "text": "Run direct execution on the remaining 49 modules, one run each, reusing the design from the approved plan."
+   },
+   {
+    "key": "D",
+    "text": "Delegate discovery to the Explore subagent to inventory every AuthClient usage and return a summary, then re-plan from that inventory."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Plan mode was the right rung, but the plan was only as complete as the exploration behind it: a dozen sampled files produced a plan for 11 modules. The missing piece is a complete usage inventory, and with about 3,400 matching lines that discovery belongs in an Explore subagent that returns a summary, keeping the main session usable for planning.",
+  "why_others_wrong": {
+   "B": "A more detailed plan built on the same shallow exploration still omits the unseen modules.",
+   "A": "Floods the main session with thousands of lines, which is exactly the context cost the Explore subagent avoids.",
+   "C": "Returns to the approach that produced inconsistent results, and the approved design only covers the 11 modules it knew about."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:isolate-verbose-output",
+   "distractor:valid-but-not-first",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While mapping a legacy billing system you delegated discovery to the Explore subagent to protect the main session. After three delegations the main session is slow and again answers with 'typical' patterns instead of specifics. Each delegation prompt was: 'List every file touching invoice rounding and include the full code of each matching function.' Each return ran about 4,000 lines. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run /compact after each delegation returns so the accumulated results are condensed before the next one."
+   },
+   {
+    "key": "B",
+    "text": "Stop delegating and search in the main session, where Claude can filter output as it reads."
+   },
+   {
+    "key": "C",
+    "text": "Chain a second subagent to condense each 4,000-line return before the main session works with it."
+   },
+   {
+    "key": "D",
+    "text": "Revise the delegation prompt to request concise findings (paths, function names, one-line roles) and fetch full code only for chosen files."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The Explore subagent isolates its own search noise, but whatever it returns still lands in the main context. The delegation prompt asked for full function bodies, so the 'summary' was itself huge. Asking for a compact structured return and fetching detail only where needed fixes the cause at the source.",
+  "why_others_wrong": {
+   "A": "Cleans up after the bloat has already landed and can drop specifics, instead of preventing it.",
+   "C": "Adds another hop and cost when the real defect is what the first delegation was told to return.",
+   "B": "Moves the verbose discovery back into the main session, which is the original problem."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:root-cause-before-fix",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ }
+]

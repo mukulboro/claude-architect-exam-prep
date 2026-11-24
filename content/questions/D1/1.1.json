@@ -1,0 +1,532 @@
+[
+ {
+  "id": "D1-1.1-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent loop calls Claude with the get_customer, lookup_order, process_refund and escalate_to_human tools. To decide when to exit, the loop scans each assistant text block for phrases such as \"your issue is resolved\" or \"anything else I can help with\". In production logs, 6% of conversations end while Claude had just emitted a tool_use block for process_refund, so the refund never runs. What change most directly fixes the loop's termination logic?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude in the system prompt to append a literal DONE token as the final word, and exit the loop only when that token is seen."
+   },
+   {
+    "key": "B",
+    "text": "Add more phrases to the completion-phrase list and require that none of them appears next to a tool name in the same message."
+   },
+   {
+    "key": "C",
+    "text": "Exit once the assistant message contains text and no tool results were appended during the previous iteration of the loop."
+   },
+   {
+    "key": "D",
+    "text": "Branch on stop_reason: run the requested tools and continue while it is tool_use, and exit only when it is end_turn."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The API reports whether the model wants a tool run (tool_use) or has finished its turn (end_turn) in stop_reason, which is the deterministic signal for loop control. Parsing natural language or inspecting whether text exists is brittle because a single response can contain both text and a tool_use block.",
+  "why_others_wrong": {
+   "B": "Still parses natural language; extending the phrase list only shifts which conversations get truncated.",
+   "C": "Treating the presence of text as a completion indicator is a named anti-pattern; Claude often writes text before a tool call.",
+   "A": "Relies on the model emitting a magic token every time, which is a prompt-based signal with a non-zero failure rate, while stop_reason already carries this information."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:nl-signal-termination",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support agent loop is capped at 8 iterations as its only stop mechanism. Telemetry shows that 11% of multi-concern tickets (damaged item plus billing dispute plus address change) are cut off mid-resolution at iteration 8, while simple tickets finish in 2 to 3 iterations and the loop then idles to the cap because it never checks why the model stopped. What is the best redesign?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the cap to 25 so that complex multi-concern tickets have enough room, keeping the cap as the only stopping rule for every ticket."
+   },
+   {
+    "key": "B",
+    "text": "Set a cap of 4 iterations for tickets tagged simple and 15 for tickets tagged complex in the CRM, and keep the cap as the stopping rule for each tier."
+   },
+   {
+    "key": "C",
+    "text": "Replace the cap with a wall-clock timeout of 30 seconds per ticket, ending the loop whenever the timeout fires regardless of progress."
+   },
+   {
+    "key": "D",
+    "text": "Drive continuation from stop_reason (continue on tool_use, stop on end_turn) and keep a generous iteration cap only as a safety guard."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The model's own stop_reason tells the loop when the work is complete, so tickets take as many turns as they need. A cap or budget is still sensible as a safeguard against runaway loops, but not as the primary termination mechanism.",
+  "why_others_wrong": {
+   "A": "A larger cap is still an arbitrary counter as primary stop; simple tickets still idle and an unusual one will hit the new cap.",
+   "C": "A timeout is another arbitrary limit and will cut off legitimate slow tool calls instead of detecting completion.",
+   "B": "Tiered caps are still arbitrary counters as the primary stop; tags only approximate complexity and tickets will still be cut off or idle."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop",
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:iteration-cap-primary",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your manual agent loop, Claude calls lookup_order, your code runs it, and then you issue the next request with the original user message only. Logs show that the agent calls lookup_order for the same order number again and again, 5 to 7 times per conversation, until the iteration guard stops it. The tool itself returns correct data each time. What is the root cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The model needs a higher max_tokens setting so that it can finish reasoning about the tool output within a single turn without truncation."
+   },
+   {
+    "key": "B",
+    "text": "The lookup_order tool description is too short and vague, so the model cannot tell that the data returned actually answers its question."
+   },
+   {
+    "key": "C",
+    "text": "The assistant's tool_use turn and matching tool_result are not appended to the history, so the model never sees the order data."
+   },
+   {
+    "key": "D",
+    "text": "The system prompt lacks an explicit instruction telling the model not to call the same tool twice with identical arguments in one conversation."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Each iteration must send the accumulated history: the assistant turn containing the tool_use block, followed by a user turn with the tool_result. Without that, the model has no record of the result and legitimately asks again. The fix lives in how the loop builds the next request.",
+  "why_others_wrong": {
+   "B": "A tool description influences selection, but the model cannot use output it was never given.",
+   "A": "max_tokens bounds response length and has no connection to results that were never delivered.",
+   "D": "A prompt rule treats the symptom; the model would still lack the data it needs and would be unable to progress."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:root-cause",
+   "distractor:blames-wrong-component",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are reviewing a pull request that implements the agent loop for the customer support agent. Select TWO changes that bring the loop in line with recommended agentic loop design.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Terminate after exactly five model calls per ticket, since five calls always cover get_customer, lookup_order and process_refund."
+   },
+   {
+    "key": "B",
+    "text": "Break out of the loop when the assistant's latest text contains a closing phrase such as \"let me know if you need anything else\"."
+   },
+   {
+    "key": "C",
+    "text": "After executing each requested tool, append the tool result to the message history so that the next model call can reason over it."
+   },
+   {
+    "key": "D",
+    "text": "Continue the loop while stop_reason is tool_use and return from it when stop_reason is end_turn."
+   },
+   {
+    "key": "E",
+    "text": "Hard-code the order get_customer, then lookup_order, then process_refund for every ticket and call Claude only to write the final message."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "A correct loop lets the model request tools, uses stop_reason to decide whether to continue, and appends tool results so the model's next decision is informed. Both stop_reason branching and result accumulation are required for model-driven behavior.",
+  "why_others_wrong": {
+   "B": "Natural-language parsing of the assistant text is a named anti-pattern for loop termination.",
+   "A": "An arbitrary iteration count as the stop rule breaks tickets needing more or fewer calls.",
+   "E": "A pre-configured tool sequence removes the model-driven decision making that an agentic loop exists to provide; refunds are not needed in every ticket."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:nl-signal-termination",
+   "distractor:iteration-cap-primary",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The coordinator of your research system runs a loop that ends as soon as the latest response contains any text block. In testing, runs on broad topics sometimes return a half-finished report: the log shows the final response contained the text \"I'll now check the two remaining sources\" together with a tool_use block for the web-search subagent, and the loop exited. What is the most appropriate fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Prompt the coordinator to emit no explanatory text whenever it is about to call a tool, so that the presence of any text always implies completion."
+   },
+   {
+    "key": "B",
+    "text": "Count the number of source URLs gathered across subagent results and end the loop once at least 10 have been collected."
+   },
+   {
+    "key": "C",
+    "text": "Add a post-check that asks a second Claude call whether the draft report seems finished, and loop until it says yes."
+   },
+   {
+    "key": "D",
+    "text": "Base loop control on stop_reason: execute the requested tool calls and continue on tool_use, finishing only on end_turn."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A single response can carry both text and tool_use blocks, so the presence of text is not a completion indicator. stop_reason is the reliable signal for whether the model still wants tools executed.",
+  "why_others_wrong": {
+   "A": "Tries to make a bad signal reliable through prompting; the model may still emit text and the design remains fragile.",
+   "B": "An arbitrary threshold unrelated to whether the model has finished; it will end too early or too late depending on the topic.",
+   "C": "Adds extra model calls and a subjective judgement to replace a deterministic field that is already available."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:text-content-completion",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research coordinator currently follows a fixed script for every query: search, then analyze all documents, then synthesize, then report. Narrow factual questions burn 4 full pipeline stages, and on open-ended questions the fixed script cannot react when early search results reveal an unexpected sub-topic. You want the system to adapt. Which loop design best achieves this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Replace the script with a decision tree, maintained by the team, that maps each query category to a fixed sequence of stages and tools."
+   },
+   {
+    "key": "B",
+    "text": "Keep the fixed script but add conditional skip rules for each stage, keyed on query length and keyword count, to trim narrow questions."
+   },
+   {
+    "key": "C",
+    "text": "Run the fixed script twice with different search seeds, then let the model choose whichever pass produced the better final report."
+   },
+   {
+    "key": "D",
+    "text": "Run an agentic loop in which the model reviews accumulated results each turn and chooses the next tool or subagent until it ends its turn."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Model-driven decision making, where each tool result feeds the next decision, is the essence of an agentic loop and allows the system to respond to discoveries. Pre-configured sequences and decision trees cannot react to information that appears mid-run.",
+  "why_others_wrong": {
+   "C": "Doubles the cost without adding adaptivity within a run.",
+   "A": "A hand-maintained tree is another pre-configured path that must anticipate every case in advance.",
+   "B": "Query length is a weak proxy and the script is still fixed; it cannot respond to intermediate findings."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:model-driven-over-fixed",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While writing the coordinator's loop you need to branch on the response metadata. Which stop_reason value indicates that Claude has requested a tool call, so your code should execute the tool, append the result to the history and call the model again?",
+  "options": [
+   {
+    "key": "A",
+    "text": "tool_use"
+   },
+   {
+    "key": "B",
+    "text": "max_tokens"
+   },
+   {
+    "key": "C",
+    "text": "stop_sequence"
+   },
+   {
+    "key": "D",
+    "text": "end_turn"
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "tool_use means the response includes one or more tool_use blocks that your code must run and answer with tool_result blocks. end_turn means Claude finished its turn naturally. Current docs list further values (pause_turn, refusal, max_tokens, stop_sequence and others), but tool_use and end_turn drive the basic loop.",
+  "why_others_wrong": {
+   "D": "end_turn signals that Claude has finished its turn, so the loop should end.",
+   "C": "stop_sequence means a custom stop string was generated; it is not a tool request.",
+   "B": "max_tokens means the output was truncated at the token limit; it is not a tool request."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "exact-fact"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-08",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your codebase-exploration agent uses Read, Grep and Bash. When a Bash call fails (for example, a grep pattern errors out), your loop catches the exception and simply moves on to the next iteration without adding anything for that tool call. The next API request is then rejected because a tool_use block has no matching result, and in other cases the agent keeps retrying the same bad command. How should the loop handle a failed tool execution?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return an empty tool_result flagged as success, so that the model assumes that no matches exist and moves on with the next step."
+   },
+   {
+    "key": "B",
+    "text": "Abort the whole session as soon as any tool raises an exception, then restart the task from the beginning with a fresh message history."
+   },
+   {
+    "key": "C",
+    "text": "Silently drop the failed call and append a plain user message that says to continue with the task using the remaining tools."
+   },
+   {
+    "key": "D",
+    "text": "Return a tool_result for every failed tool_use, marked is_error with a descriptive message, so that the model can adjust."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Every tool_use block must be answered with a tool_result, including failures; the is_error flag and an instructive message let the model self-correct. Skipping the result breaks the message structure and removes the information needed for the next decision.",
+  "why_others_wrong": {
+   "B": "Terminating on one tool failure throws away progress and gives the model no chance to recover.",
+   "C": "Dropping the result leaves the tool_use unanswered and also hides why the call failed.",
+   "A": "Reporting a failure as an empty success misleads the model into believing the search legitimately found nothing."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:silent-suppression"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-09",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your developer-productivity agent explores unfamiliar repositories. An earlier prototype once looped for 300 calls on a circular import graph and burned a large budget. Leadership asks you to prevent runaway cost, but engineers complain that legitimate deep traces on large monorepos are truncated by the current hard cap of 12 turns. Which design best balances both concerns?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Stop the loop when the model's response text no longer introduces new file names for two consecutive turns, since exploration must be done."
+   },
+   {
+    "key": "B",
+    "text": "Keep the 12-turn cap as the only mechanism, but let engineers manually rerun the task with the cap raised whenever a trace is truncated."
+   },
+   {
+    "key": "C",
+    "text": "Exit on stop_reason normally, and add a higher turn limit and spend ceiling as safety nets that surface an explicit error result when hit."
+   },
+   {
+    "key": "D",
+    "text": "Replace the turn cap with a per-session token budget as the only stopping rule, ending the loop whenever the budget is spent regardless of stop_reason."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Natural completion should come from stop_reason, while a turn or budget limit is a legitimate guardrail against pathological loops. The SDK exposes such limits (maxTurns, a budget cap) and reports them as distinct result subtypes, so hitting one is visible rather than silently looking like success.",
+  "why_others_wrong": {
+   "D": "A budget is a good guardrail but not a completion signal; as the only rule it ends sessions mid-work and treats a finished run and an exhausted one alike.",
+   "B": "Keeps an arbitrary cap as the primary stop mechanism, so the original complaint remains.",
+   "A": "Parses the content of the assistant text for completion, a named anti-pattern that also misjudges exploration progress."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:iteration-cap-primary",
+   "distractor:nl-signal-termination"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "In one response, Claude (running as your codebase exploration agent) returns stop_reason tool_use with two tool_use blocks: a Grep for \"PaymentGateway\" and a Read of config/payments.yaml. Select TWO steps your loop must perform before the next model call.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run only the first tool_use block and discard the second, because the model will re-request it if it is needed."
+   },
+   {
+    "key": "B",
+    "text": "Replace the assistant message in the history with a one-line natural-language summary of what it asked for."
+   },
+   {
+    "key": "C",
+    "text": "Send one user message that contains a tool_result for each tool_use block, matched by tool_use_id."
+   },
+   {
+    "key": "D",
+    "text": "Wait for the user to confirm each tool result before it is added to the history."
+   },
+   {
+    "key": "E",
+    "text": "Append the assistant message, including its tool_use blocks, to the conversation history unchanged."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "E"
+  ],
+  "explanation": "The history must keep Claude's assistant turn as produced, and each tool_use must be answered by a tool_result carrying the matching tool_use_id in the following user turn. That is how the model receives everything it asked for in one iteration.",
+  "why_others_wrong": {
+   "A": "Every tool_use block needs a result; discarding one breaks the structure and wastes turns.",
+   "B": "Rewriting the assistant turn removes the tool_use ids that the results must reference.",
+   "D": "An autonomous loop does not require human confirmation of each result; that would defeat the purpose of autonomous task execution."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:loop-follows-stop-reason",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-11",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You already fixed the coordinator's loop to branch on stop_reason: it continues on tool_use and treats any other value as the final answer. About 4% of runs still deliver reports that stop mid-sentence. For every affected run the log shows the last response had stop_reason max_tokens, with max_tokens set to 1,024 for the report-writing call; the context window is nowhere near full. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a check that the final text ends with a full stop, and re-run the whole research pipeline whenever it does not."
+   },
+   {
+    "key": "B",
+    "text": "Switch the coordinator to a model with a larger context window so that long reports are no longer cut off."
+   },
+   {
+    "key": "C",
+    "text": "Add a closing phrase such as \"End of report\" to the instructions and keep looping until that phrase appears in the text."
+   },
+   {
+    "key": "D",
+    "text": "Handle max_tokens as an incomplete turn: raise the output limit for the report call, or continue the truncated response, and finish only on end_turn."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The loop's else-branch conflates every non-tool_use stop with completion. max_tokens means the output hit its token limit and is truncated, so it is not a finished turn; the loop should respond to that value specifically (more output budget or continuing the response) and treat only end_turn as done.",
+  "why_others_wrong": {
+   "A": "Parses the text to infer completion instead of reading stop_reason, and rerunning the full pipeline wastes work with the same limit still in place.",
+   "B": "The context window is not full; the truncation comes from the output token limit, which a larger window does not change.",
+   "C": "A magic phrase is a natural-language completion signal, which is the anti-pattern that stop_reason replaces."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:loop-follows-stop-reason",
+   "distractor:nl-signal-termination",
+   "distractor:bigger-context"
+  ],
+  "shuffled": true
+ }
+]

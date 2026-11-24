@@ -1,0 +1,395 @@
+[
+ {
+  "id": "D5-5.4-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Three hours into mapping a 1,200-file monorepo, Claude Code starts answering with 'typical patterns' (for example, that handlers usually extend BaseHandler), although it earlier found that this repo's payment handlers use a custom PipelineStage class. NOTES.md does contain the PipelineStage finding, but the session shows Claude read it once in hour one; since then each new question has dumped pages of raw grep and file output into the main session, which is now about 85% full. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a line to every prompt telling Claude not to generalize from typical patterns and to cite the specific classes it found in this repo."
+   },
+   {
+    "key": "B",
+    "text": "Delegate each specific exploration question to a subagent that returns a concise summary, while the main session coordinates."
+   },
+   {
+    "key": "C",
+    "text": "Move the contents of NOTES.md into CLAUDE.md so the findings are loaded on every request, and continue the session as before."
+   },
+   {
+    "key": "D",
+    "text": "Have Claude re-read all relevant files at the start of each new phase so the specific class definitions are fresh in context."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The finding is already persisted; the degradation comes from raw discovery output filling the main context. Subagent delegation keeps verbose output in the subagent's own context and returns only a summary to the main session. If the main context still fills, /compact with focus instructions or a fresh session seeded from the notes file are the next rungs.",
+  "why_others_wrong": {
+   "A": "A prompt reminder does nothing about the volume of raw output driving the degradation.",
+   "C": "The notes are already available; relocating them adds to always-loaded context while the raw output that is crowding the session keeps arriving.",
+   "D": "Re-reading files reintroduces the same verbose output and consumes more context."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:subagent-delegation",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The developer needs every test file that exercises the refund flow plus each file's dependencies. The raw search and read output would be around 30,000 tokens, and the main session is coordinating a larger refactor that must stay coherent. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the searches in the main session but ask Claude to keep its replies brief and skip any commentary on the results."
+   },
+   {
+    "key": "B",
+    "text": "Read all the candidate files directly in the main session and paste a condensed version into CLAUDE.md for later use."
+   },
+   {
+    "key": "C",
+    "text": "Spawn an Explore subagent for this question and use its summary in the main session."
+   },
+   {
+    "key": "D",
+    "text": "Run a single capped grep in the main session that returns at most 200 lines, and work from the files that match."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Delegating a specific question to a subagent isolates the verbose output in its own context and returns only a summary, so the main agent keeps high-level coordination. Explore is the read-only subagent suited to this kind of discovery.",
+  "why_others_wrong": {
+   "A": "Brief replies do not stop the 30,000 tokens of tool output from entering the main context.",
+   "B": "Reading everything in the main session has the same cost, and writing results into CLAUDE.md pollutes always-loaded context.",
+   "D": "A line cap truncates arbitrarily, so test files and dependencies beyond the cutoff are missed, and one search cannot follow dependency chains."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:subagent-delegation",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-03",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A Claude Code session is 80% full, mostly with verbose discovery output from mapping a billing module. Over the last hour the developer and Claude have settled three open design questions (which interface to keep, which two call sites to migrate first, and a naming scheme) purely in conversation; nothing has been written to a file yet. A teammate is waiting on the refactor within the hour, and the initial exploration took roughly an hour to do. What should the developer do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Start a fresh session and re-explore the module boundaries from scratch so that the new session begins with clean context."
+   },
+   {
+    "key": "B",
+    "text": "Run /compact with instructions to preserve the module-boundary findings and the settled design decisions."
+   },
+   {
+    "key": "C",
+    "text": "Keep going unchanged until the session reaches its limit and let automatic compaction handle whatever needs to be dropped."
+   },
+   {
+    "key": "D",
+    "text": "Run /clear and re-describe the task and the module boundaries from memory in a fresh prompt."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The findings and decisions exist only in this conversation, and the time left does not allow redoing an hour of exploration. A targeted /compact with focus instructions condenses the verbose output while keeping the specific findings and decisions in the same session. Writing to a scratchpad and resuming fresh is sound when state can be saved deliberately and time allows; here the in-flight decisions would have to be reconstructed.",
+  "why_others_wrong": {
+   "A": "Re-exploring repeats an hour of work the deadline does not allow and discards the decisions already settled.",
+   "D": "Clearing discards the findings and decisions entirely, leaving only what the developer can recall.",
+   "C": "Waiting for the limit risks automatic compaction that drops specifics, with no control over what is preserved."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/commands",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:compact-with-focus",
+   "distractor:valid-but-not-first",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-04",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A migration has two phases: phase 1 discovers every use of a deprecated API across the repo; phase 2 refactors each affected module. Phase 1 filled most of the session's context with raw search output. Select TWO practices that best keep phase 2 effective.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Save the complete raw phase 1 search output to a scratchpad file and have Claude re-read the whole file before refactoring each module."
+   },
+   {
+    "key": "B",
+    "text": "Keep all raw phase 1 search output in the main conversation so that nothing is lost when phase 2 begins."
+   },
+   {
+    "key": "C",
+    "text": "Delegate per-module investigation to subagents that return concise summaries while the main session coordinates."
+   },
+   {
+    "key": "D",
+    "text": "Summarize the phase 1 findings (affected modules, call sites) and inject that summary into phase 2's context."
+   },
+   {
+    "key": "E",
+    "text": "Do the phase 2 investigation of each module directly in the main context to avoid handoff overhead."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Summarizing one phase and injecting the summary into the next keeps the essential findings while dropping the bulk, and subagents isolate verbose exploration so the main agent coordinates with small summaries.",
+  "why_others_wrong": {
+   "B": "Keeping raw output is what exhausts the context and degrades later answers.",
+   "A": "A scratchpad is a good mechanism, but dumping the full raw output and re-reading it for every module reloads the bulk each time; the file should hold distilled findings.",
+   "E": "Doing all investigation in the main context rebuilds the same accumulation of verbose output."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:summarize-between-phases",
+   "heuristic:subagent-delegation",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-05",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A coordinator with five subagents analyzing a legacy codebase crashes after 90 minutes. It ran on an ephemeral build host that was destroyed and re-provisioned, and session transcripts were stored on that host's local disk. Restarting would repeat all the work. The team wants recovery that does not depend on any single process's memory. What design supports this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resume the coordinator's previous session so that it reloads its conversation history and picks up each subagent's work where it stopped."
+   },
+   {
+    "key": "B",
+    "text": "Have each agent export its state to a known location; the coordinator loads a manifest on resume and injects state into each prompt."
+   },
+   {
+    "key": "C",
+    "text": "Raise the maximum turn limit and add automatic retries so that long runs are less likely to crash before finishing."
+   },
+   {
+    "key": "D",
+    "text": "Rerun the whole analysis from the start with a longer timeout and hope that the crash does not recur on the new host."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Resuming a session is a reasonable recovery in general, but the transcripts lived only on the destroyed host, so there is nothing to resume. Structured state persistence, where each agent writes its state to a known location and the coordinator loads the manifest and injects state into agent prompts, survives process and host loss.",
+  "why_others_wrong": {
+   "A": "The transcripts no longer exist, so there is nothing to resume.",
+   "C": "A larger turn limit does not address a crash or host loss.",
+   "D": "Rerunning from scratch throws away the 90 minutes of completed work."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4 (crash recovery manifests)",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:state-manifest",
+   "distractor:valid-but-not-first",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A teammate asks why delegating exploration to a subagent keeps the main Claude Code session's context small. Which explanation is correct?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The subagent streams every tool result into the parent, but those tokens are excluded from the parent's context accounting."
+   },
+   {
+    "key": "B",
+    "text": "The subagent inherits the parent's full conversation history so that it needs no new exploration and can answer immediately."
+   },
+   {
+    "key": "C",
+    "text": "The subagent shares the parent's context window but compresses tool output automatically before storing it in shared memory."
+   },
+   {
+    "key": "D",
+    "text": "The subagent works in its own context, and only its final response returns to the parent, so the parent grows by a summary."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A subagent runs with a fresh, separate context; its intermediate tool calls stay inside it and only its final message goes back to the parent. That is why verbose exploration can be delegated while the main agent keeps coordinating.",
+  "why_others_wrong": {
+   "C": "There is no shared window or automatic compression; contexts are separate.",
+   "A": "Tool results are not streamed to the parent, and no such accounting exclusion exists.",
+   "B": "A regular subagent does not inherit the parent's history; it receives only the prompt it is given."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:subagent-delegation",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An orchestrator extracts data from 5,000 filings using four worker agents. It crashes at roughly 3,100 documents, and the in-memory progress is lost. Which design best allows recovery without redoing completed work?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Restart from the first document and let the pipeline overwrite earlier results, accepting the cost of repeating all the completed work."
+   },
+   {
+    "key": "B",
+    "text": "Workers write completed IDs and pending items to a known location; on restart the orchestrator loads the manifest and skips finished work."
+   },
+   {
+    "key": "C",
+    "text": "Infer progress after a crash by reading the last row of the output table and resuming from the document that follows it."
+   },
+   {
+    "key": "D",
+    "text": "Keep progress only in the orchestrator's conversation history, since the orchestrator already tracks everything it has dispatched."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Structured state exported to a known location, with a manifest the coordinator loads on resume, provides crash recovery that does not depend on any process's memory. Completed documents are skipped and workers are told where they stand.",
+  "why_others_wrong": {
+   "A": "Restarting repeats about 3,100 documents of completed work.",
+   "C": "With parallel workers, the last row of output does not reliably mark overall progress.",
+   "D": "Conversation history is lost along with the crashed process."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4 (structured state persistence)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:state-manifest",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To survive crashes, an extraction orchestrator was changed to write a manifest of completed document IDs and to load it on restart. It later crashed at document 3,100 of 5,000, the manifest loaded fine, and yet about 1,100 documents were re-extracted. The code shows the manifest is updated only when a worker finishes its whole shard of 2,500 documents; one worker had just finished its shard, the other had not. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Append each document's ID to the manifest as soon as that document's extraction is committed, instead of once per shard."
+   },
+   {
+    "key": "B",
+    "text": "Snapshot each worker's conversation history to disk every 500 documents so that it can be reloaded after a crash."
+   },
+   {
+    "key": "C",
+    "text": "Split the run into four shards of 1,250 documents so that less work is repeated when a worker has not yet finished."
+   },
+   {
+    "key": "D",
+    "text": "Make extraction idempotent and deduplicate the output table by document ID after a restart, so redone documents cause no harm."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The recovery mechanism exists and works; its granularity is the problem. The manifest only records completion at shard boundaries, so everything inside an unfinished shard looks pending. Recording progress per document makes the manifest an accurate picture of what is done, so a restart skips all finished work.",
+  "why_others_wrong": {
+   "B": "Conversation history is not what determines which documents are done; the manifest is, and it is the layer with the coarse granularity.",
+   "D": "Deduplication keeps the output tidy but still repeats the 1,100 extractions, which is the cost being complained about.",
+   "C": "Smaller shards reduce the waste but do not remove it, and the manifest still misreports progress inside each shard."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4 (structured state persistence)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:state-manifest",
+   "distractor:valid-but-not-first",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

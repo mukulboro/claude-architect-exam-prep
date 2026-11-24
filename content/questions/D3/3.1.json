@@ -1,0 +1,486 @@
+[
+ {
+  "id": "D3-3.1-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team uses Claude Code for code generation on a shared payments service. A senior engineer wrote detailed rules (error-handling pattern, required logging fields, test naming) and saved them in her own ~/.claude/CLAUDE.md. Her sessions follow them closely, but a developer who joined last week keeps getting code that ignores every rule, even though both work in the same repository. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask each new developer to copy the senior engineer's home-directory file into their own ~/.claude/ folder during onboarding."
+   },
+   {
+    "key": "B",
+    "text": "Reorganize the rules into topic files under ~/.claude/rules/ on the senior engineer's machine so they load as a modular set."
+   },
+   {
+    "key": "C",
+    "text": "Move the rules into the repository's project-level CLAUDE.md (root or .claude/) and commit it so every clone receives them."
+   },
+   {
+    "key": "D",
+    "text": "Package the rules as a skill in the senior engineer's ~/.claude/skills/ and have teammates invoke it before starting a task."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "User-level ~/.claude/CLAUDE.md applies only to the person who owns it and is never distributed through version control, so the new teammate simply never receives the rules. Project-level CLAUDE.md is committed with the repo and loaded for everyone who works in it. This is a hierarchy/scope problem, not a wording or packaging problem.",
+  "why_others_wrong": {
+   "A": "Shifts the burden to humans and leaves the rules unversioned; every update would need to be manually re-copied.",
+   "B": "Modular rule files are a valid structure, but under the user-level directory they are still personal and never reach the teammate.",
+   "D": "A personal skill is also user-scoped and unshared, and it relies on manual invocation instead of automatic loading."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:shifts-burden-to-humans",
+   "distractor:right-tool-wrong-layer",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A team's single CLAUDE.md has grown to roughly 650 lines covering testing practice, REST API conventions, deployment steps, and database migration rules. Developers report that Claude sometimes ignores items and that nobody can find where to edit things without merge conflicts. The conventions are all project-wide and do not depend on which files are open. Which restructuring is most maintainable?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Split it into topic files such as testing.md and api-conventions.md under .claude/rules/, keeping CLAUDE.md for the short universal core."
+   },
+   {
+    "key": "B",
+    "text": "Keep one file but add a table of contents at the top and bold the most important rules so they stand out when developers scan it for edits."
+   },
+   {
+    "key": "C",
+    "text": "Convert every section into a skill so the content is loaded only when someone invokes it, keeping the always-loaded context small at startup."
+   },
+   {
+    "key": "D",
+    "text": "Move the file to ~/.claude/CLAUDE.md so each developer can trim it to their own needs and avoid conflicting edits in the repository."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Topic-specific files in .claude/rules/ give a modular, reviewable structure; each topic has one owner file and edits no longer collide. Rules without a paths field load at launch like the project CLAUDE.md, which fits project-wide conventions. Docs also advise keeping each CLAUDE.md short.",
+  "why_others_wrong": {
+   "B": "Formatting does not change file size or structure; the monolith and its merge conflicts remain.",
+   "D": "User-level files are not shared through version control, so the team would lose its common standards.",
+   "C": "Universal, always-applicable standards belong in always-loaded memory, not in on-demand skills that must be invoked."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:modular-config",
+   "distractor:right-tool-wrong-layer",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are onboarding engineers to a legacy monorepo with packages/billing, packages/reporting, and packages/ingest. Shared standards documents live in docs/standards/ (logging.md, sql-style.md, error-codes.md). Billing needs logging and error codes; reporting needs sql-style only; ingest needs all three. Putting every standards file into the root CLAUDE.md bloats every session. What approach fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give each package its own CLAUDE.md that uses @import to pull in only the standards files that package needs."
+   },
+   {
+    "key": "B",
+    "text": "Import all three standards files from the root CLAUDE.md and tell Claude in prose to ignore the ones not relevant to the current package."
+   },
+   {
+    "key": "C",
+    "text": "Leave the standards in docs/standards/ and trust Claude to discover and read them when it seems appropriate."
+   },
+   {
+    "key": "D",
+    "text": "Paste the relevant standards text into each package's CLAUDE.md so no imports are needed."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "@import lets each package-level CLAUDE.md selectively include exactly the shared standards files it needs, with a single source of truth for each standard. Package CLAUDE.md files load when Claude works in that directory, so unrelated packages are not burdened.",
+  "why_others_wrong": {
+   "B": "Everything is still loaded in every session, and ignoring text is an instruction-following hope rather than scoping.",
+   "D": "Duplicating content creates drift: updating logging.md would require editing several copies.",
+   "C": "Relying on discovery is non-deterministic; nothing guarantees the standards are read before code is written."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:modular-config",
+   "distractor:duplication",
+   "distractor:prompt-only-instead-of-config"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-04",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You want Claude Code to always respond with a terse commit-message style and to use your preferred editor shortcuts when it explains steps. This preference should apply in all of your projects but must not appear for teammates. Where should you put these instructions?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A CLAUDE.md in the repository's top-level docs folder, listed in .gitignore."
+   },
+   {
+    "key": "B",
+    "text": ".claude/rules/ inside each repository you work in."
+   },
+   {
+    "key": "C",
+    "text": "~/.claude/CLAUDE.md in your home directory."
+   },
+   {
+    "key": "D",
+    "text": "The repository's root CLAUDE.md, committed with the project."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The user-level ~/.claude/CLAUDE.md applies to you across all projects and is not shared via version control. Project-level files travel with the repo and would reach teammates.",
+  "why_others_wrong": {
+   "D": "A committed project file is delivered to every teammate on clone or pull.",
+   "B": "Project rules are repository-scoped and would need duplication in every project; they are also normally committed.",
+   "A": "A gitignored file in docs is not a recognized memory location and would need recreating per repository."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-05",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two developers on the same repo report different Claude Code behavior: one gets generated tests using Jest, the other gets Vitest, although the project CLAUDE.md says to use Vitest. git status is clean for both and they are on the same commit of main. You suspect an extra instruction file is contributing. What is the best first diagnostic step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Diff the two developers' checkouts of the project CLAUDE.md to see whether one of them has an older testing section."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook that rewrites any generated Jest imports and matchers into their Vitest equivalents after each file is written."
+   },
+   {
+    "key": "C",
+    "text": "Inspect which memory files each session has loaded (for example via /memory) and look for a conflicting user-level or other file."
+   },
+   {
+    "key": "D",
+    "text": "Move the Vitest rule into .claude/rules/testing.md with a paths glob for test files so it loads closer to the point of use."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Inconsistent behavior across sessions with an identical repo state points to differences in which memory files are loaded, such as a personal ~/.claude/CLAUDE.md that contradicts the project file. Inspecting the loaded memory files finds the cause before changing anything. (Current docs also list loaded memory files under /context.)",
+  "why_others_wrong": {
+   "A": "A clean status on the same commit already shows the project file is identical, so the diff cannot explain the difference.",
+   "B": "A hook patches output after the fact and is an over-engineered response before the root cause is known.",
+   "D": "Restructuring the project rule is a valid layout but changes nothing about a conflicting file outside the repo, and it skips diagnosis."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/commands"
+  ],
+  "tags": [
+   "heuristic:root-cause-before-fix",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A team splits its guidance into .claude/rules/testing.md, .claude/rules/api-conventions.md, and .claude/rules/deployment.md. None of the files has any YAML frontmatter. A developer expected deployment rules to appear only when editing deployment scripts, but token usage per session is unchanged from before the split. What explains this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rule files are loaded lazily, but Claude must first call a dedicated rules tool before any of them are applied to a session."
+   },
+   {
+    "key": "B",
+    "text": "Rule files are only read when the developer runs a slash command named after the file, such as /deployment for deployment.md."
+   },
+   {
+    "key": "C",
+    "text": "Rule files without a paths field are loaded at session start like the project CLAUDE.md, so they are not conditional."
+   },
+   {
+    "key": "D",
+    "text": "Rule files only take effect when each one is referenced from the root CLAUDE.md using an @import line, otherwise they are ignored."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Unconditional rule files (no paths frontmatter) are discovered in .claude/rules/ and loaded at launch with the same priority as the project CLAUDE.md. Adding a paths: list of glob patterns is what makes a rule load only when matching files are touched.",
+  "why_others_wrong": {
+   "D": "Rules are discovered automatically in the directory; no import line is required.",
+   "A": "No rules-loading tool exists; this describes a non-existent mechanism.",
+   "B": "Slash commands are not required for rules to load; that is how commands work, not rules."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:deterministic-infra",
+   "distractor:nonexistent-feature",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI job runs claude -p on each pull request to review code. Reviewers want it to apply the team's review criteria and testing standards, which currently exist only in the lead engineer's ~/.claude/CLAUDE.md. The CI runner is a fresh container checked out from the repository, and review comments ignore these standards. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Paste the full standards text into each pipeline's command string for every run instead of relying on any memory file, and edit it by hand when standards change."
+   },
+   {
+    "key": "B",
+    "text": "Commit the review criteria and testing standards to the repository's project-level CLAUDE.md so every checkout, including CI, gets them."
+   },
+   {
+    "key": "C",
+    "text": "Add a PR template asking authors to restate the standards in the description so the reviewer can read them during each CI run."
+   },
+   {
+    "key": "D",
+    "text": "Copy the lead's home-directory file into the container image so it appears at the runner's ~/.claude/CLAUDE.md on every run."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The project CLAUDE.md is versioned with the repo, so any fresh checkout (developer machine or CI) gets the same standards. Keeping them in one committed file is the maintainable source of truth. Note that current docs say the --bare flag skips CLAUDE.md auto-discovery, so CI that uses it must supply the file's content another way.",
+  "why_others_wrong": {
+   "D": "Bakes one person's private, unversioned file into the infrastructure; updates would require image rebuilds.",
+   "A": "Duplicates the standards in a pipeline command, creating a second copy that drifts and is hard to review.",
+   "C": "Pushes the burden to PR authors and makes standards depend on each description."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:shifts-burden-to-humans",
+   "distractor:duplication",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are documenting how Claude Code memory files behave for a team that develops with Claude Code on a shared repository. Select TWO statements that are accurate.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Using @import lets you include unlimited chains of nested imports with no depth limit on how deeply files can reference each other."
+   },
+   {
+    "key": "B",
+    "text": "Files imported with @import are skipped by Claude Code unless the importing file is located in your home directory."
+   },
+   {
+    "key": "C",
+    "text": "A CLAUDE.md in a subdirectory completely replaces the root CLAUDE.md for any work done inside that subdirectory's tree."
+   },
+   {
+    "key": "D",
+    "text": "A project-level CLAUDE.md at the repository root or in .claude/ can be committed so every teammate gets the same instructions."
+   },
+   {
+    "key": "E",
+    "text": "A CLAUDE.md under ~/.claude/ applies only to the user who owns it and is not delivered to teammates through the repository."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "User-level memory is personal and never shared through version control, while project-level CLAUDE.md is the committed, team-wide mechanism. Memory files are concatenated, not replaced, and nested imports are limited to a maximum of four hops.",
+  "why_others_wrong": {
+   "B": "@import works from project files as well; it is not limited to the home directory.",
+   "C": "Directory-level files add to, rather than replace, broader memory; they are concatenated.",
+   "A": "Recursive imports have a maximum depth of four hops."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-09",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A 900-line CLAUDE.md in a legacy codebase mixes universal coding standards with detailed instructions for a payments module and a reporting module. Sessions are slow to start and developers cannot find rules. Select TWO changes that improve organization while keeping team-wide delivery.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Convert the universal coding standards into skills so they are only loaded on demand when a developer invokes them by name."
+   },
+   {
+    "key": "B",
+    "text": "Keep a short project CLAUDE.md and use @import to pull in the module-specific standards files where they are needed."
+   },
+   {
+    "key": "C",
+    "text": "Move the whole file to ~/.claude/CLAUDE.md so that each developer can organize and trim it to suit their own workflow."
+   },
+   {
+    "key": "D",
+    "text": "Copy the payments and reporting instructions into every subdirectory CLAUDE.md so they are always in view for any task."
+   },
+   {
+    "key": "E",
+    "text": "Move topic-specific guidance into separate files under .claude/rules/ so each topic has its own focused file."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Both topic files in .claude/rules/ and @import of focused standards files modularize the instructions while staying in the committed project configuration. Universal standards should stay in always-loaded memory, and duplicating content or moving it to a user-level file undermines maintainability or sharing.",
+  "why_others_wrong": {
+   "C": "User-level memory is not shared with teammates.",
+   "A": "Skills are on-demand; universal standards that must always apply belong in CLAUDE.md or unconditional rules.",
+   "D": "Copying content into many files creates drift and increases loaded context."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:modular-config",
+   "distractor:duplication",
+   "distractor:wrong-scope",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A monorepo has packages/web (React), packages/api (Python), and packages/ml (notebooks). Naming and testing rules for each package differ sharply, but a short list of universal rules (commit format, PR size) applies everywhere. Engineers exploring packages/ml complain that web-specific React guidance keeps showing up in their context. Which structure best fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Create one skill per package that engineers must remember to invoke manually before they start working in that package's directory."
+   },
+   {
+    "key": "B",
+    "text": "Keep universal rules in the root CLAUDE.md and put each package's own conventions in a CLAUDE.md inside that package directory."
+   },
+   {
+    "key": "C",
+    "text": "Put every package's rules in the root CLAUDE.md under per-package headings and rely on Claude to infer which section applies to the files it is editing."
+   },
+   {
+    "key": "D",
+    "text": "Maintain a separate personal ~/.claude/CLAUDE.md per engineer containing only the rules for the package they happen to work on."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Directory-level CLAUDE.md files are scoped to the part of the tree they live in, so package conventions sit next to the code while the root file carries only universal rules. Subdirectory files load when Claude works with files in that directory, reducing irrelevant context.",
+  "why_others_wrong": {
+   "C": "Everything stays loaded all the time and the model must guess which section is relevant.",
+   "D": "User-level files are not shared and would diverge between engineers.",
+   "A": "Manual invocation depends on engineers remembering; conventions would not apply automatically."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:scope-to-location",
+   "distractor:prompt-only-instead-of-config",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ }
+]

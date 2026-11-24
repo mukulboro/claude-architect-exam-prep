@@ -1,0 +1,492 @@
+[
+ {
+  "id": "D2-2.3-01",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "All three subagents in your research system share one set of 18 tools from three MCP servers, and the synthesis subagent's definition has no tools list, so it inherits everything. Its prompt already says 'Never search the web; only combine the findings you are given,' yet it made 23 web_search calls last week. Traces show the calls start whenever a finding looks thin, and tool selection errors are rising across all agents. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add an audit log that flags out-of-role search calls from the synthesis subagent for weekly review, keeping its tool set as it is."
+   },
+   {
+    "key": "B",
+    "text": "Move the 'never search' rule to the top of the prompt and add two worked examples of the subagent declining to search when a finding looks thin."
+   },
+   {
+    "key": "C",
+    "text": "Give the synthesis subagent an explicit tool list limited to the few tools its role needs, so web search is unavailable to it and stays with the search subagent."
+   },
+   {
+    "key": "D",
+    "text": "Add a validation layer that inspects each synthesis-agent call after it is made and discards out-of-role search results."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The trace shows the prompt rule was in place and still lost to an available tool, and the missing tools list means the agent inherited all 18 tools. Scoping the agent's tools to its role removes the misuse outright and also shrinks the selection space that is degrading choices. If a legitimate cross-role need later appears, a narrow scoped tool can be added.",
+  "why_others_wrong": {
+   "B": "This is still a prompt-level fix on top of a prompt rule that has already failed; the tool remains available whenever a finding looks thin.",
+   "A": "An audit log is a real detective control, but it only reports the calls after they happen and leaves the capability in place.",
+   "D": "Filtering after the fact still lets the calls happen and adds infrastructure instead of scoping access."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:prompt-only",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The document analysis subagent has a generic fetch_url tool that accepts any URL. A red-team test showed it fetching an internal metadata endpoint whose address appeared inside a source document. The subagent fetches 40 to 60 sources per task, and in an earlier design each fetch that went through the coordinator added about 3 seconds, which made typical tasks take several minutes longer. Which approach fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a pre-call hook that blocks fetch_url when the URL matches a denylist containing the one metadata address found in the test, leaving the tool otherwise unrestricted."
+   },
+   {
+    "key": "B",
+    "text": "Remove fetching from the subagent and have the coordinator fetch every source and pass the full text to the subagent in its prompt."
+   },
+   {
+    "key": "C",
+    "text": "Replace fetch_url with load_document, which accepts only http(s) URLs on approved domains and returns the text with source metadata."
+   },
+   {
+    "key": "D",
+    "text": "Keep fetch_url as it is and add a firm line to the system prompt telling the subagent never to fetch internal addresses or metadata endpoints."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A constrained, purpose-specific tool enforces validation in code and keeps the capability inside the subagent. Routing every fetch through the coordinator would remove the risk but reintroduces the per-source delay that earlier measurements showed to be costly at 40 to 60 fetches per task.",
+  "why_others_wrong": {
+   "D": "A prompt rule is probabilistic and leaves the unrestricted tool available.",
+   "B": "This restores the coordinator round trip per source, which the earlier measurement showed adds minutes per task.",
+   "A": "A denylist of one known address is a real mechanism but is easily bypassed by other internal hosts, aliases, or redirects, and the general-purpose tool remains unrestricted."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:prompt-only",
+   "distractor:right-tool-wrong-layer",
+   "style:tie-breaker",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A document pipeline must run extract_metadata, then enrich_citations, then let the model write the final summary as plain text. With default tool selection, extract_metadata was skipped in 15% of runs. After you forced extract_metadata by name on the first request only, that step is reliable, but enrich_citations is still skipped in 12% of runs and the model goes directly to the summary. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Force enrich_citations by name on the second request as well, then return to automatic selection so the model can write the summary."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to any on the first two requests so a tool is guaranteed each time, then use automatic selection for the summary."
+   },
+   {
+    "key": "C",
+    "text": "Add a sentence to the extract_metadata description telling the model that enrich_citations must always be called right after it returns."
+   },
+   {
+    "key": "D",
+    "text": "Force enrich_citations by name on every request after the first one, including the request on which the summary is written."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Each step that must happen is guaranteed by forcing that named tool on the request for that step, with the tool result returned in the follow-up turn. The final summary request returns to automatic selection so the model is free to answer in text. The any setting only guarantees that some tool is called, so it cannot enforce which one runs at each step. Note for current models: forced tool_choice (any or a named tool) has restrictions on some newer models and with manual extended thinking, so check the docs; the semantics tested here follow the guide.",
+  "why_others_wrong": {
+   "B": "Any lets the model pick, so it could call enrich_citations first or repeat extract_metadata; it does not enforce the step order.",
+   "C": "A description is guidance, not a guarantee, and the model already ignored the existing guidance on this step.",
+   "D": "Forcing the tool on the summary request too means the model can never produce its text answer and would call the tool again."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:force-tool-as-strongly-as-needed",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-04",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The synthesis subagent has only read and combine tools. In roughly 15% of tasks it must confirm a simple fact such as a date, a name spelling, or a figure against already-collected sources, and each confirmation currently goes through the coordinator, adding about 4 seconds of round trip. A previous attempt that gave it all of the search subagent's tools brought back out-of-role web searches. Which change best fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give the synthesis subagent the full search toolset again and rely on its description of the synthesis role to keep it from searching unnecessarily."
+   },
+   {
+    "key": "B",
+    "text": "Allow the synthesis subagent up to two web searches per task through a prompt rule while leaving every other tool in its set unchanged."
+   },
+   {
+    "key": "C",
+    "text": "Add one narrow verify_fact tool to the synthesis subagent that only checks a claim against the collected sources and returns match details."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator verify every fact in every finding before synthesis begins so that the synthesis subagent never needs to ask for anything."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A frequent, legitimate cross-role need is best served by a scoped tool for just that function, which removes the coordinator round trip without restoring the broad capability that caused misuse. The agent keeps a small, role-appropriate tool set, so selection stays reliable.",
+  "why_others_wrong": {
+   "A": "This repeats the over-provisioning that already produced out-of-role searches and degrades selection with a large tool set.",
+   "D": "Verifying every fact up front spends effort on the 85% of tasks that need no confirmation and still delays the pipeline.",
+   "B": "A prompt cap is probabilistic and leaves general web search available, the capability that was misused before."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:over-provisioning",
+   "distractor:prompt-only",
+   "style:tie-breaker",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For one particular turn, your support agent must call get_customer before anything else happens. Which tool_choice configuration guarantees that get_customer is the tool called on that turn?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Automatic selection, which lets the model decide whether and which tool to call."
+   },
+   {
+    "key": "B",
+    "text": "The any setting, which guarantees a tool call but lets the model choose which one."
+   },
+   {
+    "key": "C",
+    "text": "A forced selection that names get_customer as the tool that must be called."
+   },
+   {
+    "key": "D",
+    "text": "The none setting, which prevents tool calls so the model can reason first."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Forcing a named tool guarantees that specific tool runs. Automatic selection may return text instead, and any guarantees only that some tool is called. Newer models have restrictions on forced tool choice, so check current docs, but the semantics are as described.",
+  "why_others_wrong": {
+   "A": "The model might answer in text or pick another tool.",
+   "B": "Any does not guarantee which tool is chosen.",
+   "D": "None disables tool calls entirely."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:force-tool-as-strongly-as-needed",
+   "recall",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A refund-specialist subagent in your support deployment was given 12 tools, including run_sql, send_email, update_inventory, process_refund, lookup_order, and get_customer. Last week it ran an ad-hoc SQL update that altered a customer record. Select TWO changes that best reduce this kind of misuse.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Route each tool call through a second model call that reviews and approves it before execution, adding a gate to every step."
+   },
+   {
+    "key": "B",
+    "text": "Keep all 12 tools and update the run_sql description to say that writes are discouraged and should be used only when no other tool fits."
+   },
+   {
+    "key": "C",
+    "text": "Replace the generic run_sql tool with a constrained get_refund_history tool that exposes only the read access needed."
+   },
+   {
+    "key": "D",
+    "text": "Limit its tool set to what the role needs, such as get_customer, lookup_order, process_refund, and escalate_to_human."
+   },
+   {
+    "key": "E",
+    "text": "Add the other specialists' tools as well so that it never has to hand work back to the coordinator or wait on it."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Least privilege applies: give each agent only the tools its role requires, and replace broad generic tools with constrained alternatives that expose only what is needed. Both changes remove the capability that caused the incident instead of asking the model to refrain.",
+  "why_others_wrong": {
+   "B": "A description edit is guidance, not enforcement; the unrestricted write-capable tool remains available to the agent.",
+   "E": "More tools over-provision the agent and worsen selection reliability.",
+   "A": "A second model approving each call is extra infrastructure that does not remove the underlying capability."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:prompt-only",
+   "distractor:over-provisioning",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To make sure the customer lookup always happens, an engineer sets tool_choice to force get_customer on every request in the agent loop. In testing, conversations never produce a reply: the agent calls get_customer repeatedly until it hits the turn cap. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the get_customer description to say that it should be called only once per conversation, keeping the forced setting."
+   },
+   {
+    "key": "B",
+    "text": "Switch to the any setting on every request so that other tools also become eligible for the model to call."
+   },
+   {
+    "key": "C",
+    "text": "Force get_customer only on the first request, then return to automatic selection for the following turns."
+   },
+   {
+    "key": "D",
+    "text": "Add a loop guard that ends the conversation with the latest tool result after three consecutive identical get_customer calls."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A forced tool applies to every request it is attached to, so the model can never call another tool or produce a final text answer. Force the specific tool only for the step that needs it, then process subsequent steps with automatic selection in follow-up turns. Docs caveat: forced any or named tool_choice returns a 400 error on the newest models and when manual extended thinking is enabled, so current docs recommend automatic selection with strict tool use where a guarantee is needed; the guide's forced-then-auto semantics are what this item tests.",
+  "why_others_wrong": {
+   "B": "Any still prohibits a plain text reply, so the loop cannot end normally.",
+   "A": "A description cannot override a forced selection setting.",
+   "D": "A guard stops the runaway loop but returns raw tool output instead of a reply, and the forced setting that causes the loop stays in place."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:force-tool-as-strongly-as-needed",
+   "distractor:wrong-layer",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-08",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your code-explorer subagent is defined without a tool list, so it inherits everything the parent has. Last week it modified a config file while it was only supposed to be mapping the codebase. How should you prevent this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the explorer in a throwaway git worktree so that any file it modifies can be discarded after each run."
+   },
+   {
+    "key": "B",
+    "text": "Set the subagent's tools to a read-only set such as Read, Grep, and Glob in its definition."
+   },
+   {
+    "key": "C",
+    "text": "Add a line to its prompt stating that it must never modify, create, or delete any files in the repository."
+   },
+   {
+    "key": "D",
+    "text": "Remove the Write tool from the parent so that nothing in the system can modify files, including this subagent."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Scoping a subagent's tools to its role is the direct control. An explorer needs only read and search tools, so listing those in its definition removes the ability to write at all.",
+  "why_others_wrong": {
+   "C": "A prompt rule is probabilistic and leaves write access in place.",
+   "D": "This disables legitimate editing for the parent and does not scope the subagent.",
+   "A": "Isolation contains the damage but the subagent can still make the changes; the question is how to prevent them, which requires removing the write capability."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:prompt-only",
+   "distractor:valid-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-09",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your Agent SDK application connects 24 tools from five MCP servers (GitHub, Jira, Sentry, a database, and Slack) and gives all of them to every subagent. The incident-triage subagent often picks irrelevant tools. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Prefix each tool name with its server, such as sentry__ or jira__, and keep all 24 tools available to every subagent."
+   },
+   {
+    "key": "B",
+    "text": "Tell every subagent to read all 24 tool descriptions before each call and to explain in writing why it chose the tool it did."
+   },
+   {
+    "key": "C",
+    "text": "Give each subagent an explicit tool allowlist covering only the servers it needs, for example the Sentry tools for triage."
+   },
+   {
+    "key": "D",
+    "text": "Merge the five servers into a single large server so that all 24 tools are discovered and described in one place by every subagent."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Selection reliability drops as the number of tools grows, and agents should only see the tools their role needs. Allowlisting per subagent, including by MCP server tool-name pattern, cuts the choices and keeps roles distinct.",
+  "why_others_wrong": {
+   "D": "Merging servers changes where tools live but not how many each agent sees.",
+   "B": "This adds tokens and latency and does not narrow the choice set.",
+   "A": "Server prefixes aid readability, but the triage subagent still faces 24 choices, which is the source of the irrelevant picks."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A teammate is explaining tool_choice settings to the group building your developer-productivity agent. Select TWO statements that are accurate.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The any setting guarantees a call to one specific tool that you choose in advance."
+   },
+   {
+    "key": "B",
+    "text": "A forced selection that names a tool still lets the model choose among several tools."
+   },
+   {
+    "key": "C",
+    "text": "With the none setting, the model can still call a tool whenever it judges that the task requires one."
+   },
+   {
+    "key": "D",
+    "text": "With automatic selection the model may answer in plain text instead of calling a tool."
+   },
+   {
+    "key": "E",
+    "text": "The any setting guarantees that some tool is called, with the model choosing which one."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Automatic selection leaves the choice, including answering in text, to the model. The any setting guarantees a tool call but not which one; naming a tool in forced selection is what pins a specific tool. Current models have some restrictions on forced modes, so check current docs.",
+  "why_others_wrong": {
+   "A": "Choosing a specific tool is what the named forced selection does, not any.",
+   "B": "Naming the tool removes the model's choice among tools.",
+   "C": "The none setting prevents tool calls altogether, whatever the model judges."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:force-tool-as-strongly-as-needed",
+   "recall",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,492 @@
+[
+ {
+  "id": "D3-3.5-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You asked Claude Code to write a converter that normalizes legacy order lines into a new record format. Your prose description ('standardize dates and trim the product code') is interpreted differently from run to run: sometimes dates become ISO strings, sometimes epoch values, and product codes are occasionally uppercased. What is the most effective way to get consistent output?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the prose description into a path-scoped rule file so it loads every time Claude touches the converter."
+   },
+   {
+    "key": "B",
+    "text": "Split the prose into numbered sub-requirements for dates, product codes, and nulls, and ask Claude to confirm each before coding."
+   },
+   {
+    "key": "C",
+    "text": "Add two or three concrete input/output examples that show the exact transformation, including a messy date."
+   },
+   {
+    "key": "D",
+    "text": "Have Claude write unit tests from the same prose description first, then implement the converter against those tests."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "When prose is interpreted inconsistently, concrete input/output examples remove ambiguity and anchor the exact format. Two or three well-chosen examples covering the tricky cases are usually enough.",
+  "why_others_wrong": {
+   "A": "A rule file guarantees the text is loaded, but the text itself is still ambiguous prose, so interpretations still vary.",
+   "B": "Sub-requirements restate the same ambiguity in smaller pieces; 'standardize' still has no concrete target format.",
+   "D": "Tests derived from the ambiguous prose would encode one arbitrary interpretation of 'standardize' rather than the format you intend."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-examples-over-prose",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your CI-focused repo you ask Claude Code to implement a per-user rate limiter used by the review bot. The first versions look plausible but later fail on window boundaries and burst traffic, and a performance regression slipped through. You want progress that is measurable and converges. Which workflow is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude to re-read its code several times, reason about window boundaries and burst traffic in prose, and fix any problems it notices."
+   },
+   {
+    "key": "B",
+    "text": "Ask for the implementation first, then have Claude write tests for what it built and describe how it would verify window and burst behavior."
+   },
+   {
+    "key": "C",
+    "text": "Let reviewers find boundary bugs and performance regressions in pull requests and send them back to Claude as review comments to fix in follow-up commits."
+   },
+   {
+    "key": "D",
+    "text": "Write tests first covering expected behavior, window and burst edge cases, and a performance threshold, then have Claude implement and iterate on the failures."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Test-driven iteration gives objective pass/fail feedback: tests that cover expected behavior, edge cases, and performance are written up front, and failures are shared back until they pass. This catches boundary and burst problems before review.",
+  "why_others_wrong": {
+   "B": "Tests written after the implementation tend to mirror what was built rather than the requirements.",
+   "A": "Self-inspection without objective failures is weak at finding subtle boundary issues.",
+   "C": "Defers discovery to humans late in the process instead of using automated feedback."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:test-driven-iteration",
+   "distractor:shifts-burden-to-humans",
+   "distractor:self-review"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-03",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer must add cache invalidation to a service backed by a distributed cache, a domain she has never worked in. She worries she will not think of failure modes (stampedes, stale reads during deploys, partial invalidation) and that a plain request will yield a confident but shallow implementation. Which approach best uses Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have Claude interview her first about consistency needs, failure modes, and traffic, surfacing considerations she had not anticipated before any code is written."
+   },
+   {
+    "key": "B",
+    "text": "Ask for the implementation directly, then review the resulting diff and test results for problems before opening the pull request for her team to approve."
+   },
+   {
+    "key": "C",
+    "text": "Provide three sample input/output pairs showing cache hits, misses, and invalidations, and ask Claude to infer the invalidation strategy from them."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to write a generic caching best-practices essay and copy its recommendations into CLAUDE.md for the whole team to reference in later sessions."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The interview pattern has Claude ask questions that expose design considerations the developer did not think to specify, which is most valuable in unfamiliar domains. The resulting answers then drive the implementation.",
+  "why_others_wrong": {
+   "B": "Reviewing afterwards depends on the developer spotting omissions in a domain she does not know.",
+   "D": "Generic guidance is not tailored to the system's actual constraints and clutters shared memory.",
+   "C": "Input/output pairs cannot capture requirements she cannot yet articulate, like failure-mode behavior."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:interview-pattern",
+   "distractor:valid-but-not-first",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-04",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While generating tests for a CI pipeline, you discover three linked problems: renaming the field customer_ref to account_ref breaks the serializer, the serializer change alters the expected JSON in the contract tests, and the contract fix in turn changes how the pagination helper builds cursors. Fixing one in isolation reintroduces another. How should you communicate this to Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Describe all three interacting problems together in one detailed message so Claude can design a fix that respects their dependencies."
+   },
+   {
+    "key": "B",
+    "text": "Ask Claude to fix whichever problem it considers easiest first and then reconsider the other two afterwards."
+   },
+   {
+    "key": "C",
+    "text": "Ask Claude to fix the rename first, then raise the other two problems later only if the tests still fail."
+   },
+   {
+    "key": "D",
+    "text": "Send the three problems as three separate sessions, one per problem, so that each session stays focused and is not confused by the other two issues."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "When issues interact, they should be given together so the fix can be coordinated; fixing them one at a time causes oscillation. Independent issues, by contrast, can be handled sequentially.",
+  "why_others_wrong": {
+   "C": "Sequential handling of dependent issues leads to the reintroduction problem already observed.",
+   "D": "Separate sessions have no shared context about the dependencies, guaranteeing conflicting fixes.",
+   "B": "Ignores the dependencies and invites rework."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:interacting-issues-together",
+   "distractor:incremental-discovery-for-known-complex-change"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After a CI run you have three findings: a rounding bug in report.py, a flaky test in the billing suite, and a typo in the README. They touch different files and share no code or tests. Your repository's branch rule accepts one logical change per commit, and each commit needs its own reviewer sign-off before merge. How should you hand the findings to Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send all three in one message and ask Claude to fix them together and produce one combined commit for review."
+   },
+   {
+    "key": "B",
+    "text": "Work through them sequentially, one issue per request, so each fix is verified and committed separately."
+   },
+   {
+    "key": "C",
+    "text": "Send all three in one message and ask Claude to prioritize whichever it thinks matters most and handle that first."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude first to merge the three issues into a single refactoring task before starting on any fix."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The issues are independent and each must land as its own reviewed commit. Independent problems can be fixed sequentially, which keeps each change small and verifiable; batching them together only makes sense when issues interact.",
+  "why_others_wrong": {
+   "A": "A combined commit violates the one-change-per-commit review rule.",
+   "C": "Leaves scope and ordering to the model, and some fixes may be skipped.",
+   "D": "Invents coupling between unrelated problems and enlarges the change."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:independent-issues-sequentially",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-06",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude Code generates data-migration tests for your CI job but never exercises rows where legacy columns are NULL, and the migration script crashes on them in staging. You already added 'handle null values carefully' to the prompt. The latest generated file has 14 tests, and every one builds its input with the repo's make_row() helper, whose defaults fill all legacy columns with non-null values. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have Claude interview you about the migration's edge cases before regenerating the tests from scratch."
+   },
+   {
+    "key": "B",
+    "text": "Add NULL variants to the make_row() helper and give Claude concrete example rows with NULLs plus the exact expected migrated output for each nullable column."
+   },
+   {
+    "key": "C",
+    "text": "Run the test generation in plan mode so Claude explores the schema before it writes the tests."
+   },
+   {
+    "key": "D",
+    "text": "Add the same sentence to CLAUDE.md as well so that it is always visible to every Claude Code session."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The evidence shows why the prose reminder failed: the only fixture path available produces non-null rows, so tests cannot hit NULL cases. The fix has to supply NULL-capable fixtures along with concrete examples of input rows and expected output. Interviewing, planning, or relocating the sentence does not change what the tests are built from.",
+  "why_others_wrong": {
+   "A": "The edge case is already known (NULL columns); an interview is for discovering unknown requirements and leaves the fixture unchanged.",
+   "C": "Exploring the schema is a reasonable step for design work but does not add NULL rows to the fixture path the tests rely on.",
+   "D": "Repeats the same vague prose in another location; it is not a new rung."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "source-basis:guide",
+   "heuristic:explicit-examples-over-prose",
+   "distractor:valid-but-not-first",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You wrote a 20-case test suite for a CI log-parsing module before asking Claude Code to implement it. The first implementation passes 18 cases and fails two (multi-line stack traces and timestamps without timezone). You do not want to restart or rewrite the tests. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a larger set of unrelated passing tests so the two failures become a much smaller percentage of the suite."
+   },
+   {
+    "key": "B",
+    "text": "Ask Claude to start over and reimplement the module from scratch using the same prompt as the first attempt."
+   },
+   {
+    "key": "C",
+    "text": "Delete the two failing tests, since 18 of 20 passing is acceptable and the edge cases are rare in production logs."
+   },
+   {
+    "key": "D",
+    "text": "Share the two failing test outputs with Claude and ask it to fix the implementation, then rerun the suite."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Ladder order: rung 1 was writing tests first, rung 2 is showing the concrete failures and iterating until they pass, and rung 3, if new gaps appear, is adding targeted tests for those cases. Discarding tests or restarting wastes the signal the suite provides.",
+  "why_others_wrong": {
+   "C": "Removing failing tests hides defects instead of fixing them.",
+   "B": "Starting over discards the progress and repeats the same prompt that produced the gaps.",
+   "A": "Dilutes the failures without fixing the implementation."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "source-basis:guide",
+   "heuristic:test-driven-iteration",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-08",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are designing how your CI reviewer stores and deduplicates findings across commits, a capability your team has not built before. When the developer tried to write a sample input/output pair, she wrote 'same finding twice becomes one comment' and then stalled: she could not say what 'same' means when lines shift between commits or a file is renamed, and two teammates disagreed on it in standup. Which technique should she use first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Write the implementation directly and wait for CI failures across several pipeline runs to reveal the missing requirements."
+   },
+   {
+    "key": "B",
+    "text": "Have Claude interview her about finding identity, line shifts between commits, and failure modes to surface requirements first."
+   },
+   {
+    "key": "C",
+    "text": "Write two or three input/output examples from the team's best guess about the behavior and iterate on them."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude for a full design document and approve it as written once it reads as plausible to the team."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Her stall shows the requirements themselves are not yet known, so examples cannot be written reliably. The interview pattern has Claude surface considerations she did not anticipate; examples and tests become effective afterward.",
+  "why_others_wrong": {
+   "C": "Examples built from guesses can lock in wrong assumptions when requirements are not understood.",
+   "A": "Waiting for failures in CI is slow and exposes the pipeline to errors.",
+   "D": "A one-shot design from vague input embeds unquestioned assumptions."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:interview-pattern",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-09",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Claude Code keeps interpreting your prose requirement for a log-sanitizing step inconsistently (sometimes masking whole emails, sometimes only the local part). Select TWO refinements most likely to produce consistent behavior.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include two or three concrete before-and-after examples of lines containing emails and the exact masked result."
+   },
+   {
+    "key": "B",
+    "text": "Record the masking requirement in the project CLAUDE.md in prose so that it is loaded in every session."
+   },
+   {
+    "key": "C",
+    "text": "Have Claude run the sanitizer twice on each sample line and flag any lines whose two outputs differ."
+   },
+   {
+    "key": "D",
+    "text": "Add a test file with specific inputs and the exact expected outputs, and have Claude iterate on any failures."
+   },
+   {
+    "key": "E",
+    "text": "Break the requirement into numbered prose steps: detect the email, split the local part and domain, then mask."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Concrete input/output examples and executable tests with expected outputs both remove ambiguity and give objective feedback. Relocating the same prose, checking self-consistency, or restating it in more steps does not say which masked form is wanted.",
+  "why_others_wrong": {
+   "B": "Makes the same ambiguous prose always visible, but it still does not define which of the two masking behaviors is wanted.",
+   "C": "Consistency between two runs does not show the output is the intended one; both runs can agree on the wrong masking.",
+   "E": "More detailed prose steps still leave 'mask' undefined (whole address or local part only)."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-examples-over-prose",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are triaging issues from a CI run before handing them to Claude Code. Select TWO situations where giving all the issues together in a single detailed message is the better choice.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Renaming a database column breaks the ORM model, the generated API schema, and the tests that depend on both."
+   },
+   {
+    "key": "B",
+    "text": "Three unrelated copy edits across separate documentation pages that share no code or tests."
+   },
+   {
+    "key": "C",
+    "text": "A caching fix changes the expected ordering that a separate pagination fix also depends on."
+   },
+   {
+    "key": "D",
+    "text": "A flaky integration test in the payments suite and an unrelated lint warning in a different package."
+   },
+   {
+    "key": "E",
+    "text": "A typo in a README, a misnamed variable in a script, and an unused import in an unrelated file."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "Interacting problems should be described together so that fixes can be designed around their dependencies. Independent issues are fine to handle one at a time.",
+  "why_others_wrong": {
+   "E": "These issues do not affect each other and can be fixed sequentially.",
+   "D": "An unrelated flaky test and a lint warning are independent.",
+   "B": "Unrelated copy edits do not interact."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 3, Task Statement 3.5 (iterative refinement)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:interacting-issues-together",
+   "distractor:incremental-discovery-for-known-complex-change"
+  ],
+  "shuffled": true
+ }
+]

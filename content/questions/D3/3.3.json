@@ -1,0 +1,483 @@
+[
+ {
+  "id": "D3-3.3-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your repository holds application code plus a terraform/ directory with strict conventions (resource tagging, module naming, state backend rules). These roughly 40 lines are irrelevant when Claude edits application code, yet they currently sit in the root CLAUDE.md and load in every session. You want them applied automatically only when Terraform files are being worked on. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add an @import of the Terraform conventions file to the root CLAUDE.md so it is only read when relevant."
+   },
+   {
+    "key": "B",
+    "text": "Keep them in the root CLAUDE.md but add a heading stating that they only apply to Terraform work."
+   },
+   {
+    "key": "C",
+    "text": "Move them to a rule file under .claude/rules/ with YAML frontmatter paths: [\"terraform/**/*\"]."
+   },
+   {
+    "key": "D",
+    "text": "Create a skill for Terraform conventions and rely on developers to invoke it before editing infrastructure code."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A rule file with a paths: glob loads only when Claude works with matching files, which gives automatic, conditional application and less irrelevant context. The other approaches either still load everything, depend on manual action, or misunderstand what @import does.",
+  "why_others_wrong": {
+   "B": "A heading does not change loading; the text still occupies context in every session and relies on the model to ignore it.",
+   "D": "Manual invocation means the conventions are not applied automatically and will be forgotten.",
+   "A": "An import in the root file pulls the content in for every session; imports do not make loading conditional."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:deterministic-infra",
+   "distractor:prompt-only-instead-of-config",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A React codebase colocates tests next to components in dozens of folders (src/components/Button/Button.test.tsx, src/hooks/useAuth.test.tsx, src/pages/checkout/Cart.test.tsx). You want a rule file with testing conventions to apply to every test file, and only to test files. Which paths value is most appropriate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "[\"**/*.test.tsx\"]"
+   },
+   {
+    "key": "B",
+    "text": "[\"src/components/**/*\"]"
+   },
+   {
+    "key": "C",
+    "text": "[\"**/*.tsx\"]"
+   },
+   {
+    "key": "D",
+    "text": "[\"src/tests/**/*\"]"
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A file-type glob such as **/*.test.tsx matches test files in any directory, which is what colocated tests require. Narrow directory globs miss tests elsewhere, and matching all .tsx files would apply test conventions to production components too.",
+  "why_others_wrong": {
+   "B": "Covers only one directory and matches production files as well as tests.",
+   "C": "Matches every TSX component, so test conventions would load when editing non-test code.",
+   "D": "The tests are not in a src/tests directory, so this would match nothing."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:deterministic-infra",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-03",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Payment-handling conventions (idempotency keys, money as integer cents) apply to services/payments/ and to its integration tests under qa/payments-e2e/, a separate top-level tree. Today each tree has its own CLAUDE.md. Last sprint the qa copy kept the old 'decimal amounts' wording after services was updated, and Claude generated two e2e tests asserting 12.50 instead of 1250. A third tree, qa/payments-contract/, will need the same rules next month. What change best prevents this from recurring?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep the per-directory CLAUDE.md files, add a third identical copy in qa/payments-contract/, and add a sync step to the team's change checklist."
+   },
+   {
+    "key": "B",
+    "text": "Place one CLAUDE.md in services/payments/ and tell Claude in the root file to read it before touching the e2e or contract tests."
+   },
+   {
+    "key": "C",
+    "text": "Replace the copies with one rule file in .claude/rules/ whose paths list covers services/payments/**, qa/payments-e2e/**, and qa/payments-contract/**."
+   },
+   {
+    "key": "D",
+    "text": "Put the conventions in the root CLAUDE.md under a Payments heading and rely on Claude to infer relevance."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The drift came from maintaining several copies, and the scope spans separate directory trees. A single path-scoped rule with multiple globs keeps one source of truth and still loads conditionally. Directory-level CLAUDE.md files are bound to one location, so they need duplication or manual routing.",
+  "why_others_wrong": {
+   "A": "Adding a third copy and a manual sync step repeats the cause of the drift; the copies can diverge again.",
+   "B": "Depends on the model following a cross-reference rather than deterministic path matching.",
+   "D": "Always-loaded and inference-based; nothing ensures it applies precisely to payment files."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:deterministic-infra",
+   "distractor:duplication",
+   "distractor:prompt-only-instead-of-config"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In a legacy codebase you added .claude/rules/sql-migrations.md with paths: [\"db/migrations/**/*.sql\"]. A developer asks Claude to explain the overall architecture and several service flows; Claude's answers never mention the migration naming conventions, and the developer thinks the rule is broken. No migration files were opened in the session. What is the most likely explanation?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The rule is deactivated because the repository also contains a root CLAUDE.md that takes precedence over rule files."
+   },
+   {
+    "key": "B",
+    "text": "The paths field accepts only absolute filesystem paths, so the relative glob db/migrations/**/*.sql never matches any file."
+   },
+   {
+    "key": "C",
+    "text": "Rule files can only be loaded by explicitly typing a slash command naming the rule, which this developer never ran."
+   },
+   {
+    "key": "D",
+    "text": "Path-scoped rules load when Claude works with matching files, and no file under db/migrations/ was read or edited here."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Conditional rules activate when Claude reads or edits a file matching their glob. A session that never touches migration files will not load them, which is the intended token-saving behavior, so nothing is broken.",
+  "why_others_wrong": {
+   "B": "Patterns are written relative to the project; absolute paths are not required.",
+   "C": "Rules load by matching paths, not by slash commands.",
+   "A": "Rules and CLAUDE.md coexist; one does not deactivate the other."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:root-cause-before-fix",
+   "distractor:blames-wrong-component",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI pipeline uses Claude Code to generate unit tests for changed modules. The team's spec files (*.spec.ts) live beside source files throughout the repo and must follow shared conventions for fixtures and naming, but those conventions are irrelevant when the same pipeline reviews production code. How should you supply the conventions?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add them to the root CLAUDE.md under a Testing heading so every CI invocation sees them."
+   },
+   {
+    "key": "B",
+    "text": "Put the conventions in a CLAUDE.md inside the shared test utilities directory that the specs import fixtures from."
+   },
+   {
+    "key": "C",
+    "text": "Commit a rule file in .claude/rules/ with paths: [\"**/*.spec.ts\"] holding the conventions."
+   },
+   {
+    "key": "D",
+    "text": "Append the full conventions text to the pipeline's prompt for every invocation of the test-generation job."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A glob-scoped rule committed to the repo is available to every CI checkout and loads only when spec files are involved, regardless of directory. It avoids burdening review runs with test-only context.",
+  "why_others_wrong": {
+   "D": "Repeats the text in every run, including production-code reviews, and duplicates it outside version-controlled rules.",
+   "B": "A directory-bound CLAUDE.md cannot cover spec files scattered throughout the codebase.",
+   "A": "Always loaded, so review runs also carry the test conventions."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "heuristic:deterministic-infra",
+   "distractor:wrong-scope",
+   "distractor:duplication"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-06",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "CI-generated tests keep drifting from team conventions, and review runs carry noisy testing guidance. You moved the testing section out of the root CLAUDE.md into .claude/rules/testing.md, whose frontmatter reads path: [\"**/*.test.*\"]. The loaded-instructions listing for a review run that touched only src/billing/invoice.py still shows testing.md loaded at launch, and token usage per review run is unchanged. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rename the frontmatter key from path to paths, keeping the same glob, so the rule becomes conditional on matching test files."
+   },
+   {
+    "key": "B",
+    "text": "Move the testing section into a CLAUDE.md inside the directory that holds most of the tests, so it loads only near them."
+   },
+   {
+    "key": "C",
+    "text": "Convert the rule into a skill with context: fork so the testing guidance runs only when test generation is requested."
+   },
+   {
+    "key": "D",
+    "text": "Delete the rule file and paste the guidance into each CI job's prompt string instead of keeping it in the repo."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The glob is fine; the evidence (loaded at launch despite a frontmatter block) shows the field is not being recognized, because the documented frontmatter field is paths, not path. With a correct paths key the rule loads only when matching files are touched. Relocating or repackaging the guidance would not fix the typo and would give up the rule-file design.",
+  "why_others_wrong": {
+   "B": "A directory-level CLAUDE.md cannot cover test files scattered across the repo, and it does not fix why the rule file loads unconditionally.",
+   "C": "A forked skill is on-demand and runs in a subagent; it would not apply conventions automatically to generated tests.",
+   "D": "Moves the guidance into unversioned job config and is a step backwards from a shared rule file."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:root-cause-before-fix",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-07",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A new team member is learning how .claude/rules/ files with conditional activation work. Select TWO accurate statements.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rules that include paths must be copied into every subdirectory they should apply to, one copy per directory tree."
+   },
+   {
+    "key": "B",
+    "text": "The paths patterns must be absolute operating-system paths such as /home/dev/app/src/** to be matched reliably."
+   },
+   {
+    "key": "C",
+    "text": "A rule file that has a paths field is still loaded in full at the start of every session, regardless of files touched."
+   },
+   {
+    "key": "D",
+    "text": "A path-scoped rule loads when Claude works with a file matching one of its patterns, avoiding context spent on unrelated work."
+   },
+   {
+    "key": "E",
+    "text": "A rule file can declare YAML frontmatter with a paths: list of glob patterns, such as **/*.test.tsx."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Frontmatter paths takes glob patterns, and matching rules load when Claude touches matching files. They do not need per-directory copies, are not unconditional, and are written as project-relative globs.",
+  "why_others_wrong": {
+   "A": "A glob in one rule file covers files across directories; copying is unnecessary.",
+   "C": "Conditional rules defer loading until matching files are used; unconditional rules are the ones that load at launch.",
+   "B": "Patterns are relative globs, not machine-specific absolute paths."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are writing a rule file that should apply only to Terraform files in the terraform/ directory. Which YAML frontmatter at the top of the file configures this conditional activation?",
+  "options": [
+   {
+    "key": "A",
+    "text": "only-when-editing: terraform/**"
+   },
+   {
+    "key": "B",
+    "text": "paths: [\"terraform/**/*\"]"
+   },
+   {
+    "key": "C",
+    "text": "glob-filter: [\"terraform/*\"]"
+   },
+   {
+    "key": "D",
+    "text": "directory-scope: terraform"
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The frontmatter field for conditional rule activation is paths, whose value is a list of glob patterns. The other keys are not documented fields.",
+  "why_others_wrong": {
+   "A": "only-when-editing is not a documented frontmatter field.",
+   "C": "glob-filter is not a documented frontmatter field.",
+   "D": "directory-scope is not a documented field; directory scoping is expressed with glob patterns in paths."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-09",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A monorepo has .claude/rules/api-errors.md (about 120 lines on the standard error-response shape) with paths: [\"src/api/**/*.ts\"]. Claude keeps generating handlers with ad hoc error shapes in packages/orders/src/api/handlers/ and the other 13 service packages. You already rewrote the rule with MUST in capitals and moved the key paragraph to the top, with no change. Checking the instructions loaded while editing packages/orders/src/api/handlers/create.ts shows the root CLAUDE.md content but none of the rule's text. The team wants the rule to stay out of sessions that never touch API code. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Change the pattern to [\"**/src/api/**/*.ts\"] so the glob matches the nested package directories."
+   },
+   {
+    "key": "B",
+    "text": "Move the rule text to the top of the root CLAUDE.md and delete the rule file so it is guaranteed to be present."
+   },
+   {
+    "key": "C",
+    "text": "Remove the paths frontmatter so the rule loads at the start of every session, since it is only 120 lines long."
+   },
+   {
+    "key": "D",
+    "text": "Copy the rule's content into a CLAUDE.md placed in each of the 14 package directories."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Fix ladder: emphasis was rung 1, but the evidence shows the rule is not loading at all for these files. Patterns are matched against project-relative paths, so src/api/**/*.ts matches only a top-level src/ and never packages/orders/src/api/.... A pattern that tolerates the package prefix fixes the actual cause while preserving conditional loading.",
+  "why_others_wrong": {
+   "C": "Would make the rule load, but gives up the stated goal of keeping it out of unrelated sessions.",
+   "D": "Fourteen copies drift apart and each directory-level file only covers its own tree.",
+   "B": "Always loaded for every session, which abandons conditional loading; the real defect is the glob, not the file's location."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:root-cause-before-fix",
+   "distractor:valid-but-not-first",
+   "distractor:duplication"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team committed .claude/rules/spec-conventions.md with paths: [\"**/*.spec.ts\"] so CI test-generation runs follow the fixture and naming conventions while review runs stay free of them. Developers' local sessions apply the conventions correctly, yet CI-generated specs still ignore them. You confirmed the glob matches the files being generated. The CI checkout log lists CLAUDE.md and src/ but no .claude/ directory, and the repository's .gitignore contains the line .claude/. The team wants one version-controlled source for the conventions. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Stop ignoring .claude/rules/ in .gitignore and commit the rule file so the CI checkout contains it."
+   },
+   {
+    "key": "B",
+    "text": "Widen the pattern to [\"**/*.ts\"] so the glob cannot miss any file the generator creates."
+   },
+   {
+    "key": "C",
+    "text": "Add the conventions to the root CLAUDE.md as well, so they load in every run including review jobs."
+   },
+   {
+    "key": "D",
+    "text": "Append the full conventions to the test-generation job's prompt string for each invocation."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The rule works locally but never reached the CI checkout because the directory is git-ignored, so the cause is outside the glob and the prompt. Committing the file restores the version-controlled, conditionally loaded source the team asked for. Widening the glob or restating the content elsewhere would not put the file into the checkout or would give up the design.",
+  "why_others_wrong": {
+   "B": "The glob was already confirmed to match; broadening it does nothing when the file is absent and would load test guidance for non-spec code.",
+   "C": "Would load test conventions in review runs, undoing the conditional design, and creates a second copy.",
+   "D": "Creates an unreviewed second copy in job config instead of repairing the single version-controlled source."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:root-cause-before-fix",
+   "distractor:right-tool-wrong-layer",
+   "distractor:duplication"
+  ],
+  "shuffled": true
+ }
+]

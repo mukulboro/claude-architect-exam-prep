@@ -1,0 +1,574 @@
+[
+ {
+  "id": "D1-1.3-01",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You configure a coordinator agent in the Agent SDK with subagent definitions for web search and document analysis; each definition has a specific description of when it should be used. At runtime the coordinator answers every research request itself with its own tools and never delegates; no subagent run ever appears in the logs. The coordinator's tool configuration lists only Read, Grep and WebSearch. What is the most likely cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The Task tool (called Agent in current docs) is not available to the coordinator, because it is missing from allowedTools, so it has no way to spawn subagents."
+   },
+   {
+    "key": "B",
+    "text": "The subagent descriptions are too generic for the coordinator to know when each one applies, so they should be rewritten with explicit triggering conditions."
+   },
+   {
+    "key": "C",
+    "text": "The subagents' own tool lists do not include WebSearch, so the coordinator skips delegating to any subagent that lacks the tool it uses itself."
+   },
+   {
+    "key": "D",
+    "text": "The coordinator's maximum number of turns is set too low, so it always finishes the request before it reaches a point where delegating would be considered."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Subagents are spawned through the Task tool (renamed Agent in current Claude Code and SDK docs, with Task kept as an alias), so under the guide's model it must be available to the coordinator via allowedTools. Docs caveat: in current docs allowed_tools only auto-approves tools, and the tools option controls which tools are available; either way the spawning tool has to be available to the coordinator.",
+  "why_others_wrong": {
+   "B": "Descriptions guide which subagent is chosen, but the stem says they are specific and no delegation tool is configured at all.",
+   "C": "A subagent's tool list does not influence whether the coordinator can spawn it; the missing piece is on the coordinator side.",
+   "D": "The coordinator completes requests normally; a low turn limit would end runs early, not suppress delegation."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:deterministic-config",
+   "distractor:blames-wrong-component",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After the search subagent returns 12 findings, your coordinator spawns the synthesis subagent with the prompt \"Synthesize the research findings into a coherent summary of the topic.\" The synthesis subagent responds that it has no findings to work with and produces generic background text. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Configure the synthesis subagent to inherit the coordinator's conversation so that it can see earlier tool results."
+   },
+   {
+    "key": "B",
+    "text": "Instruct the search subagent to write its findings to the synthesis subagent's memory after it finishes."
+   },
+   {
+    "key": "C",
+    "text": "Include the complete findings from the search subagent directly in the synthesis subagent's prompt."
+   },
+   {
+    "key": "D",
+    "text": "Add a line to the synthesis prompt instructing it to look up the findings from the previous agent."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A subagent sees only the prompt it is given (plus its own system prompt and static project context); there is no automatic inheritance or shared memory. The coordinator must pass the prior agent's findings explicitly in the prompt.",
+  "why_others_wrong": {
+   "A": "Non-fork subagents do not inherit the parent's history; the prompt string is the only channel.",
+   "B": "There is no shared memory mechanism that subagents write to for each other.",
+   "D": "The synthesis subagent has no handle on the previous agent's output to look up."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:explicit-context",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Final reports from your research system contain accurate statements, but reviewers cannot trace claims to sources: citations are missing or attached to the wrong claim. The coordinator currently pastes subagent outputs as unstructured paragraphs into the synthesis subagent's prompt. Which change most directly fixes attribution?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tell the synthesis subagent to append a closing bibliography of all sources it consulted, listed alphabetically at the end and without mapping them to specific claims."
+   },
+   {
+    "key": "B",
+    "text": "Have the coordinator condense each subagent output into one narrative paragraph per subtopic before passing it on, so that the synthesis prompt is shorter and cleaner."
+   },
+   {
+    "key": "C",
+    "text": "Have subagents return structured records separating each claim's content from its metadata (source URL, page number), and pass those into the synthesis prompt."
+   },
+   {
+    "key": "D",
+    "text": "Add a citation-verification subagent after synthesis that re-fetches each cited page and checks whether it supports the claim it is attached to."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Attribution is preserved when content and metadata travel together in a structured format through the coordinator into the next subagent's prompt. Free-form paragraphs lose the link between a claim and its source.",
+  "why_others_wrong": {
+   "A": "A bibliography without claim-to-source mapping does not allow tracing individual claims.",
+   "B": "Condensing into narrative paragraphs discards even more of the claim-to-source linkage.",
+   "D": "Verification after the fact can flag mismatches but does not restore metadata that was lost in the handoff, and it adds a full extra stage."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:explicit-context",
+   "distractor:valid-but-not-first",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-04",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For a comparison question the coordinator needs three independent research tasks (market data, regulation, competitor products). Today it spawns one search subagent, waits for the result, then spawns the next, so wall-clock time is roughly triple that of a single task. The tasks do not depend on each other. How should you restructure the coordinator?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Emit the three Task tool calls together in one coordinator response so that the subagents run in parallel."
+   },
+   {
+    "key": "B",
+    "text": "Keep the sequential spawning but pass each subagent the previous subagent's findings, so that later subagents skip ground that has already been covered."
+   },
+   {
+    "key": "C",
+    "text": "Lower each subagent's turn limit so that each of the three sequential runs finishes faster, bringing total time closer to that of a single task."
+   },
+   {
+    "key": "D",
+    "text": "Merge the three tasks into one long prompt for a single subagent that works through them in turn."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "When several Task (Agent) tool calls appear in one coordinator response, the subagents can run concurrently. Independent tasks should therefore be issued together rather than across separate turns.",
+  "why_others_wrong": {
+   "B": "Passing findings forward is useful for dependent tasks, but it keeps the sequential structure and makes independent tasks wait on each other.",
+   "C": "Shorter runs shave time off each step but leave the three runs sequential, and they may cut research short.",
+   "D": "Removes parallelism and the benefit of isolated, focused contexts."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:parallel-task-calls",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The coordinator is about to spawn a document-analysis subagent for a report on battery recycling. Select TWO practices for writing its prompt that best support accurate, attributable results.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Assume the subagent already knows the user's original question from the coordinator's conversation history."
+   },
+   {
+    "key": "B",
+    "text": "Specify the goal and the quality criteria for the output (which claims need excerpts, what counts as supported) rather than a rigid procedure."
+   },
+   {
+    "key": "C",
+    "text": "Keep the prompt as short as possible and rely on the subagent to ask the coordinator for missing context partway through its run."
+   },
+   {
+    "key": "D",
+    "text": "Provide a numbered micro-script that dictates each tool call in order, so that no judgement is left to the subagent at all."
+   },
+   {
+    "key": "E",
+    "text": "Include the complete prior findings it needs (for example the search results) directly in the prompt."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Subagents lack inherited context, so needed findings must be in the prompt. Prompts that state goals and quality criteria let the subagent adapt to what it finds, whereas rigid procedures limit adaptability.",
+  "why_others_wrong": {
+   "A": "Subagent context is isolated; it does not know the conversation.",
+   "D": "Over-specified procedures remove adaptability and break when sources look different than expected.",
+   "C": "A subagent returns a final message to its parent and cannot request clarification mid-run in this pattern."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:explicit-context",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are writing the coordinator's instructions for the search subagent. The system receives topics from 40 different industries, and in roughly a third of runs the first results reveal sub-areas nobody anticipated that need follow-up. One draft prescribes a procedure (query these three databases in order, then read the first five results); another states the goal and quality criteria (find recent, corroborated primary sources on the subtopic; prefer sources from the last 24 months). Which instruction style should the coordinator pass to the subagent?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The goal and quality criteria, leaving the subagent free to choose queries and sources and to chase unexpected sub-areas as it finds them."
+   },
+   {
+    "key": "B",
+    "text": "The step-by-step procedure, plus an instruction to ignore any results that do not come from the three listed databases, to keep outputs consistent."
+   },
+   {
+    "key": "C",
+    "text": "The step-by-step procedure, extended with a separate branch for each of the 40 industries that names its preferred databases and result counts."
+   },
+   {
+    "key": "D",
+    "text": "The step-by-step procedure, because predictable, auditable behavior is always preferable to flexibility in production systems."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Coordinator prompts that specify goals and quality criteria let subagents choose methods that fit the situation. Facts in the stem (40 industries, a third of runs surfacing unanticipated sub-areas) show that a fixed procedure would constantly meet cases it did not anticipate.",
+  "why_others_wrong": {
+   "B": "Discarding unmatched results throws away exactly the discoveries that the system needs to follow up.",
+   "C": "Enumerating a branch per industry still cannot anticipate the unexpected sub-areas and creates a large script to maintain.",
+   "D": "Predictability helps in uniform tasks but fails when the work is varied and exploratory."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:goals-not-procedures",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You already fixed a context problem by pasting the search subagent's results into the synthesis subagent's prompt. Synthesis now runs, but the pasted block is 60k tokens of raw page text with source URLs scattered inside paragraphs, and the final report still attaches citations to the wrong claims. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give the synthesis subagent a fetch tool and instruct it to re-open each cited URL to check which claim the page actually supports."
+   },
+   {
+    "key": "B",
+    "text": "Index all fetched pages in a vector store and let the synthesis subagent query it for supporting passages and their source URLs whenever it writes a claim."
+   },
+   {
+    "key": "C",
+    "text": "Split the 60k-token block into three chunks, run synthesis once per chunk, and concatenate the three partial reports."
+   },
+   {
+    "key": "D",
+    "text": "Have the search subagent return structured records (claim, evidence excerpt, source URL, date) and pass those to synthesis instead of raw page text."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Passing findings explicitly was done; the remaining cause is the data format. Separating content from metadata in structured records lets attribution survive the handoff. Re-fetching, chunking or adding retrieval infrastructure all work around the unstructured input instead of fixing it.",
+  "why_others_wrong": {
+   "A": "Re-fetching pages is slow and costly and still leaves the model to map claims to sources from messy text.",
+   "C": "Chunking reduces size but not the scattering of URLs inside paragraphs, and it fragments synthesis across the report.",
+   "B": "Adds new infrastructure and retrieval when the cheap fix is better-structured output from the existing subagent."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:explicit-context",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The document-analysis subagent should only read and extract. In an audit you find it occasionally runs shell commands and writes temp files, because it inherited the full tool set. What is the best configuration change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a sentence to its system prompt asking it never to run shell commands or write temp files under any circumstances."
+   },
+   {
+    "key": "B",
+    "text": "Remove the subagent and let the coordinator do all document analysis directly with the coordinator's own tool set, avoiding delegation."
+   },
+   {
+    "key": "C",
+    "text": "Add a second subagent that monitors the first one's tool calls and reports any out-of-role tool use back to the coordinator."
+   },
+   {
+    "key": "D",
+    "text": "Restrict the subagent in its AgentDefinition to the read tools it needs (such as Read and Grep) and omit write and shell tools."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "AgentDefinition lets you set each subagent's tool restrictions, giving least privilege by configuration. Capabilities that are not available cannot be misused, which is stronger than asking the model to refrain.",
+  "why_others_wrong": {
+   "A": "Prompt-only guidance is probabilistic when the tool is still available.",
+   "B": "Gives up isolation and parallelism, and moves the broad tool set to the coordinator.",
+   "C": "Over-engineered when a simple tools allowlist solves it."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:least-privilege",
+   "distractor:prompt-only",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "multi",
+  "select_count": 3,
+  "stem": "You are defining a subagent for the research system in the Agent SDK. Select THREE things that an AgentDefinition lets you configure.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Automatic access to the coordinator's full message history"
+   },
+   {
+    "key": "B",
+    "text": "A description that tells the coordinator when to use the subagent"
+   },
+   {
+    "key": "C",
+    "text": "The set of tools the subagent is allowed to use"
+   },
+   {
+    "key": "D",
+    "text": "A system prompt that sets the subagent's role and instructions"
+   },
+   {
+    "key": "E",
+    "text": "A shared read/write memory space with sibling subagents"
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "C",
+   "D"
+  ],
+  "explanation": "An AgentDefinition carries a description (used for delegation decisions), a prompt, and tool restrictions, among other options. Context sharing is not part of it: subagents receive their brief through the prompt the coordinator writes.",
+  "why_others_wrong": {
+   "A": "Non-fork subagents do not inherit the coordinator's history.",
+   "E": "There is no built-in shared memory between sibling subagents."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:deterministic-config",
+   "distractor:non-existent-feature",
+   "exact-fact"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-10",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support coordinator delegates order-history analysis to a subagent that can call lookup_order. In logs, the subagent keeps asking for the customer's identity and returns \"cannot determine whose orders to analyze\". The coordinator verified the customer through get_customer earlier in the conversation. What is the right fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include the verified customer ID and case details in the prompt the coordinator sends when it spawns the subagent."
+   },
+   {
+    "key": "B",
+    "text": "Give the subagent the get_customer tool as well and let it ask the customer directly to re-verify their identity."
+   },
+   {
+    "key": "C",
+    "text": "Store the customer ID in the subagent's AgentDefinition so that it applies to every invocation, regardless of which customer is involved."
+   },
+   {
+    "key": "D",
+    "text": "Raise the subagent's turn limit so that it can keep trying to infer the customer from the order lookups it performs."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The subagent never saw the earlier conversation, so the coordinator must hand over the verified identity and the case facts explicitly in the spawn prompt. That retains the coordinator's control of verification.",
+  "why_others_wrong": {
+   "B": "Duplicates verification in a subagent and moves out-of-role tools to it.",
+   "C": "A definition is static configuration; a per-case customer ID belongs in the per-invocation prompt.",
+   "D": "More turns cannot supply data it does not have."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "heuristic:explicit-context",
+   "distractor:blames-wrong-component"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your coordinator delegates \"explore how the billing module works\" to a subagent that currently inherits every tool, including Write and Bash. Developers launch this agent from their own working trees of a production monorepo, and last week one exploration run executed a migration script against a shared staging database while \"probing behavior\". The task itself only requires reading and searching code. How should the subagent be configured?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Remove Write and Edit but keep Bash, so that it can still run scripts to probe behavior without modifying any source files."
+   },
+   {
+    "key": "B",
+    "text": "Restrict it in its AgentDefinition to Read, Grep and Glob, since the task needs no writes or commands and side effects must be impossible."
+   },
+   {
+    "key": "C",
+    "text": "Keep all inherited tools, because flexibility matters most when exploring unfamiliar code and scripts are sometimes the fastest way to learn."
+   },
+   {
+    "key": "D",
+    "text": "Keep all inherited tools and add a strongly worded line to its prompt forbidding file modifications and shell commands that change state."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The incident was caused by a shell command, and the task is read-only, so the AgentDefinition should omit capabilities the work does not need. Tools that are absent cannot cause accidental changes, whereas Bash can still modify state without Write or Edit.",
+  "why_others_wrong": {
+   "A": "Bash can still run migrations and write files, which is exactly how the incident happened.",
+   "C": "Ignores the observed incident and the read-only nature of the task.",
+   "D": "A prompt warning is probabilistic while the tools remain available."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:least-privilege",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You already put explicit file paths and the specific question into a code-exploration subagent's prompt, which fixed its wandering. It now answers correctly, but the coordinator's log shows each delegation result is about 30k tokens: a two-line answer followed by the full text of the six files the subagent opened. The coordinator's context fills after a few delegations. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move all exploration into the coordinator's own context so that nothing has to be returned by any subagent, avoiding delegation entirely."
+   },
+   {
+    "key": "B",
+    "text": "Cap the subagent output at a hard limit of 4k tokens through truncation, so that the end of its answer is cut off before it reaches the coordinator."
+   },
+   {
+    "key": "C",
+    "text": "Specify a return format in the prompt: a concise structured summary (answer, key file and line references, open questions), not raw source."
+   },
+   {
+    "key": "D",
+    "text": "Add an additional summarizer subagent between the exploration subagent and the coordinator to compress each result before it is returned."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Only the subagent's final message reaches the coordinator, and the trace shows that message includes pasted source. Constraining the return format in the prompt keeps the verbose reading inside the subagent's own context. If outputs were still too big, the next step would be narrower delegations.",
+  "why_others_wrong": {
+   "A": "Defeats the purpose of isolating verbose exploration from the coordinator's context.",
+   "B": "Truncation drops the conclusion, which is typically at the end.",
+   "D": "Adds a component to fix a problem that the existing subagent's prompt can solve."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ }
+]

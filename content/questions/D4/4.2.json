@@ -1,0 +1,441 @@
+[
+ {
+  "id": "D4-4.2-01",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer's prompt contains a detailed paragraph describing the desired comment format (location, issue, severity, suggested fix). Output is still inconsistent: some comments are free prose, some omit the file and line, and severity appears in different positions. The downstream bot that posts inline PR comments must parse the output. What is the most effective improvement to the prompt?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Lengthen the format description with more rules, adding a sentence for each deviation observed so far (prose answers, missing file or line, moved severity)."
+   },
+   {
+    "key": "B",
+    "text": "Move the format paragraph from the user turn into the system prompt, where the model will weight the instructions more heavily."
+   },
+   {
+    "key": "C",
+    "text": "Add two to four examples of complete review comments showing the exact format: location, issue, severity, suggested fix."
+   },
+   {
+    "key": "D",
+    "text": "Tell the model to double-check that its format matches the description before replying, and to rewrite its answer if any field is missing."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "When detailed instructions alone give inconsistent output, few-shot examples are the most effective way to convey the exact format. Showing complete, correctly formatted comments lets the model generalize the pattern instead of interpreting prose rules.",
+  "why_others_wrong": {
+   "A": "More prose is the approach that already failed; it keeps leaving the format open to interpretation.",
+   "B": "Relocating the same description changes where it sits, not how ambiguous it is; the model still has no concrete instance of the format to imitate.",
+   "D": "Self-checking against the same ambiguous description does not resolve the ambiguity."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-format",
+   "distractor:more-prose",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer flags intentional early-return guard clauses and deliberate fall-through switch cases as defects, while still missing an occasional off-by-one error in loops. Written criteria already say to skip \"intentional control-flow patterns.\" In the logged reasoning for 17 sampled false flags, the model quotes that skip rule and then concludes \"nothing in the code shows this is intentional.\" In two other PRs, a guard clause that bypassed a required audit-log call was a real defect. What change best improves its judgment on these ambiguous cases?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Split the review into per-file passes so each file receives the same depth of attention before findings are combined."
+   },
+   {
+    "key": "B",
+    "text": "Add a few examples contrasting intentional guard clauses and fall-through cases with genuine defects, each with a short explanation of the decision."
+   },
+   {
+    "key": "C",
+    "text": "Enable an extended thinking budget on the review call so the model can reason longer about whether each pattern is intentional."
+   },
+   {
+    "key": "D",
+    "text": "Add \"guard clauses\" and \"fall-through cases\" as named skip categories so the model never reports those constructs at all."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The logs show the model knows the rule but cannot tell which instances qualify as intentional; that boundary is hard to state in prose. Few-shot examples that contrast acceptable patterns with genuine issues, with the reasoning, teach where the line sits and generalize to new code.",
+  "why_others_wrong": {
+   "A": "Per-file passes address uneven attention across a large diff; the failure here is misjudging borderline instances, which happens within a single file.",
+   "C": "More reasoning time does not supply the missing standard for what counts as intentional; the model already reasons from the rule and reaches the wrong boundary.",
+   "D": "Named skip categories would also suppress the real guard-clause defects, such as the one that bypassed the audit-log call."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-ambiguous-cases",
+   "distractor:blunt-filter",
+   "distractor:different-failure",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-03",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your nightly CI job asks Claude to generate tests and to point out branch-level coverage gaps in changed code. The model inconsistently decides which gaps are worth a test: it sometimes skips error branches that matter and sometimes proposes tests for unreachable defensive code. You decide to add few-shot examples. Which example set is most likely to help?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Twenty examples of trivial branches such as simple if-else statements, each paired with an obvious test and a one-line summary."
+   },
+   {
+    "key": "B",
+    "text": "Examples of only the cases where a test should be written, so the model learns the pattern of what a good test looks like."
+   },
+   {
+    "key": "C",
+    "text": "One example of the output format, reused for every branch type so the generated tests stay structurally consistent."
+   },
+   {
+    "key": "D",
+    "text": "Three or four examples of ambiguous branches, each showing the test decision and why it beat the plausible alternative."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Few-shot examples work best when they are targeted at the ambiguous situations and show why one action was chosen over another. A small set with reasoning enables the model to generalize to novel branches.",
+  "why_others_wrong": {
+   "A": "Trivial cases do not teach the boundary between worthwhile and unnecessary tests, and a long list adds noise.",
+   "C": "A format-only example does not demonstrate judgment about which gaps matter.",
+   "B": "Only positive examples teach over-testing, including the unreachable defensive code you want to avoid."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-ambiguous-cases",
+   "distractor:wrong-example-selection"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline extracts ingredient quantities from supplier spec sheets. Many sheets use informal measurements such as \"a generous handful\" or \"about 1.5 cups\". The model sometimes invents precise gram values and sometimes returns null for everything informal. The schema and instructions are otherwise correct. Which prompt change most effectively reduces both problems?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch to a retry loop that re-extracts the sheet whenever a numeric field comes back null, up to a fixed number of attempts."
+   },
+   {
+    "key": "B",
+    "text": "Add an instruction that numeric values must always be filled so that downstream consumers never receive empty quantity fields."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples of informal measurements, preserving the original phrase and leaving the numeric field null unless a quantity is stated."
+   },
+   {
+    "key": "D",
+    "text": "Run each sheet through a unit-conversion library that normalizes standard units such as cups, ounces, and pounds into grams before the model sees the text."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Few-shot examples of informal measurements demonstrate the intended handling (preserve the source phrase, do not fabricate precision), which reduces hallucination and over-nulling together. It addresses the ambiguity at the prompt level.",
+  "why_others_wrong": {
+   "B": "Forcing every numeric field to be filled would increase fabrication.",
+   "D": "A conversion library cannot convert phrases like 'a generous handful' and does not fix how the model handles them.",
+   "A": "Retrying cannot create a number the source does not contain and rewards fabrication."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-reduces-hallucination",
+   "distractor:forces-fabrication",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-05",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You extract citations from research papers. Papers that use numbered inline citations ([14]) are extracted well, but for papers with an author-year bibliography section only, the citations array comes back empty about 30% of the time, even though references clearly exist. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a regex post-processing step that scans the bibliography section for author-year patterns and fills the citations array whenever it is empty."
+   },
+   {
+    "key": "B",
+    "text": "Force the extraction tool with tool_choice so the model must always call it, which guarantees the citations array is populated."
+   },
+   {
+    "key": "C",
+    "text": "Mark the citations field optional so an empty array is schema-valid and the pipeline stops raising errors."
+   },
+   {
+    "key": "D",
+    "text": "Add few-shot examples for both structures: numbered inline citations and a trailing author-year bibliography."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Empty extraction on one structure signals the model only learned the other pattern. Few-shot examples for each varied document structure teach it to find the same information in different places, with minimal added complexity.",
+  "why_others_wrong": {
+   "B": "The tool is already being called; forcing a call guarantees a schema-shaped result, not that the model recognizes author-year references.",
+   "A": "Hand-written patterns are brittle across citation styles and bypass the model for the very structure it needs to learn.",
+   "C": "Making the field optional hides the problem and would legitimize missed references."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-varied-structures",
+   "distractor:wrong-layer",
+   "distractor:hides-problem"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A prompt engineer is adding few-shot examples to an extraction prompt that has trouble with ambiguous documents. Which plan best follows few-shot guidance?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include dozens of examples covering every document the team has ever seen, so that no document type, layout, or edge case is left out of the prompt."
+   },
+   {
+    "key": "B",
+    "text": "Use only unambiguous examples so the model is never shown a confusing case that might teach it the wrong pattern."
+   },
+   {
+    "key": "C",
+    "text": "Provide two to four targeted examples of ambiguous cases, each showing the extraction and why that reading beat a plausible alternative."
+   },
+   {
+    "key": "D",
+    "text": "Provide a single perfect example drawn from the cleanest document in the corpus, with the output fully annotated."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A small number of targeted examples of ambiguous cases with the reasoning behind the choice helps the model generalize to novel patterns, rather than just matching listed cases.",
+  "why_others_wrong": {
+   "D": "One clean example does not demonstrate how to handle ambiguity or variety.",
+   "A": "Exhaustive lists bloat the prompt and encourage matching specific cases rather than generalizing.",
+   "B": "Unambiguous cases leave the model without guidance where it actually fails."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-targeted",
+   "distractor:wrong-example-selection"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your extraction prompt often returns null for a required-looking field (\"effective_date\") on contracts where the date appears in a header table, a footer, or a sentence in the body, and sometimes the date is genuinely absent. You will add few-shot examples. Select TWO example choices that fit this problem.",
+  "options": [
+   {
+    "key": "A",
+    "text": "An example contract with no stated effective date, where the correct output is null rather than a guess."
+   },
+   {
+    "key": "B",
+    "text": "Several examples that all use the identical contract template with the date in the same spot on the first page."
+   },
+   {
+    "key": "C",
+    "text": "A single example showing the schema definition copied from the tool, with no document text or extracted values."
+   },
+   {
+    "key": "D",
+    "text": "An example with the effective date in a header table and another with it in a body sentence, each with its extracted value."
+   },
+   {
+    "key": "E",
+    "text": "Examples that fill in a plausible date whenever none is stated, so the effective_date field is never left empty."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Examples with varied document layouts address the empty-extraction problem where the date exists, and an example where the date is truly absent shows the model to return null instead of fabricating. Together they reduce both misses and hallucinations.",
+  "why_others_wrong": {
+   "B": "Identical templates teach one location and cannot fix extraction from other layouts.",
+   "E": "Filling in plausible dates trains the model to fabricate.",
+   "C": "A schema alone with no document text shows no extraction behavior."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-varied-structures",
+   "distractor:forces-fabrication",
+   "distractor:wrong-example-selection"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction agent has two tools, extract_invoice and extract_receipt. Their descriptions already state the boundary: extract_receipt is \"only for documents recording a completed payment.\" Pro-forma invoices (quotes with payment terms and a bank reference, but no payment made) are still often sent to extract_receipt. In the trace for one misrouted file, the model's reasoning reads \"has a bank reference and an amount, so payment was made.\" A 700-word set of selection rules in the system prompt has not changed this. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite both tool descriptions again to state the payment boundary more forcefully, repeating that receipts require a completed payment."
+   },
+   {
+    "key": "B",
+    "text": "Expand the selection rules to 1,500 words covering each variation of pro-forma documents, quotes, and credit notes."
+   },
+   {
+    "key": "C",
+    "text": "Add a handful of ambiguous examples, including pro-forma invoices with a bank reference, showing which tool is chosen and why it beats the alternative."
+   },
+   {
+    "key": "D",
+    "text": "Replace both tools with one generic extract_document tool that accepts any document type, so there is no choice left to get wrong."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The descriptions and rules already state the boundary; the trace shows the model applying it with a wrong reading of the evidence (a bank reference taken as proof of payment). Few targeted examples of the ambiguous boundary case, with reasoning, teach how the signals should be read.",
+  "why_others_wrong": {
+   "D": "Merging tools removes the clear contracts and shifts the same ambiguity into one schema.",
+   "A": "The descriptions already state the boundary and the model quotes it; repeating it does not teach how to read pro-forma evidence.",
+   "B": "Longer prose continues the approach that has not worked."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-for-ambiguous-cases",
+   "distractor:more-prose",
+   "distractor:wrong-layer",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-09",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To fix inconsistent output on supplier invoices you added four few-shot examples to the extraction prompt. Layout errors disappeared, but 9% of responses now fail validation with \"total_amount must be a number\"; the failing values look like \"$1,204.50\". The prompt text states that amounts are plain numbers with no currency symbols, and your validator requires that. Before the change, this failure rate was under 1%. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add six more few-shot examples covering additional layouts so the model sees more variety of correctly extracted invoices."
+   },
+   {
+    "key": "B",
+    "text": "Add a retry step that sends the validation error back to the model whenever total_amount fails, and accept the second attempt."
+   },
+   {
+    "key": "C",
+    "text": "Move the four examples out of the user turn and into the system prompt so they take priority over the formatting instructions."
+   },
+   {
+    "key": "D",
+    "text": "Inspect the four examples against the schema and correct any whose amounts include currency symbols or thousands separators."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The failure rate rose only after the examples were added, and the written rule is correct, so the likely cause is that the examples themselves model the wrong value format (the output shows the model copying a '$1,204.50' style). Few-shot examples are followed more strongly than prose rules, so they must match the schema exactly. Fixing the examples addresses the cause rather than the symptom.",
+  "why_others_wrong": {
+   "A": "More examples dilute rather than remove the faulty ones and could repeat the same bad format, making the problem worse.",
+   "B": "Retry with error feedback can patch individual failures but pays an extra call on 9% of documents while the examples keep teaching the wrong format.",
+   "C": "Changing where examples sit does not alter that they demonstrate an invalid format; promoting them would strengthen the wrong pattern."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:few-shot-for-format",
+   "distractor:valid-but-not-first",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,499 @@
+[
+ {
+  "id": "D4-4.4-01",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction pipeline validates each result with a Pydantic model. For 8% of documents, validation fails because dates came back as \"March 3rd\" instead of ISO 8601 and one amount field contains a currency symbol. The source documents contain all the information. What is the best way to implement the retry?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resend the original request unchanged, relying on sampling variation to produce ISO 8601 dates and plain numeric amounts on the next attempt."
+   },
+   {
+    "key": "B",
+    "text": "Discard failed documents and log them for manual re-entry by the data operations team at the end of each day."
+   },
+   {
+    "key": "C",
+    "text": "Send only the list of validation errors without the document so the retry is cheaper and uses fewer tokens per call."
+   },
+   {
+    "key": "D",
+    "text": "Send a follow-up with the original document, the failed extraction, and the specific validation errors, asking for a correction."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Retry with error feedback works for format and structural errors when the needed information exists in the source. Supplying the document, the failed output, and the precise errors lets the model correct exactly what was wrong.",
+  "why_others_wrong": {
+   "A": "An unchanged request gives the model no new information about the failure.",
+   "C": "Without the source document the model cannot verify or correct values.",
+   "B": "Manual re-entry shifts burden to humans for errors that a targeted retry can fix."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4",
+   "https://code.claude.com/docs/en/agent-sdk/structured-outputs"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:retry-with-error-feedback",
+   "distractor:blind-retry",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-02",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A validator rejects 6% of loan applications because employer_phone is empty. Inspection shows these applicants left the phone field blank on the form, so the number appears nowhere in the document. Your retry loop re-sends each failed document with the error \"employer_phone is required\" up to four times, with no success. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a few-shot example to the extraction prompt showing employer_phone read from the \"Employer contact\" box on a completed form."
+   },
+   {
+    "key": "B",
+    "text": "Increase the retry limit to ten so the model has more chances to find the number on each failed document."
+   },
+   {
+    "key": "C",
+    "text": "Add a validator rule that employer_phone must match a standard phone-number format, so malformed values are caught earlier in the pipeline."
+   },
+   {
+    "key": "D",
+    "text": "Treat the field as potentially absent: make it nullable and stop retrying when the information is missing."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Retries are ineffective when the required information is simply absent from the source. The right design is to allow null for information that may be missing and to avoid retry loops for it, reserving retries for format and structural errors.",
+  "why_others_wrong": {
+   "B": "More attempts cannot create information that is not in the document and encourage fabrication.",
+   "C": "A format rule catches malformed numbers, but here there is no number at all; it would add one more failing check for blank forms.",
+   "A": "An example of reading the contact box helps when the number is present but missed; these forms have nothing in that box."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:retry-limits-absent-info",
+   "distractor:blind-retry",
+   "distractor:different-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-03",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You want to catch invoices where the model's extracted total disagrees with the arithmetic of the extracted line items, without a separate review model. Which schema and validation design best supports automated self-correction checks?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return stated_total as printed and calculated_total as the sum of extracted line items, then flag documents where they differ."
+   },
+   {
+    "key": "B",
+    "text": "Return only calculated_total, ignoring the printed value, so downstream data is always internally consistent and no mismatch can occur."
+   },
+   {
+    "key": "C",
+    "text": "Return only stated_total and compare it against the previous month's average invoice total for the same vendor."
+   },
+   {
+    "key": "D",
+    "text": "Return only a single total field and instruct the model to double-check its arithmetic before answering, correcting any mismatch."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Extracting both the stated and calculated totals lets code flag discrepancies deterministically, which surfaces either extraction errors or errors in the source document. This is a validation pattern for semantic errors that schema enforcement cannot catch.",
+  "why_others_wrong": {
+   "D": "A single total with a request to double-check relies on the model policing itself with no verifiable output.",
+   "C": "A comparison with historical averages detects unusual size, not arithmetic mismatch.",
+   "B": "Ignoring the printed total hides source errors that reviewers should see."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:calculated-vs-stated",
+   "distractor:prompt-only",
+   "distractor:hides-problem"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Some scanned purchase orders contain internally inconsistent data: the header says the order date is 2026-03-14, but the footer signature block says 2026-03-04. You want the pipeline to record both values without silently choosing one. Which schema feature supports this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A conflict_detected boolean next to the extracted values, so inconsistent source records can be routed for review."
+   },
+   {
+    "key": "B",
+    "text": "An optional free-text notes field that the model may or may not fill in when it notices something odd."
+   },
+   {
+    "key": "C",
+    "text": "A required confidence_score between 0 and 1 for the order_date field, with low scores routed to review."
+   },
+   {
+    "key": "D",
+    "text": "An instruction to always prefer the footer date because it is later in the document and therefore more likely to reflect the final signed order."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A conflict_detected boolean makes inconsistent source data explicit and machine-routable instead of hiding it behind a single value. It is the self-correction validation pattern for conflicting sources.",
+  "why_others_wrong": {
+   "B": "A free-text note is not reliably populated or machine-readable for routing.",
+   "C": "Self-reported confidence does not identify that two source values conflict.",
+   "D": "A fixed preference rule silently picks a winner and can be wrong."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:conflict-detected",
+   "distractor:confidence-proxy",
+   "distractor:silent-pick"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer posts structured findings, and developers can dismiss each one with a reason. After a month you have 600 dismissed findings and want to learn which kinds of pattern generate false positives so you can refine the prompt. What should you add to the findings schema?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A detected_pattern field naming the code pattern that triggered each finding, so dismissals can be grouped by pattern."
+   },
+   {
+    "key": "B",
+    "text": "A required free-text field in which developers explain each dismissal in a paragraph, to be read manually each month."
+   },
+   {
+    "key": "C",
+    "text": "A field recording which prompt version produced each finding, so dismissal rates can be compared across prompt revisions."
+   },
+   {
+    "key": "D",
+    "text": "A field recording the reviewer's total token usage and latency per PR, to compare cost across repositories."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A detected_pattern field in each finding lets you analyze dismissal patterns systematically and identify which patterns produce false positives, creating a feedback loop for prompt refinement.",
+  "why_others_wrong": {
+   "C": "Prompt version shows whether a revision helped overall but not which code patterns generate the false positives, so it cannot direct the next refinement.",
+   "D": "Token usage measures cost, not false-positive causes.",
+   "B": "Long free-text explanations burden developers and are hard to aggregate."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:detected-pattern-feedback",
+   "distractor:different-failure",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline already retries failed validations with the original document, the failed extraction, and the specific errors, which resolved most format problems. About 3% still fail the rule that payment_terms must be populated. For one such document the retry log shows attempt 1 returning \"Net 30\", attempt 2 \"Net 45\", and attempt 3 \"net terms per Master Services Agreement\"; the document text contains only that last phrase and the MSA is not part of the input. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add few-shot examples showing typical payment_terms values for each customer segment so the model fills the field consistently."
+   },
+   {
+    "key": "B",
+    "text": "Treat payment_terms as unavailable from this source: allow null plus a flag that it lives in an external document."
+   },
+   {
+    "key": "C",
+    "text": "Remove validation for payment_terms so these documents pass through to the downstream system without further handling."
+   },
+   {
+    "key": "D",
+    "text": "Raise the retry limit from three to six for these documents and include the full text of earlier failed attempts in each retry."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The varying values (30 days, then 45 days) are guesses: the document only points to an external agreement, so the information is not in the input. Retry with feedback works when the correct value exists in the source; here the right design is null plus a flag for externally referenced data (or supplying the missing document in a later pipeline step).",
+  "why_others_wrong": {
+   "D": "More retries cannot recover information that is not in the input and, as the log shows, produce changing guesses.",
+   "A": "Examples of typical terms would teach the model to produce plausible values for this field, which is fabrication.",
+   "C": "Removing the validation hides the gap and sends incomplete records downstream."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:retry-limits-absent-info",
+   "distractor:blind-retry",
+   "distractor:forces-fabrication"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your validator flags several kinds of failures on extracted receipts. Select TWO failures for which a retry that supplies the original document plus the specific validation error is likely to succeed.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The receipt image is cut off and the final total is not visible anywhere in the document."
+   },
+   {
+    "key": "B",
+    "text": "The receipt references a warranty document that was never uploaded, and the schema asks for its expiry date."
+   },
+   {
+    "key": "C",
+    "text": "The tax amount was placed in the tip field even though the receipt clearly labels both amounts."
+   },
+   {
+    "key": "D",
+    "text": "The date field contains \"3rd of May\" where ISO 8601 is required, and the receipt states the date."
+   },
+   {
+    "key": "E",
+    "text": "The extracted line items sum to 52.10 while the receipt visibly prints \"Total: 58.10\", and the validator requires them to match."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Retries with error feedback are effective for format mismatches and structural or placement errors where the information exists in the source. They are ineffective when the information is absent, lives in an external system, or the source document itself is inconsistent.",
+  "why_others_wrong": {
+   "A": "The total is not in the document, so a retry has nothing to extract.",
+   "E": "The printed total genuinely disagrees with the items, so no extraction can satisfy the validator; record both values and flag the conflict instead.",
+   "B": "The expiry date is in a document that was never supplied."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:retry-limits-absent-info",
+   "distractor:blind-retry",
+   "distractor:near-miss"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A validator reports that on a batch of 1,100 utility bills, 9% have \"amount_due\" containing the previous balance. In every failing bill the correct amount is printed under the \"Amount due\" heading. The two-person review team already has a three-day backlog, and each automated retry costs about $0.03 per document. What should the pipeline do with these failures?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Retry with the bill, the failed extraction, and the validation error naming the wrong field; send only still-failing cases to reviewers."
+   },
+   {
+    "key": "B",
+    "text": "Route all failures to human review first, since people are more accurate than automated retries at reading bills and can verify each field."
+   },
+   {
+    "key": "C",
+    "text": "Mark amount_due as nullable so the validator accepts either value and the pipeline no longer rejects these bills as failures."
+   },
+   {
+    "key": "D",
+    "text": "Send the documents back unchanged for another attempt, up to the retry limit, hoping the model reads the right line."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The correct value is present in the document and the error is a wrong-field (structural) one, which a targeted retry with the specific error can fix at a few cents per document. Reviewers are already saturated, so they should only see what still fails.",
+  "why_others_wrong": {
+   "B": "Human review first sends roughly 100 fixable bills to an already backlogged team.",
+   "C": "Making the field nullable would let wrong or empty values through rather than correcting them.",
+   "D": "An unchanged request gives no feedback about what was wrong."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:retry-with-error-feedback",
+   "distractor:shifts-burden-to-humans",
+   "distractor:blind-retry"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-09",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are adding self-correction checks to an invoice extraction schema so that arithmetic and source inconsistencies are surfaced automatically. Select TWO additions that fit.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Drop invoices whose totals disagree so only consistent data reaches the ERP, and log the dropped invoice IDs."
+   },
+   {
+    "key": "B",
+    "text": "Instruct the model to quietly overwrite the stated total with whichever number it believes is right after re-adding the line items."
+   },
+   {
+    "key": "C",
+    "text": "Add a conflict_detected boolean set when the source contains inconsistent values, so those records can be routed for review."
+   },
+   {
+    "key": "D",
+    "text": "Add calculated_total next to stated_total so code can compare the two and flag mismatches automatically."
+   },
+   {
+    "key": "E",
+    "text": "Raise the retry limit to ten for every validation failure of any kind, including failures on missing fields."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Calculated-versus-stated totals and a conflict_detected flag make semantic and source inconsistencies explicit and machine-routable. Silent overwrites, blanket retries, or dropping documents lose information or hide issues.",
+  "why_others_wrong": {
+   "B": "Silently choosing a value hides discrepancies that need review.",
+   "E": "Retries cannot fix source inconsistencies and add cost.",
+   "A": "Dropping documents discards valid records and gives no review path."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:calculated-vs-stated",
+   "heuristic:conflict-detected",
+   "distractor:silent-pick",
+   "distractor:blind-retry"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-10",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your validator requires extracted line items to sum to the invoice total. Retry-with-error-feedback (document, failed output, specific error) fixed most failures, but 2% still fail all three attempts. Retry logs for one such invoice show attempt 1 returning total 421.00, attempt 2 returning 412.00, and attempt 3 returning 421.00 again; the line items sum to 412.00, and the scanned invoice visibly prints \"Total: 421.00\". What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the retry limit from three to six so the model has more attempts to settle on a total that matches the line items."
+   },
+   {
+    "key": "B",
+    "text": "Extract stated_total as printed and calculated_total from the line items, add a conflict_detected flag, and route mismatched invoices for review."
+   },
+   {
+    "key": "C",
+    "text": "Loosen the validator to accept totals within 5% of the line-item sum so these invoices pass without further handling."
+   },
+   {
+    "key": "D",
+    "text": "Add an instruction to the retry message that line items are always authoritative and that the total must be changed to match them."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The retries oscillate because the source document itself is inconsistent: the printed total is 421.00 while the line items sum to 412.00, so no extraction can satisfy both. Retry with feedback works when the correct value exists in the source; here the right design records both values and flags the conflict so a person can resolve the invoice.",
+  "why_others_wrong": {
+   "A": "More attempts cannot resolve a contradiction that is in the document and will keep alternating between the two values.",
+   "D": "Instructing the model to override the printed total silently discards a source discrepancy that reviewers need to see.",
+   "C": "A tolerance band lets genuine mismatches, including transposition errors, through to downstream systems."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:calculated-vs-stated",
+   "heuristic:conflict-detected",
+   "distractor:blind-retry",
+   "distractor:silent-pick"
+  ],
+  "shuffled": true
+ }
+]

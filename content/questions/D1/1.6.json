@@ -1,0 +1,484 @@
+[
+ {
+  "id": "D1-1.6-01",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You ask your developer-productivity agent to \"add comprehensive tests to this 400-file legacy codebase\". It currently walks directories alphabetically and writes tests for each file in turn; after 3 hours it has produced 60 tests, mostly for trivial utility files, while the payment and auth modules remain untested. Which approach best fits this open-ended task?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude to write tests only for files that already have an obvious test pattern, leaving the legacy payment and auth areas for a later phase."
+   },
+   {
+    "key": "B",
+    "text": "Map the codebase first, identify high-risk areas, build a prioritized plan, and revise it as dependencies are discovered."
+   },
+   {
+    "key": "C",
+    "text": "Keep the alphabetical walk but raise the number of files processed per hour by running several test-writing sessions at once."
+   },
+   {
+    "key": "D",
+    "text": "Generate a fixed list of 400 file-level subtasks in advance and run them in parallel across a pool of worker agents."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Open-ended work with unknown structure calls for adaptive decomposition: understand the landscape, prioritize by impact, and let discoveries (hidden dependencies, untestable modules) reshape the plan. A fixed enumeration treats all files as equal and cannot adapt.",
+  "why_others_wrong": {
+   "C": "Speeds up a poorly prioritized procedure without changing what gets tested.",
+   "D": "A fixed upfront split cannot react to dependencies and still ignores priority.",
+   "A": "Avoids the hard, high-risk modules where tests matter most."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:adaptive-for-open-ended",
+   "distractor:over-engineered",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-02",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team reviews every internal-library PR for the same three aspects: public API changes, backward compatibility, and docs and changelog updates. These aspects have not changed in two years, and the compliance reviewers sign off only if every PR shows logged, identical coverage of all three. A prototype that lets the agent invent its own investigation plan per PR skipped the changelog check in 9 of 60 PRs. Which design should you ship?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A single prompt asking for all three aspects at once, with no intermediate steps, to keep the review simple and cheap."
+   },
+   {
+    "key": "B",
+    "text": "A fixed prompt chain with one focused step per aspect, each logged separately, run in the same order on every PR."
+   },
+   {
+    "key": "C",
+    "text": "The self-directed agent, with a checklist of the three aspects added to its system prompt as a reminder of what must be covered."
+   },
+   {
+    "key": "D",
+    "text": "Adaptive decomposition for the first 10 PRs, switching to a fixed chain once the agent's plans seem to converge on the same aspects."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The aspects are stable and the requirement is identical, auditable coverage, which suits a fixed sequential chain of focused prompts. Adaptive decomposition is for open-ended investigations whose steps depend on discoveries, and the prototype already showed it skipping a required check.",
+  "why_others_wrong": {
+   "C": "A prompt checklist is a reminder, not a guarantee; the prototype's skipped checks show why coverage must come from the structure.",
+   "A": "A single large prompt invites uneven attention across aspects and gives no per-aspect log.",
+   "D": "Gives no auditability for the first PRs and adds a vague switchover rule."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:chaining-for-predictable",
+   "distractor:prompt-only",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are choosing a decomposition strategy for the task \"find out why the build time of this monorepo tripled and propose fixes\", where nobody knows the cause. Select TWO characteristics that make adaptive decomposition appropriate here.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Each step is independent of all others and none can influence the plan."
+   },
+   {
+    "key": "B",
+    "text": "The set of steps is identical every time and can be written in advance."
+   },
+   {
+    "key": "C",
+    "text": "The output format must be byte-for-byte identical across runs."
+   },
+   {
+    "key": "D",
+    "text": "New subtasks may need to be generated from discoveries along the way."
+   },
+   {
+    "key": "E",
+    "text": "The next investigative step depends on what earlier steps reveal."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Adaptive decomposition fits open-ended investigations where intermediate findings determine what to examine next and may spawn new subtasks. Fixed, predictable, independent steps point to prompt chaining or simple parallelism.",
+  "why_others_wrong": {
+   "B": "Known, repeatable steps are the case for a fixed prompt chain.",
+   "C": "Rigid identical output favors a fixed template, not exploration.",
+   "A": "Independent steps with no influence on the plan do not need adaptation."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:adaptive-for-open-ended",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-04",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For an exploratory report on \"emerging uses of synthetic biology\", your system runs a predefined three-step plan (definitions, key companies, regulation). Midway, searches reveal a major unanticipated thread on biosecurity incidents that the plan never covers, and the final report ignores it. Which change best addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the same three-step plan twice with different search queries to see whether biosecurity shows up in both runs."
+   },
+   {
+    "key": "B",
+    "text": "Add biosecurity as a fourth fixed step for every topic, alongside definitions, key companies and regulation."
+   },
+   {
+    "key": "C",
+    "text": "Let the coordinator generate new subtasks from intermediate findings, so that discoveries like this thread get investigated."
+   },
+   {
+    "key": "D",
+    "text": "Tell the search subagent to include a dedicated biosecurity paragraph in its output whenever that keyword appears in results."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Exploratory research benefits from dynamic decomposition, where subtasks are created from what is discovered rather than fixed in advance. That lets the system follow unexpected, important threads on any topic.",
+  "why_others_wrong": {
+   "B": "Overfits to this topic and does not generalize to other surprising threads.",
+   "A": "Repetition of a rigid plan does not adapt.",
+   "D": "A keyword trigger covers one case and treats the thread superficially."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:adaptive-for-open-ended",
+   "distractor:wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your system produces a weekly competitor briefing with the same five sections every Monday (pricing, product launches, hiring, partnerships, risks). Executives paste each briefing into a spreadsheet to compare week over week, and finance caps the cost per briefing. In a month-long trial of a self-directed agent that invents its own investigation each week, run cost varied from 3x to 11x that of a baseline run and the hiring section was dropped twice. Which design should you build for production?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The self-directed agent, with an instruction to try to keep the sections similar to those of previous weeks wherever it can."
+   },
+   {
+    "key": "B",
+    "text": "A fixed chain of five focused steps (one per section) followed by an assembly step, run in the same order every week."
+   },
+   {
+    "key": "C",
+    "text": "The self-directed agent, with its output validated against a five-section schema and retried automatically until the schema check passes."
+   },
+   {
+    "key": "D",
+    "text": "A hybrid in which the agent first decides how many sections to produce each week and what to call them."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "When the aspects are known, stable and need consistent structure and bounded cost, sequential prompt chaining is the better fit. Schema validation can enforce the shape of the output but not the cost or the investigation path, and retries add further cost variance.",
+  "why_others_wrong": {
+   "A": "Relies on a soft instruction for a hard consistency requirement.",
+   "C": "Fixes the output shape but not the 3x to 11x cost swings, and every retry adds more cost.",
+   "D": "Letting the agent vary the section count breaks the identical-structure requirement."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:chaining-for-predictable",
+   "distractor:valid-but-not-first",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Support leadership wants every closed conversation reviewed against three known criteria: policy adherence, factual accuracy of order details, and resolution quality. A single prompt asking the model to assess all three produces uneven results, with deep analysis of tone but shallow checks of order facts. Which design is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Chain three focused passes, one per criterion, and combine their findings in a final step."
+   },
+   {
+    "key": "B",
+    "text": "Ask the model to be thorough and to spend equal effort on each of the three criteria within the single prompt."
+   },
+   {
+    "key": "C",
+    "text": "Let the model decide which one criterion to check for each conversation based on its content."
+   },
+   {
+    "key": "D",
+    "text": "Evaluate only the criterion that appears most important per conversation and sample the others later."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The criteria are known in advance and apply to every conversation, which suits a fixed sequence of focused prompts. Separating them gives each criterion dedicated attention and makes results consistent.",
+  "why_others_wrong": {
+   "B": "A generic instruction does not change how attention is spread within one pass.",
+   "C": "Variable coverage defeats the purpose of reviewing all three criteria.",
+   "D": "Drops required checks and delays them to sampling."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:chaining-for-predictable",
+   "distractor:prompt-only",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Refund volume doubled last month and you asked the agent platform to find out why. You first gave it a fixed checklist (check by product category, by region, by day of week); every slice rose by roughly the same 2x, so no slice stood out. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Extend the checklist with twenty more fixed slices such as customer age, payment method and device type, and run them all in a single batch."
+   },
+   {
+    "key": "B",
+    "text": "Run the same three slices through three parallel subagents and merge their outputs, so the analysis finishes faster and more consistently."
+   },
+   {
+    "key": "C",
+    "text": "Add a fixed four-step chain (summarize refunds, compare with the prior month, rank causes, recommend actions) and run it on the same data."
+   },
+   {
+    "key": "D",
+    "text": "Switch to adaptive decomposition: let the agent form hypotheses (for example a cross-cutting cause such as a carrier or policy change), follow up on each finding, and revise its plan as evidence accumulates."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A uniform increase across every slice shows that the cause is not captured by the checklist's dimensions. Open-ended investigation needs hypotheses, follow-up on each finding and a plan that changes with the evidence, which is adaptive decomposition. More fixed slices or a fixed chain only scale the approach that found nothing.",
+  "why_others_wrong": {
+   "A": "A larger fixed list repeats the same approach with more breadth but no adaptation.",
+   "B": "Parallelism changes speed, not the method; the same three slices would show the same flat pattern.",
+   "C": "A fixed chain organizes the reporting but cannot follow up on a lead; the problem is finding the cause."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:adaptive-for-open-ended",
+   "distractor:valid-but-not-first",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-08",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You ask Claude to audit 15 policy documents (returns, warranty, shipping, promotions) for rules that contradict each other. A single pass over all 15 produces detailed findings for the first few documents, vague ones for the rest, and flags a rule as contradictory in one place while accepting the identical rule elsewhere. How should you restructure the audit?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the single pass over all 15 documents three times and keep only contradictions reported in at least two of the runs, discarding the rest."
+   },
+   {
+    "key": "B",
+    "text": "Split the documents into two batches (7 and 8), audit each batch in one pass, and merge the two reports."
+   },
+   {
+    "key": "C",
+    "text": "Analyze each document in its own pass for local issues, then run a separate integration pass for cross-document contradictions."
+   },
+   {
+    "key": "D",
+    "text": "Ask the policy owners to merge the 15 documents into one consistent document before the audit begins."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Per-document passes give consistent depth and avoid attention dilution, and a dedicated cross-document pass finds interactions between rules. This is a chain of focused steps with a separate integration step.",
+  "why_others_wrong": {
+   "A": "Majority voting suppresses real but intermittently detected contradictions and does not fix uneven depth.",
+   "B": "Smaller batches still dilute attention within each batch and miss contradictions that span the two batches.",
+   "D": "Shifts burden to people and makes the single pass even larger."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:per-file-plus-integration",
+   "distractor:consensus-voting",
+   "distractor:shifts-burden-to-humans",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You replaced a fixed four-stage research plan with adaptive decomposition so that the coordinator can add subtasks from findings. In 20 test runs it never added a subtask after its first planning turn, although subagent results in 11 of those runs explicitly flagged unexpected leads (for example \"several sources cite a recall investigation outside the current scope\"). The trace shows maxTurns is 40 and never reached, and the coordinator's system prompt still contains the line \"After all planned subtasks return, call the synthesis subagent and finish.\" What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Expand the initial plan from 6 to 15 subtasks so that unexpected areas are probably covered before any results arrive."
+   },
+   {
+    "key": "B",
+    "text": "Add a lead-detector subagent after synthesis that scans the finished report for unexplored threads and restarts the whole pipeline when it finds any."
+   },
+   {
+    "key": "C",
+    "text": "Raise maxTurns from 40 to 100 so that the coordinator has enough room to add follow-up subtasks when leads appear."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the coordinator's instructions so that after each batch of results it reviews them for gaps and unexpected leads, and spawns follow-up subtasks before moving on to synthesis."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The turn limit is never reached, so the blocker is the coordinator's own instruction to move to synthesis once planned subtasks return; the adaptivity was never actually requested. Changing the instruction so that findings are reviewed and can generate new subtasks restores adaptive decomposition where the decision is made.",
+  "why_others_wrong": {
+   "C": "The limit is not being hit; more turns would not change an instruction that tells the coordinator to finish.",
+   "A": "A bigger up-front plan is still fixed in advance and cannot anticipate leads that only emerge from findings.",
+   "B": "Adds a stage and a full restart to compensate for a coordinator that was told not to follow leads."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:adaptive-for-open-ended",
+   "distractor:blames-wrong-component",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To review large PRs you split the work into one focused pass per changed file plus a final integration pass for cross-file problems. A PR that renamed a public function's parameter still shipped a break in three callers in other files. The trace shows that each per-file pass ended with a one-line verdict (\"file OK\" or a list of local issues), and the integration pass received only those verdict lines, never the diffs or the changed signatures. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have each per-file pass also return a structured summary of the interfaces it changed (names, signatures, removed or renamed items) and pass those summaries to the integration pass."
+   },
+   {
+    "key": "B",
+    "text": "Merge the per-file and integration passes into one prompt so that the model sees all of the changed files at once."
+   },
+   {
+    "key": "C",
+    "text": "Run the integration pass three times and report only the cross-file issues that appear in at least two of the runs."
+   },
+   {
+    "key": "D",
+    "text": "Raise the per-file passes' depth by requiring each to list at least five findings, so that they are more thorough about what they check."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The chain structure is right, but the integration step was starved of the information it needs: one-line verdicts cannot reveal a renamed parameter. Passing structured interface changes from each focused pass gives the integration pass the facts for cross-file checking while keeping every pass small.",
+  "why_others_wrong": {
+   "C": "Voting over repeated runs cannot recover facts the integration pass never received.",
+   "B": "Returns to a single large pass, which is the attention-dilution problem the split solved.",
+   "D": "Demanding more findings per file adds noise and does nothing for the missing cross-file information."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:per-file-plus-integration",
+   "distractor:consensus-voting",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ }
+]

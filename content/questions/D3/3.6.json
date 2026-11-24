@@ -1,0 +1,494 @@
+[
+ {
+  "id": "D3-3.6-01",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline already produces the pull request diff with git diff origin/main...HEAD and must have Claude Code analyze it for security problems without any interactive session. The job must not wait for user input. Which invocation fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "git diff origin/main...HEAD | claude -p \"Review this diff for security issues\""
+   },
+   {
+    "key": "B",
+    "text": "claude --resume ci-session \"Review the latest diff for security issues and print the findings\""
+   },
+   {
+    "key": "C",
+    "text": "claude --auto-exit --review-diff origin/main...HEAD \"Review the diff for security issues\""
+   },
+   {
+    "key": "D",
+    "text": "claude --interactive=false \"Review the diff for security issues\" --attach-diff origin/main...HEAD"
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The -p (print) flag runs Claude Code non-interactively, and content can be piped to it on stdin along with the prompt. The other options either depend on a prior interactive session or use flags that do not appear in the CLI reference.",
+  "why_others_wrong": {
+   "D": "Neither --interactive=false nor --attach-diff is a documented flag; non-interactive use is selected with -p.",
+   "B": "Resuming a named session depends on prior interactive state and does not make the run non-interactive.",
+   "C": "--auto-exit and --review-diff are not documented flags; the diff is supplied via stdin or the prompt."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "heuristic:documented-mechanism",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI step uses claude -p to review pull requests and a script uses regular expressions to extract 'File:', 'Line:' and 'Severity:' from the text so it can post inline PR comments. About one run in ten drifts from that layout and comments land on the wrong lines. You already tightened the prompt with 'always use exactly this layout', and drift persists. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the layout instruction out of the job's prompt and into the project CLAUDE.md so it is loaded on every run."
+   },
+   {
+    "key": "B",
+    "text": "Use --output-format json with a --json-schema for findings (file, line, severity, message) and read the validated result, not prose."
+   },
+   {
+    "key": "C",
+    "text": "Make the regular expressions more tolerant so they accept more layout variants, including reordered fields and missing labels."
+   },
+   {
+    "key": "D",
+    "text": "Have a second Claude call reformat the first call's prose into the expected layout before the regular expressions run against the reformatted text."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Fix ladder: rung 1 was a stricter prompt, which is probabilistic and still drifts. Rung 2 is machine-parseable output via --output-format json with --json-schema (the validated result is exposed as structured_output). Rung 3, if semantic problems remain, is validating the findings in code, for example checking that the line exists in the diff. Relocating the same instruction, tolerant regexes and reformatting calls do not remove the parsing problem.",
+  "why_others_wrong": {
+   "C": "Keeps parsing free text and will keep chasing new variants.",
+   "A": "Relocates the same prose instruction to another file; it is still probabilistic and does not constrain the output format.",
+   "D": "Adds another probabilistic step and extra cost instead of enforcing a schema."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:programmatic-over-prompt",
+   "distractor:prompt-only-instead-of-programmatic",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-03",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer runs on every push to a pull request. After each new commit it re-reports the same findings the developer has already seen, and developers have started ignoring its comments. You added 'do not repeat earlier comments' to the prompt, but the repeats continue. The job's logged input for the latest run contains only the new diff and the review criteria; nothing from earlier runs is fetched. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask developers to resolve every comment before pushing again so that nothing repeats, and block pushes otherwise."
+   },
+   {
+    "key": "B",
+    "text": "Reduce how often the job runs, for example only on pull request open, so that developers see fewer repeated comments."
+   },
+   {
+    "key": "C",
+    "text": "Include the prior review findings in the re-run's context and instruct Claude to report only new or still-unaddressed issues."
+   },
+   {
+    "key": "D",
+    "text": "Switch the job to --output-format json with a --json-schema for findings, expecting the structure to stop duplicate findings."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The logged input shows the instruction had nothing to compare against: the run cannot avoid repeating what it cannot see. Supplying the prior findings in the re-run's context, with the instruction to report only new or unresolved issues, fixes that. Structured output, if needed, comes after, to carry stable identifiers for matching.",
+  "why_others_wrong": {
+   "B": "Reduces review coverage rather than fixing the repetition.",
+   "A": "Shifts the burden to developers and still leaves the reviewer blind to history.",
+   "D": "Structured output is the right tool for parsing problems, but a schema carries no history, so duplicates would still be emitted in valid JSON."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.6"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "source-basis:guide",
+   "heuristic:proportionate-first-step",
+   "distractor:right-tool-wrong-layer",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-04",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly job uses Claude Code to generate tests for modules changed that day. It frequently writes tests that duplicate scenarios already covered. You added 'avoid duplicating existing tests' to the prompt, yet duplicates continue. The run's tool-call log shows a Glob for tests/**/*.py returning 0 files, and the pipeline's checkout step uses a sparse checkout limited to src/. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a testing-standards section to the repository's CLAUDE.md describing which scenarios the existing suite already covers."
+   },
+   {
+    "key": "B",
+    "text": "Include tests/ in the sparse checkout so the existing test files are present in the working directory, and ask Claude to add only scenarios not already covered."
+   },
+   {
+    "key": "C",
+    "text": "Add a second claude -p pass that reviews the generated tests against the day's diff and removes any that look redundant."
+   },
+   {
+    "key": "D",
+    "text": "Increase the number of tests requested per module so that more unique scenarios appear in the generated output."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The log explains why the prompt instruction failed: the existing tests were never available, so there was nothing to compare against. Making them present in the checkout and asking for only uncovered scenarios supplies the missing information. Documenting standards in CLAUDE.md is a useful later rung for test quality, but it does not reveal what is already covered.",
+  "why_others_wrong": {
+   "A": "A prose summary in CLAUDE.md would drift from the real suite and does not give the job the actual tests to compare against.",
+   "C": "The second pass also runs without the existing tests, so it cannot tell which scenarios are redundant.",
+   "D": "More requested output tends to increase duplicates instead of avoiding them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:root-cause-before-fix",
+   "distractor:valid-but-not-first",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Tests generated by Claude Code in CI repeatedly invent their own ad hoc fixtures instead of the team's shared factories, and many assert trivial getters. The team wants generated tests to reflect the project's testing standards, the criteria for valuable tests, and the fixtures that exist. Where should this guidance be documented so that CI runs pick it up?",
+  "options": [
+   {
+    "key": "A",
+    "text": "In the commit messages of recent test files, so that Claude can infer the team's standards from the history."
+   },
+   {
+    "key": "B",
+    "text": "In the repository's committed CLAUDE.md, which each CI checkout loads along with the code."
+   },
+   {
+    "key": "C",
+    "text": "In the personal ~/.claude/CLAUDE.md of the engineer who owns the pipeline, who keeps the standards up to date."
+   },
+   {
+    "key": "D",
+    "text": "In the pull request description template, for each author to complete and update when the standards change."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "CLAUDE.md is the vehicle for project context in CI runs: testing standards, which fixtures exist, and what makes a test valuable. Being committed, it is available to every checkout. (Current docs note --bare skips CLAUDE.md auto-discovery, so such runs would need to supply it explicitly.)",
+  "why_others_wrong": {
+   "A": "Inference from commit history is unreliable and not an instruction mechanism.",
+   "D": "Depends on authors writing standards for each PR and does not reach the CI generator.",
+   "C": "A personal user-level file is not present in a fresh CI checkout."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:shifts-burden-to-humans",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-06",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline has Claude Code generate a patch, then runs a separate claude -p review job before merge. To give the reviewer the full picture, the pipeline passes it the generator's complete transcript (plan and reasoning) alongside the diff. Of the last 40 patches reviewed, the reviewer approved 38, and 9 of those later needed hotfixes for logic errors that the generator's own reasoning had explicitly justified. What is the most effective change to what the reviewer receives?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Instruct the reviewer to assume every patch contains at least one defect and to keep looking until it finds one."
+   },
+   {
+    "key": "B",
+    "text": "Add the generator's stated intent as a separate summary section so the reviewer can check the code against what was meant."
+   },
+   {
+    "key": "C",
+    "text": "Give the reviewer the diff and the review criteria, and withhold the generator's transcript and reasoning."
+   },
+   {
+    "key": "D",
+    "text": "Require the reviewer to return its findings against a --json-schema with severity and justification fields for every approved patch."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A reviewer that reads the generator's reasoning inherits its framing and tends to accept decisions it has been shown justified. A CI review is more effective when it is an independent invocation receiving the diff and the criteria, but not the generator's reasoning. Passing a different Claude instance the author's rationale reintroduces much of the same-session bias.",
+  "why_others_wrong": {
+   "A": "A prompt-only instruction that forces false positives without removing the anchoring on the generator's reasoning.",
+   "B": "Still conveys the generator's framing; the reviewer is anchored to the intent instead of challenging the logic.",
+   "D": "A schema makes the output parseable and forces justification, but the reviewer still sees the generator's reasoning, so the anchoring remains."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.6"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:independent-review",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only-instead-of-programmatic"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your repository's CLAUDE.md holds general project context shared by all developer sessions and CI jobs. A single weekly CI job must additionally apply a strict checklist (verify license headers and changelog entries). The checklist must not load in interactive developer sessions or in any of the repository's other CI jobs. Where should it go?",
+  "options": [
+   {
+    "key": "A",
+    "text": "In the prompt passed to that job's claude -p invocation, with general context left in CLAUDE.md."
+   },
+   {
+    "key": "B",
+    "text": "In the user-level ~/.claude/CLAUDE.md of the engineer who maintains the weekly job and its schedule."
+   },
+   {
+    "key": "C",
+    "text": "In a new .claude/rules/ file without a paths field, committed alongside the other project rules."
+   },
+   {
+    "key": "D",
+    "text": "In the project CLAUDE.md, under a heading that names the weekly job as the only one it applies to."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Project CLAUDE.md is the right home for review criteria shared by every session and job, but a checklist for a single job belongs in that job's own prompt. CLAUDE.md and unconditional rules load for every session in the repo, so a job-specific checklist placed there would reach interactive sessions and other jobs.",
+  "why_others_wrong": {
+   "D": "The heading does not stop the text loading in every developer session and every other CI run.",
+   "B": "Personal and absent from a fresh CI checkout.",
+   "C": "An unconditional rule loads at launch for every session, the same overreach as the root file."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.6"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-08",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When a developer pushes a new commit, your CI re-runs the review and re-posts comments the developer has already seen. Each job starts from a fresh checkout on a runner that is destroyed afterwards; last run's log shows its session file written under ~/.claude/projects/ on that runner. The previous run's findings were uploaded as a JSON build artifact. How should you avoid repeating old comments on the next run?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resume the previous review session by name on the next run so that it still remembers the earlier comments it posted."
+   },
+   {
+    "key": "B",
+    "text": "Ask the developers to paste the earlier comments back into the PR conversation before each new run starts so the reviewer can see them."
+   },
+   {
+    "key": "C",
+    "text": "Load the earlier findings from the stored artifact and pass them into the next run's prompt, asking for only new or unaddressed issues."
+   },
+   {
+    "key": "D",
+    "text": "Re-run with no prior context and have a reviewer filter the duplicate comments by hand in the PR after each run completes."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The session file lived only on a runner that no longer exists, so resuming it is not possible on the next run. The findings, however, persisted as data in the artifact. Including them in the new run's context achieves the goal without relying on session storage.",
+  "why_others_wrong": {
+   "A": "Sessions are stored locally and would be gone with the discarded container.",
+   "D": "Pushes deduplication onto humans and repeats the original problem.",
+   "B": "Shifts the burden to developers and is unreliable as an automated step."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:fresh-with-summary-over-stale-resume",
+   "distractor:valid-but-not-first",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-09",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You want a CI step to turn Claude Code's review into inline pull-request comments automatically, with machine-parseable findings that need no text scraping. Select TWO configuration choices that achieve this.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Instruct Claude to prefix every finding with FILE:LINE and parse it with regular expressions."
+   },
+   {
+    "key": "B",
+    "text": "Run claude -p and ask in the prompt for 'only valid JSON with file, line, severity, message', then parse it with json.loads."
+   },
+   {
+    "key": "C",
+    "text": "Ask for findings as a markdown table and screen-scrape the table cells."
+   },
+   {
+    "key": "D",
+    "text": "Supply a --json-schema describing each finding's file, line, severity, and message."
+   },
+   {
+    "key": "E",
+    "text": "Run claude -p with --output-format json so the result is machine-readable."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "--output-format json yields machine-readable output and --json-schema constrains the findings to a defined structure, which is what an inline-comment poster needs. Asking for JSON in the prompt, text conventions, and tables all depend on the model following a format instruction instead of a validated structure.",
+  "why_others_wrong": {
+   "C": "Table scraping breaks whenever formatting shifts.",
+   "A": "Prompt-defined text prefixes are probabilistic and still require parsing.",
+   "B": "A prompt-requested JSON reply is probabilistic: nothing validates the shape, so stray prose or a missing field breaks the parser."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "heuristic:programmatic-over-prompt",
+   "distractor:prompt-only-instead-of-programmatic"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Two complaints arrive about your CI automation: the nightly test generator keeps duplicating scenarios already in the suite, and the pull-request reviewer keeps re-raising findings that developers already addressed or acknowledged. Select TWO changes that address these problems.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include the previous review findings in the reviewer's context and tell it to report only new or still-unaddressed issues."
+   },
+   {
+    "key": "B",
+    "text": "Provide the existing test files in the generator's context so it can avoid scenarios already covered."
+   },
+   {
+    "key": "C",
+    "text": "Require developers to close all open comments before pushing any new commit to the pull request branch."
+   },
+   {
+    "key": "D",
+    "text": "Ask both jobs to avoid repetition in the prompt without supplying any additional context about earlier output."
+   },
+   {
+    "key": "E",
+    "text": "Run the reviewer less often, for example only at merge time, so that fewer duplicate comments appear."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "Both problems come from the job lacking information about what already exists: the generator needs the existing tests, and the reviewer needs the earlier findings. Supplying that context is a direct fix, whereas reducing run frequency, burdening developers, or bare instructions do not.",
+  "why_others_wrong": {
+   "E": "Reduces coverage rather than preventing duplicates.",
+   "C": "Shifts the burden to developers without informing the reviewer of past findings.",
+   "D": "An instruction with nothing to compare against cannot prevent repetition."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:shifts-burden-to-humans",
+   "distractor:prompt-only-instead-of-context"
+  ],
+  "shuffled": true
+ }
+]

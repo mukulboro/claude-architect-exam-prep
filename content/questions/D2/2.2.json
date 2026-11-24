@@ -1,0 +1,644 @@
+[
+ {
+  "id": "D2-2.2-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your process_refund MCP tool returns the text 'Operation failed' for three different situations: a payment gateway timeout, a refund amount above the policy limit, and an expired refund window. The agent retries every failure, and for policy denials it sometimes tells customers the system is down. What change is most effective?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return the failure as a JSON-RPC protocol error with an error code instead of a tool result, so that every failure travels through one standard channel."
+   },
+   {
+    "key": "B",
+    "text": "Have the tool silently retry five times internally with exponential backoff and return the same generic 'Operation failed' message if it still fails afterward."
+   },
+   {
+    "key": "C",
+    "text": "Add a system prompt instruction telling the agent never to retry process_refund and to apologize to the customer for any failure it encounters, whatever the cause."
+   },
+   {
+    "key": "D",
+    "text": "Return isError true with an errorCategory (transient, validation, permission, or business), an isRetryable boolean, and a readable description; mark policy denials non-retryable."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Uniform generic errors block recovery decisions. Structured error metadata (category, retryability, readable description) lets the agent retry only transient failures and give a clear explanation for business-rule violations. The errorCategory and isRetryable fields are a design convention carried in the error content, not MCP protocol fields; the isError flag is the protocol mechanism.",
+  "why_others_wrong": {
+   "C": "Never retrying also blocks legitimate recovery from transient gateway timeouts and still leaves no explanation for denials.",
+   "B": "Hidden retries do not help with permanent failures, and the generic message still withholds the cause.",
+   "A": "Protocol-level errors are for malformed requests or unknown tools; an execution failure reported that way is not surfaced to the model as a tool result it can reason about, and it still carries no category or retry guidance."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:right-tool-wrong-layer",
+   "distractor:generic-error",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When the order database connection times out, your lookup_order wrapper catches the exception and returns an empty orders list marked as a success. About 3% of lookups, clustered during database latency spikes, lead the agent to tell customers that no orders were found for them. Which fix is most effective?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a prompt rule telling the agent to ask the customer to double-check their order number and email whenever the returned order list comes back empty."
+   },
+   {
+    "key": "B",
+    "text": "Return isError true with a transient category and isRetryable true for access failures such as the timeout, while keeping a normal empty result for a genuine no-match."
+   },
+   {
+    "key": "C",
+    "text": "Increase the database client timeout from 2 seconds to 10 seconds so fewer lookups fail during latency spikes, and keep the empty-success handling as it is."
+   },
+   {
+    "key": "D",
+    "text": "Return isError true for every empty result as well, so that nothing ever looks like a successful query, and let the agent retry each of them with backoff."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The failure is that an access problem is reported as a valid empty result. The tool must distinguish access failures, which call for a retry decision, from successful queries that simply have no matches. Flagging failures as errors with retry metadata and leaving true no-match as a success preserves both signals.",
+  "why_others_wrong": {
+   "C": "A longer timeout may reduce how often lookups fail, but the remaining timeouts would still be reported as empty successes, so the misleading signal itself is untouched.",
+   "A": "This pushes the burden onto customers and is wrong whenever the real cause was a timeout.",
+   "D": "Marking genuine no-match results as errors conflates two different situations and triggers pointless retries."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:silent-suppression",
+   "distractor:shifts-burden",
+   "distractor:right-tool-wrong-layer",
+   "empty-vs-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are implementing the MCP server behind get_customer. When the downstream CRM call fails with a timeout, you want the model to see that the tool failed and be able to adapt, rather than treating the response as customer data. How should the server report this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return a normal result whose text begins with the word ERROR and leave the isError flag unset."
+   },
+   {
+    "key": "B",
+    "text": "Return a tool result with isError set to true and content that describes what went wrong."
+   },
+   {
+    "key": "C",
+    "text": "Return a result with an empty content array so that the model infers that nothing was found for the customer."
+   },
+   {
+    "key": "D",
+    "text": "Raise an unhandled exception so the server process terminates and the client reconnects on its next attempt."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The MCP pattern for tool execution failures is a result carrying the isError flag with content explaining the problem, which the client can pass to the model for self-correction. Protocol-level errors are reserved for malformed requests or unknown tools.",
+  "why_others_wrong": {
+   "D": "Crashing the server removes every tool and gives the model no usable explanation.",
+   "A": "Without the flag, clients and the model have no reliable machine-readable signal that the call failed.",
+   "C": "An empty result is read as a successful query with no data, which hides the failure."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:silent-suppression",
+   "recall"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Over the last three days the gateway log shows 212 get_customer attempts for premium-tier accounts, every one a 403 with the body 'scope customer:premium:read not granted', while standard-tier lookups succeed 99.8% of the time. The agent currently sees a generic failure and retries each premium lookup about five times before telling the customer the system is having trouble. The ticket asking security to widen the credentials' scope was closed last week as 'restriction intentional'. How should the tool report this, and what should the agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Report a permission error with isRetryable false and a description that the service credentials lack scope for this tier, so the agent stops retrying and hands the case to escalate_to_human with the customer ID."
+   },
+   {
+    "key": "B",
+    "text": "Report a transient error with isRetryable true and let the agent retry with exponential backoff for several minutes until the lookup eventually succeeds."
+   },
+   {
+    "key": "C",
+    "text": "Report a validation error and have the agent ask the customer to re-enter their email address and account number, then retry the lookup with the corrected values."
+   },
+   {
+    "key": "D",
+    "text": "Report a business-rule error and have the agent tell the customer that company policy prevents any help with premium-tier accounts at all."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The log shows a deterministic 403 on every attempt for one tier, and the scope restriction has been confirmed as permanent, so this is a permission failure that is not retryable. Structured metadata lets the agent stop spending calls and route the case to a human who has the needed access, with the customer ID so nothing is lost.",
+  "why_others_wrong": {
+   "B": "Backoff suits transient failures; an identical, deliberate 403 on all 212 attempts will never succeed.",
+   "C": "The input is fine, since standard accounts succeed with the same format, so a validation framing sends the customer on a pointless errand.",
+   "D": "This is an access-scope limitation of the service credentials, not a policy about what the customer is entitled to, and it leaves the customer with no path forward."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:valid-not-first",
+   "style:tie-breaker",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The web search subagent already retries transient timeouts locally with bounded backoff, which resolved most failures. Of the 9 sources that still failed last week, the trace shows every one was an HTTP 403 from a paywalled domain, identical on all three attempts, and in 6 of them the subagent had already extracted abstracts before the block. After retries it returns only the string 'search unavailable', and the coordinator, unable to tell what was tried or found, aborts the whole report. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return an empty result set marked successful when retries run out, so the coordinator continues without interruption and still assembles the report."
+   },
+   {
+    "key": "B",
+    "text": "Let the coordinator terminate the workflow on any subagent failure and restart the whole report from the beginning with fresh subagents and a new query plan."
+   },
+   {
+    "key": "C",
+    "text": "Return structured error context to the coordinator: failure category, attempted query, any partial results such as the abstracts, and possible alternative sources."
+   },
+   {
+    "key": "D",
+    "text": "Raise the subagent's retry limit to ten attempts with a longer exponential backoff before it returns anything to the coordinator at all."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The trace shows that the unresolved failures are permission blocks, not timeouts, so local retries cannot help, and that useful partial results exist but are discarded. Propagating structured context (category, attempted query, partial results, alternatives) lets the coordinator choose another source, use the abstracts, or proceed with annotated coverage gaps instead of aborting.",
+  "why_others_wrong": {
+   "D": "The remaining failures are deterministic 403s that failed identically on every attempt, so more retries cannot change the outcome.",
+   "A": "Reporting a failure as a successful empty result hides the gap and discards the abstracts, preventing any recovery.",
+   "B": "Aborting everything for one failed source discards good partial work and is an anti-pattern."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:silent-suppression",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The document analysis subagent cannot open a source after local recovery attempts and must report this to the coordinator, which decides how to proceed. Select TWO elements that the error report should contain so the coordinator can recover intelligently.",
+  "options": [
+   {
+    "key": "A",
+    "text": "A single status string such as analysis_failed, sent with no further detail about the source or the attempt."
+   },
+   {
+    "key": "B",
+    "text": "The full raw stack trace of the underlying exception, including every internal frame and library call."
+   },
+   {
+    "key": "C",
+    "text": "The subagent's complete internal reasoning transcript from the moment it began working on the source."
+   },
+   {
+    "key": "D",
+    "text": "Any partial findings already gathered, plus what was attempted on the failing source before it gave up."
+   },
+   {
+    "key": "E",
+    "text": "The failure category, such as transient or permission, together with whether the failure is retryable."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "The coordinator needs to know what kind of failure occurred and whether retrying makes sense, and it needs partial results and the attempted action so it can try alternatives or proceed with partial coverage. Raw traces and transcripts add noise without enabling decisions.",
+  "why_others_wrong": {
+   "B": "A raw stack trace is not a decision-ready signal and bloats the coordinator's context.",
+   "A": "A bare status hides context and prevents informed recovery.",
+   "C": "A full reasoning transcript is verbose and violates the idea of passing concise structured results upward."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:generic-error",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For niche topics, search_papers currently returns isError true with the text 'No results'. The coordinator treats this as a failure and re-delegates the same query up to four times; on niche topics that consumes about 30% of the run's budget. Last month the paper index went down for 20 minutes, and it was that same re-delegation behavior that let the report finish once the index recovered. Which design change should you make?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return a successful empty result that echoes the query for a no-match, and reserve isError, with a category and isRetryable, for access failures such as the index being down."
+   },
+   {
+    "key": "B",
+    "text": "Cap re-delegation at two attempts per query for every kind of error, whether a no-match, a timeout, or a failed connection."
+   },
+   {
+    "key": "C",
+    "text": "Have the coordinator search the error text for the phrase 'No results' and skip recovery whenever that phrase appears in it."
+   },
+   {
+    "key": "D",
+    "text": "Report timeouts and connection failures as empty results too, so every outcome has the same shape and needs only one branch."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The outage anecdote shows that the coordinator's recovery on real failures is valuable, so the fix cannot be a blanket cap or uniform handling. Separating a valid empty result (successful query, no matches) from an access failure keeps both signals clean, and echoing the query lets the coordinator broaden it instead of repeating it.",
+  "why_others_wrong": {
+   "B": "A cap limits waste but also curtails the recovery that saved the report during the index outage.",
+   "C": "String-matching error text is brittle and keeps the wrong classification at the source.",
+   "D": "Reporting timeouts as empty results hides failures, which would have broken the outage recovery that worked last month."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:silent-suppression",
+   "style:tie-breaker",
+   "empty-vs-failure",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The search tool now returns isError true with a validation category and the message 'Invalid date_range'. This stopped identical retries, but the trace still shows the subagent failing two of three times: it tries '2025 H2', then '2025-H2', then 'H2/2025', and gives up. The error body names no field or format, and the tool's date_range parameter is described only as 'The date range'. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a separate validator agent that uses its own model call to rewrite every date argument into canonical form before any search is made."
+   },
+   {
+    "key": "B",
+    "text": "Raise the subagent's maximum number of retries from three to ten so it can try many more date format guesses on each call before giving up."
+   },
+   {
+    "key": "C",
+    "text": "Make the message actionable by naming the field, stating the expected ISO 8601 start and end format, and including an example valid value, and mirror that format in the date_range parameter description."
+   },
+   {
+    "key": "D",
+    "text": "Reclassify the error as transient with isRetryable true so the subagent keeps trying automatically with new format guesses on each call."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The trace shows the subagent guessing because neither the error nor the parameter description tells it what is expected. Marking the failure as validation already stopped identical retries; what is missing is information. An error that names the field, the expected format, and an example, backed by the same format in the parameter description, lets the model correct its input in one step.",
+  "why_others_wrong": {
+   "D": "A transient label implies the same call may succeed later, which encourages unchanged repeats.",
+   "B": "More retries without better guidance only extends the guessing seen in the trace.",
+   "A": "An extra agent is over-engineering when the tool's own error and schema can say what is expected."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:over-engineered",
+   "distractor:valid-not-first",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-09",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your internal MCP server exposes deploy_preview. When a branch already has its maximum of three active previews, the tool returns a generic error. The agent retries with backoff four times and then reports an outage to the developer. What should the tool return instead?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A permission error with isRetryable false, because the developer evidently lacks the right to create additional previews on this branch or repository."
+   },
+   {
+    "key": "B",
+    "text": "A business-rule error with isRetryable false, stating the limit of three previews per branch and that one existing preview must be removed first."
+   },
+   {
+    "key": "C",
+    "text": "A transient error with isRetryable true, so that deploy requests are retried with backoff until capacity eventually frees up on its own."
+   },
+   {
+    "key": "D",
+    "text": "A validation error with isRetryable false, because the deploy_preview request itself is malformed and its parameters must be corrected before another attempt."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "This is a policy limit, not a fault. A non-retryable business error with a clear explanation stops pointless retries and tells the agent and developer what action resolves it.",
+  "why_others_wrong": {
+   "C": "Retrying a deterministic rule violation never succeeds until something else changes.",
+   "A": "The limit applies to everyone; no authorization is missing, so the category misleads.",
+   "D": "The request is well formed and would succeed with fewer active previews; a validation label sends the agent hunting for a parameter mistake that does not exist."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:generic-error",
+   "distractor:wrong-category",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A colleague says the fields errorCategory and isRetryable are required parts of the MCP specification for every tool result. Which statement about them is accurate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "They are generated automatically by Claude Code from the HTTP status of the underlying request and injected into each tool result."
+   },
+   {
+    "key": "B",
+    "text": "They are application-level design conventions placed in the error content, while the protocol itself supplies the isError flag."
+   },
+   {
+    "key": "C",
+    "text": "They replace isError, which has been deprecated for reporting tool execution failures in the current protocol specification."
+   },
+   {
+    "key": "D",
+    "text": "They are mandatory protocol fields on every tool result, and compliant clients reject any result that omits them."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "MCP defines isError on tool results to flag execution failures. Category and retryability metadata are recommended conventions that you design into the error content or structured content so the agent can decide whether to retry or escalate.",
+  "why_others_wrong": {
+   "D": "The specification does not define these fields, so clients do not require them.",
+   "A": "Nothing derives them from HTTP status; the server author must supply them.",
+   "C": "isError remains the mechanism; the convention fields add detail on top of it."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:nonexistent-feature",
+   "recall",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "multi",
+  "select_count": 3,
+  "stem": "You are designing error responses for a ticketing MCP server used by a developer-productivity agent. Select THREE design choices that let the agent decide whether to retry, fix its input, or escalate.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return the same short message, 'Operation failed', for every failure so the format stays uniform."
+   },
+   {
+    "key": "B",
+    "text": "Return an empty successful result when the backend is unreachable so the agent keeps moving."
+   },
+   {
+    "key": "C",
+    "text": "Include an isRetryable boolean so the agent avoids pointless retries."
+   },
+   {
+    "key": "D",
+    "text": "Include a readable description of what went wrong and what the agent might try next."
+   },
+   {
+    "key": "E",
+    "text": "Include an error category that separates transient, validation, permission, and business failures."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D",
+   "E"
+  ],
+  "explanation": "Category, retryability, and an actionable description are the recommended structured error metadata. Together they let the agent retry only transient problems, correct invalid input, or escalate on permission and policy issues.",
+  "why_others_wrong": {
+   "A": "A uniform generic message hides the information needed for any recovery decision.",
+   "B": "Reporting an unreachable backend as an empty success silently suppresses the failure."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:structured-error-context",
+   "distractor:generic-error",
+   "distractor:silent-suppression",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-12",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You changed get_customer so that a denied lookup returns isError true with a permission category, isRetryable false, and a description that the account tier is outside the service credentials' scope. Customers on premium accounts are still told 'the system is having trouble, please try again later.' The MCP server logs show the structured error being sent, but the model's trace shows that the tool_result for those calls contains only the text 'Tool call failed'. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Lengthen the server's error description with the reason for the restriction and an explicit suggestion that the agent escalate to a human."
+   },
+   {
+    "key": "B",
+    "text": "Add a system prompt instruction telling the agent never to say the system is having trouble when a tool returns a permission error."
+   },
+   {
+    "key": "C",
+    "text": "Add a fifth error category named restricted_account to the server's schema so that the model can recognize this specific case more precisely."
+   },
+   {
+    "key": "D",
+    "text": "Fix the agent loop's tool-execution wrapper so it passes the server's error content through in the tool_result with the error flag set."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The server-side fix was applied correctly, as the logs show, but the model never receives the structured error because the client-side wrapper replaces it with a generic string. The real cause is in the agent loop that builds the tool_result, so it must forward the error content and mark the result as an error. Improving the server payload cannot help while it is discarded downstream.",
+  "why_others_wrong": {
+   "C": "A new category changes only the server payload that the trace shows is being discarded before the model sees it.",
+   "B": "A prompt rule cannot supply the missing information; the model still would not know the failure was a permission denial.",
+   "A": "A richer description is valuable but never reaches the model while the wrapper replaces it with a generic string."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:root-cause",
+   "distractor:right-tool-wrong-layer",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "search_papers now returns a successful empty result that echoes the query when nothing matches, and genuine outages return isError true. Even so, traces show the coordinator re-delegating the same niche query four times, each time after a clean empty success. Its system prompt says: 'Every subtopic needs at least five sources; if a subagent returns fewer, delegate the subtopic again.' What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set isError back to true on empty results so that the coordinator's existing error-handling branch applies a retry cap to them."
+   },
+   {
+    "key": "B",
+    "text": "Revise the coordinator's rule so that an empty or thin successful result triggers a broadened query once, then a documented coverage gap."
+   },
+   {
+    "key": "C",
+    "text": "Apply a global cap of two re-delegations to every subagent result, whether it is an empty success, a timeout, or a failed connection."
+   },
+   {
+    "key": "D",
+    "text": "Add an isRetryable false field to the empty successful result so that the coordinator stops re-delegating the niche query."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The tool-side distinction between empty success and failure is already correct. The repeated re-delegation comes from the coordinator's own minimum-source rule, which treats any thin result as a reason to retry unchanged. Changing that decision rule so thin results lead to one broadened query and then an explicit coverage gap fixes the actual cause while leaving outage recovery intact.",
+  "why_others_wrong": {
+   "A": "Reverting empty results to errors undoes the correct empty-versus-failure distinction and conflates no-match with an outage.",
+   "D": "A retry flag on a successful result does nothing when the coordinator re-delegates on a source-count rule rather than on error metadata.",
+   "C": "A blanket cap also curtails recovery for genuine outages, which the team needs, and leaves the faulty rule in place."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "heuristic:root-cause",
+   "distractor:right-tool-wrong-layer",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "empty-vs-failure",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ }
+]

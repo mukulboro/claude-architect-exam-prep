@@ -1,0 +1,484 @@
+[
+ {
+  "id": "D1-1.5-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent calls three MCP tools that return dates and states in different formats: lookup_order returns Unix timestamps and numeric status codes (3 for shipped), get_customer returns ISO 8601 strings, and a shipping tool returns \"MM/DD/YYYY\" with text statuses. The agent sometimes tells customers the wrong delivery date or misreads status codes. What is the most reliable fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Modify the three MCP servers so that they all return identical date and status formats, regardless of who operates them, and redeploy each one."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook that normalizes timestamps to one format and maps numeric codes to labels before the model sees results."
+   },
+   {
+    "key": "C",
+    "text": "Ask customers to confirm each date and order status the agent states before the conversation continues."
+   },
+   {
+    "key": "D",
+    "text": "Add a long reference table of formats and status codes to the system prompt and ask the model to convert them while reasoning about each tool result."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "PostToolUse hooks intercept tool results and can transform them before the model processes them, giving deterministic normalization across heterogeneous tools. The model then reasons over one consistent representation.",
+  "why_others_wrong": {
+   "D": "Relies on the model to convert correctly every time, which is probabilistic and costs tokens on every call.",
+   "A": "May be impossible when the servers are third-party or shared, and it is far more effort than a hook.",
+   "C": "Shifts the burden to customers and leaves the root cause."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:prompt-only",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-02",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are adding hooks to a developer-productivity agent built with the Agent SDK. Select TWO accurate statements about how hooks behave.",
+  "options": [
+   {
+    "key": "A",
+    "text": "A hook that denies a tool call does so silently and ends the agent's run, so the model never learns why the call was blocked."
+   },
+   {
+    "key": "B",
+    "text": "A hook on outgoing tool calls can deny a call deterministically, and the denial message is returned to the model so it can adapt."
+   },
+   {
+    "key": "C",
+    "text": "A PostToolUse hook can transform a tool's result before the model processes it and reasons over it."
+   },
+   {
+    "key": "D",
+    "text": "Hooks apply only to MCP tools and cannot intercept built-in tools such as Bash, Write or Edit."
+   },
+   {
+    "key": "E",
+    "text": "Hooks are suggestions that the model may choose to ignore when it disagrees with the instruction."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "C"
+  ],
+  "explanation": "Hooks are code executed by your application: PostToolUse can rewrite results before the model sees them, and call-interception hooks can allow or deny actions with a reason that the model receives. They are deterministic guarantees, unlike prompt guidance.",
+  "why_others_wrong": {
+   "A": "The denial reason is returned to the model so that it can redirect; a denial does not end the run.",
+   "E": "Hooks are enforced by your code, not by model compliance.",
+   "D": "Hooks can match built-in tools (for example Bash, Write, Edit) as well as MCP tools."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:non-existent-feature",
+   "exact-fact"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Company policy: refunds above $500 must be handled by a human. The agent calls process_refund(amount=730) in 2% of such cases despite a prompt rule. You want a guaranteed control that also keeps the customer experience smooth. Which design is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Let process_refund run and have a nightly reconciliation job reverse any refund above $500 and notify a human agent."
+   },
+   {
+    "key": "B",
+    "text": "Put the $500 threshold and an escalation procedure in a skill that the agent loads whenever a refund request is detected."
+   },
+   {
+    "key": "C",
+    "text": "Add a final reviewer model that checks each refund amount against the $500 policy and approves or rejects it before it is submitted."
+   },
+   {
+    "key": "D",
+    "text": "Add a hook that intercepts process_refund calls above $500, blocks them, and redirects the agent to the escalate_to_human workflow."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A tool-call interception hook enforces the threshold deterministically before the refund executes. Returning a redirect to escalation lets the agent continue gracefully instead of failing. Prompts, skills and reviewer models stay probabilistic.",
+  "why_others_wrong": {
+   "B": "A skill is more guidance loaded into context; the model can still call process_refund with a large amount.",
+   "A": "Reversal happens after money moved and is a clumsy compensating process.",
+   "C": "A reviewer model adds cost and still carries a non-zero error rate."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:prompt-only",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You added a hook that blocks process_refund above $500 and returns only the text \"Blocked.\". No refunds above the limit go through, but in 40 reviewed chats the agent replied \"I'm sorry, I can't help with that\" and ended the conversation; none of these customers reached a human, and the escalate_to_human tool was never called. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Change the hook's denial to explain the policy and instruct the agent to call escalate_to_human with the case details."
+   },
+   {
+    "key": "B",
+    "text": "Raise the hook's threshold to $1,000 so that fewer customers are affected by the block, and keep the same denial text."
+   },
+   {
+    "key": "C",
+    "text": "Remove the hook and rely on the prompt rule again, since the hook is what created the dead end in these chats."
+   },
+   {
+    "key": "D",
+    "text": "Add a sentiment classifier that detects angry or frustrated customers after a blocked refund and forwards them to a human."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The blocking hook works for compliance; the dead end comes from the denial text, which gives the model nothing to act on. The denial message is returned to the model, so making it a redirect to the escalation workflow lets the agent continue into the alternative path.",
+  "why_others_wrong": {
+   "C": "Gives up the guarantee that is working.",
+   "D": "Over-engineered and sentiment is an unreliable proxy; the case is policy-based.",
+   "B": "Changes policy rather than fixing the handling; large refunds would still dead-end."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:hooks-over-prompts",
+   "distractor:over-engineered",
+   "distractor:sentiment-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "For the customer support agent, select TWO requirements for which a hook is a better fit than a prompt instruction.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Converting differing date and status formats from several MCP tools into one format before the model reads them"
+   },
+   {
+    "key": "B",
+    "text": "Making the agent's greeting warm, friendly and conversational in every chat"
+   },
+   {
+    "key": "C",
+    "text": "Making the agent mention the store's loyalty program where it is relevant to the request"
+   },
+   {
+    "key": "D",
+    "text": "Encouraging the agent to ask clarifying questions when the customer's request is vague"
+   },
+   {
+    "key": "E",
+    "text": "Guaranteeing that no refund above the policy limit is ever submitted to the payment API"
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "E"
+  ],
+  "explanation": "Hooks provide deterministic guarantees and data transformation for rules that must hold exactly. Tone, clarifying behavior and optional mentions are soft behaviors for which prompts and examples are appropriate.",
+  "why_others_wrong": {
+   "B": "Tone is a stylistic behavior best guided by prompts.",
+   "D": "Clarifying questions depend on judgement of ambiguity and are guided by prompts.",
+   "C": "An optional, context-dependent mention is not a compliance rule."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The model misreads inconsistent date formats in tool outputs from the order-tracking MCP server. That server is operated by a third-party logistics provider, its output format is fixed by contract, and a change request to the vendor takes at least one quarter. Customers are receiving wrong delivery dates now, and the team's sprint ends in 4 days. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "File a change request asking the vendor to emit ISO 8601, and add a system prompt note describing every format until the change ships."
+   },
+   {
+    "key": "B",
+    "text": "Change the vendor's server to emit ISO 8601, because normalizing at the source keeps all consumers consistent."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook in your agent that normalizes the dates before the model sees the result."
+   },
+   {
+    "key": "D",
+    "text": "Add instructions describing every format to the system prompt and ask the model to normalize the dates mentally before answering."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Fixing at the source is attractive when you own the server, but the contract and the quarter-long vendor lead time rule it out inside the sprint. A PostToolUse hook in your own agent is within reach and normalizes deterministically before the model sees the data.",
+  "why_others_wrong": {
+   "B": "Not possible under the contractual constraint and the timeline.",
+   "D": "Probabilistic, and it consumes tokens on every call.",
+   "A": "The vendor request is reasonable long term, but the prompt note is probabilistic and customers keep getting wrong dates for at least a quarter."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:hooks-over-prompts",
+   "distractor:wrong-scope",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A team member suggests enforcing the $500 refund limit with a PostToolUse hook that inspects process_refund's result and, if the amount exceeded $500, sends an alert and tells the agent to escalate. Another suggests a hook on the outgoing process_refund call. The refund API moves the money immediately, and recovering a settled refund requires a manual bank recall. Which approach should you implement?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Both hooks together, because the outgoing-call hook cannot see the refund amount until the API has responded."
+   },
+   {
+    "key": "B",
+    "text": "The PostToolUse hook, because it sees the real response from the API and can include exact details in the alert."
+   },
+   {
+    "key": "C",
+    "text": "Neither hook; add a daily reconciliation job that flags refunds above $500 so that staff can start bank recalls."
+   },
+   {
+    "key": "D",
+    "text": "The hook on the outgoing call, because it can inspect the amount and block the refund before it executes."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Post-result hooks transform or react to what already happened, whereas an interception hook acts on the outgoing call, whose arguments already include the amount. Because the refund settles immediately and recovery is manual, the policy must be checked before execution.",
+  "why_others_wrong": {
+   "B": "By the time PostToolUse runs, the money has already moved.",
+   "A": "The outgoing call's arguments contain the amount, so the interception hook alone suffices; adding the post-hook only adds an after-the-fact alert.",
+   "C": "Detects violations after the fact and relies on manual recovery, rather than preventing them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:hooks-over-prompts",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-08",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "lookup_order returns totals in integer cents while get_customer returns balances in dollars as decimals. The agent sometimes concludes that a $42.50 order (4250) exceeds a $100 balance threshold. A system prompt note saying that order totals are in cents reduced mistakes from 9% to 4%; the remaining traces all show the model comparing the raw 4250 to 100 in long, multi-step reasoning. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add ten few-shot examples of cents-to-dollars conversions to the prompt, covering the different amounts that appear in these comparisons."
+   },
+   {
+    "key": "B",
+    "text": "Add a validation step that rejects any tool result whose order total is above $10,000 and asks the agent to look the order up again."
+   },
+   {
+    "key": "C",
+    "text": "Give the agent a calculator tool and instruct it to always use it for unit conversion between cents and dollars."
+   },
+   {
+    "key": "D",
+    "text": "Add a PostToolUse hook that converts order totals to dollars before the model sees them, and drop the cents note."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The prompt note helped but cannot make a probabilistic reader convert correctly every time; the traces show the raw cents value still reaching the comparison. A PostToolUse hook normalizes the unit deterministically so that the model only ever sees consistent dollars.",
+  "why_others_wrong": {
+   "A": "More examples extend the prompt-based approach that has already plateaued and remain probabilistic.",
+   "B": "A range check catches absurd values, not a 4250-versus-100 unit confusion that lies within normal ranges.",
+   "C": "Adds a tool the model might not call and does not guarantee consistent units."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:hooks-over-prompts",
+   "distractor:prompt-only",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your legal team says the research system must never fetch content from a list of 30 domains that prohibit automated access. The web-search subagent has been told in its prompt to avoid these domains, yet logs show 1 to 2 fetches per week to them. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a tool-call hook on the fetch tool that denies any blocked-list URL and tells the agent to pick another source."
+   },
+   {
+    "key": "B",
+    "text": "Ask the report generator to remove any citations that point to those domains before the final report is published."
+   },
+   {
+    "key": "C",
+    "text": "Extend the subagent's prompt with the full list of all 30 domains and the legal rationale for avoiding them."
+   },
+   {
+    "key": "D",
+    "text": "Reduce the number of searches each subagent may run per task so that fewer prohibited domains are reached by chance."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A compliance restriction needs deterministic enforcement. A hook on outgoing calls checks the URL in code and the denial message lets the subagent adapt, whereas prompt wording leaves a non-zero violation rate.",
+  "why_others_wrong": {
+   "C": "More prompt text is still probabilistic.",
+   "D": "Fewer searches only lower the frequency of violations.",
+   "B": "Removing citations after the fetch has happened does not undo the prohibited access."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You added a hook with a Write|Edit matcher that denies changes to .env files. In testing, the agent still changed .env once by running a Bash command that redirects output into that file. What is the right way to close the gap?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Remove the Write and Edit tools from the agent entirely so that it can no longer modify project files directly."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on Bash that detects changes to .env after the command ran and restores the file from version control."
+   },
+   {
+    "key": "C",
+    "text": "Also match Bash calls and deny any command that targets .env, so that every route to the file is checked."
+   },
+   {
+    "key": "D",
+    "text": "Keep the hook as is and add a prompt line in CLAUDE.md saying never to edit .env through any tool, including Bash."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A hook only intercepts the tools its matcher names, and Bash can write files outside the Write|Edit path. Extending the interception to Bash commands that reference the protected file makes enforcement cover all routes before the command runs.",
+  "why_others_wrong": {
+   "D": "Falls back to probabilistic guidance for the gap.",
+   "A": "Removes legitimate capabilities and still leaves Bash as a path.",
+   "B": "Restores after the fact; the secret may already have been overwritten or read, and prevention is available through interception."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ }
+]

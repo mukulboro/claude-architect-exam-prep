@@ -1,0 +1,446 @@
+[
+ {
+  "id": "D4-4.5-01",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An engineering manager asks which statement correctly describes the Message Batches API before the CI team decides which jobs to move to it. Which statement is accurate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "It is priced the same as the synchronous API but supports larger request sizes and longer outputs per call."
+   },
+   {
+    "key": "B",
+    "text": "It processes batches in under a minute on average and guarantees completion within one hour of submission."
+   },
+   {
+    "key": "C",
+    "text": "It supports multi-turn tool calling inside a single request, so agentic tool loops can run entirely inside one batch."
+   },
+   {
+    "key": "D",
+    "text": "It costs 50% less, can take up to 24 hours, and has no guaranteed latency SLA."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The Message Batches API offers 50% cost savings with a processing window of up to 24 hours and no guaranteed latency SLA, which makes it suited to non-blocking, latency-tolerant work. Many batches finish sooner, but that is not guaranteed.",
+  "why_others_wrong": {
+   "B": "No completion time is guaranteed; the window is up to 24 hours.",
+   "A": "The savings are the point: batches are discounted 50%.",
+   "C": "The guide states that batch does not support multi-turn tool calling within a single request."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "heuristic:batch-only-for-non-blocking",
+   "distractor:non-existent-feature",
+   "distractor:wrong-fact"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team generates unit tests for newly merged modules once per week. The job starts Friday at 6 p.m. and the results are first read Monday at 8 a.m., about 62 hours later. No pipeline stage or developer waits on it, and finance has asked you to cut API spend on this job. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep it synchronous but reschedule the job to start Monday at 5 a.m. so it completes just before developers read the results."
+   },
+   {
+    "key": "B",
+    "text": "Move the weekly test-generation job to the Message Batches API."
+   },
+   {
+    "key": "C",
+    "text": "Split the job into per-module synchronous calls running in parallel to finish sooner."
+   },
+   {
+    "key": "D",
+    "text": "Keep the job synchronous and add a retry wrapper to improve reliability of the weekly run."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Nobody waits on the job and the results are first read about 62 hours after it starts, far longer than the batch processing window, while the explicit ask is lower cost. Message Batches gives 50% savings with up to 24-hour processing and no latency SLA, which fits comfortably inside that gap.",
+  "why_others_wrong": {
+   "D": "A retry wrapper does nothing for the cost requirement.",
+   "A": "Rescheduling moves when the job runs but each call still pays full synchronous price, so spend does not fall.",
+   "C": "Parallel synchronous calls pay full price with no benefit when nobody is waiting."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:batch-only-for-non-blocking",
+   "distractor:right-tool-wrong-layer",
+   "distractor:different-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-03",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A security scan of each PR runs through Claude, and the merge button stays disabled until it passes. Authors typically request a merge within minutes of pushing and post in chat when they are blocked. Over the last week, across 1,900 scans, a trial batch run showed a 95th-percentile completion time of 55 minutes but a worst case of 7 hours. The scans cost about $4,100 per month, and a 50% discount would save roughly $2,000. Which approach should you take?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Submit scans in batches every five minutes so that each batch is small and developers' waits stay short."
+   },
+   {
+    "key": "B",
+    "text": "Use batches normally but fall back to the synchronous API if the batch has not finished after 20 minutes."
+   },
+   {
+    "key": "C",
+    "text": "Move the scan to Message Batches and poll every minute for completion so results are picked up quickly."
+   },
+   {
+    "key": "D",
+    "text": "Keep the scan on the synchronous API, since a blocking check needs a predictable response time."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Developers are blocked on the result, and batches have no latency SLA (up to 24 hours), as the 7-hour worst case illustrates; typical speed is not a guarantee. The savings do not justify unpredictable waits on a blocking check.",
+  "why_others_wrong": {
+   "C": "Polling does not change the lack of a latency guarantee.",
+   "B": "A fallback adds complexity and can pay for both paths; matching the API to the workload is simpler.",
+   "A": "Frequent submissions do not bound how long a batch takes to process."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:batch-only-for-non-blocking",
+   "distractor:batch-to-save-latency",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You submit a Message Batches job containing 40,000 contract-extraction requests. When the batch finishes, you must attach each result to the correct contract record in your database. What should you do when building the requests?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give every request a unique custom_id (such as the contract ID) and join results to records on it."
+   },
+   {
+    "key": "B",
+    "text": "Create a separate batch for every contract so each result is unambiguous and tied to its own batch ID."
+   },
+   {
+    "key": "C",
+    "text": "Embed the contract ID in the prompt text and parse it back out of the model's reply for each result."
+   },
+   {
+    "key": "D",
+    "text": "Submit the requests in a fixed order and rely on the order of results to match them to records."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The custom_id on each request is returned with its result, so it correlates request and response pairs reliably regardless of processing order.",
+  "why_others_wrong": {
+   "D": "Relying on position is fragile; custom_id is the mechanism for correlation.",
+   "B": "One batch per contract defeats the purpose of batching at scale.",
+   "C": "Parsing IDs from model output is error-prone when a built-in correlation field exists."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "heuristic:custom-id-correlation",
+   "distractor:prompt-only",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-05",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your current extraction flow is an agentic loop: Claude calls a vendor_lookup tool that your code executes, receives the result, and then produces the final record. To cut costs on the nightly volume, a colleague proposes submitting each loop as a single request in the Message Batches API. What is the main problem with this proposal?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tool definitions are not allowed to include JSON schemas in batch requests, so vendor_lookup cannot be declared."
+   },
+   {
+    "key": "B",
+    "text": "Batches do not support multi-turn tool calling within a single request, so tool results cannot be returned mid-request."
+   },
+   {
+    "key": "C",
+    "text": "Batch results cannot be tied back to input documents, so records would be misattributed during the nightly run."
+   },
+   {
+    "key": "D",
+    "text": "A batch can only contain a single request, so nightly volume cannot be handled without thousands of separate jobs."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A batch request is processed independently and does not support multi-turn tool calling within a single request, so your code cannot execute vendor_lookup and return its result mid-request. Options are to keep that step synchronous or restructure the workflow so the needed data is supplied up front.",
+  "why_others_wrong": {
+   "D": "Batches hold many requests; that is their purpose.",
+   "A": "Schema-based tools are not the problem here.",
+   "C": "custom_id correlates each result to its request."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:batch-limits",
+   "distractor:wrong-fact",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly batch of 500 long contracts returned 18 failed requests. The error message on each reads that the prompt is too long, for example \"391,224 tokens > 200,000 maximum\", and the 18 documents are all at roughly twice the context window. You resubmitted only those 18 by custom_id, unchanged, in the next batch, and the same 18 failed with the same error. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resubmit the same 18 a third time, since batch errors are often transient and a later run may land on less loaded capacity."
+   },
+   {
+    "key": "B",
+    "text": "Enable prompt caching on the document prefix for those 18 requests so the repeated input no longer counts against the context window."
+   },
+   {
+    "key": "C",
+    "text": "Chunk those 18 documents into smaller sections, resubmit them as new requests with their own custom_ids, and merge results."
+   },
+   {
+    "key": "D",
+    "text": "Remove the 18 documents from the pipeline and mark them as unsupported so the nightly batch can complete cleanly."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The error text and token counts show a deterministic input-size failure, which is why resubmitting unchanged failed identically. Only the failed custom_ids need reprocessing, and the resubmission must change the input: chunk the oversized documents into pieces that fit, give them their own custom_ids, and merge the results.",
+  "why_others_wrong": {
+   "A": "A prompt-too-long error is deterministic; repeating the identical request cannot succeed.",
+   "B": "Caching reduces the cost of reused input; it does not shrink the prompt below the context limit.",
+   "D": "Dropping documents loses data when a straightforward modification would fix them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:resubmit-failed-by-custom-id",
+   "distractor:blind-retry",
+   "distractor:right-tool-wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your contract with a customer guarantees that every uploaded document has its extraction delivered within 40 hours of receipt. You will accumulate documents and submit them to the Message Batches API at a fixed interval, and you must assume each batch can take its full 24-hour processing window, so worst-case delivery is the submission interval plus 24 hours. Which is the longest submission interval among these options that still guarantees the 40-hour commitment?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Every 18 hours."
+   },
+   {
+    "key": "B",
+    "text": "Every 24 hours."
+   },
+   {
+    "key": "C",
+    "text": "Every 12 hours."
+   },
+   {
+    "key": "D",
+    "text": "Every 8 hours."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A document may wait up to one full interval before submission, then up to 24 hours for processing. Interval plus 24 hours must not exceed 40 hours, so the interval can be at most 16 hours. Of the options, 12 hours (36-hour worst case) and 8 hours (32 hours) qualify, and 12 is the longest; 18 hours gives 42 and 24 hours gives 48.",
+  "why_others_wrong": {
+   "A": "An 18-hour interval gives a worst case of 42 hours, which breaks the 40-hour commitment.",
+   "B": "A 24-hour interval gives a worst case of 48 hours.",
+   "D": "An 8-hour interval gives a worst case of 32 hours and meets the commitment, but a longer qualifying interval (12 hours) exists, so it is not the longest."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:sla-math",
+   "distractor:wrong-arithmetic",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your extraction platform serves several workloads. Select TWO that are good candidates for the Message Batches API.",
+  "options": [
+   {
+    "key": "A",
+    "text": "An interactive chat in which analysts ask follow-up questions about a single document and expect replies in seconds."
+   },
+   {
+    "key": "B",
+    "text": "A form-upload feature where a clerk waits on screen for the extracted fields to appear before submitting the form."
+   },
+   {
+    "key": "C",
+    "text": "A nightly job in which, for each of 20,000 documents, Claude calls a vendor_lookup tool your code runs and then writes the final record from the result."
+   },
+   {
+    "key": "D",
+    "text": "A nightly back-fill of extractions for documents ingested that day, reviewed the next afternoon."
+   },
+   {
+    "key": "E",
+    "text": "A weekly re-extraction of 30,000 archived contracts to refresh an analytics warehouse read on Monday."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Message Batches is for non-blocking, latency-tolerant workloads such as weekly audits and nightly back-fills, where 50% savings matter and a window up to 24 hours is acceptable. Workloads where someone waits need the synchronous API, and requests that need multi-turn tool calling cannot run inside a single batch request.",
+  "why_others_wrong": {
+   "B": "A clerk is waiting, and batches have no latency guarantee.",
+   "C": "Nobody waits, but the per-document flow needs a tool result returned mid-request, and batches do not support multi-turn tool calling within a single request.",
+   "A": "Interactive follow-up questions need immediate responses."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:batch-only-for-non-blocking",
+   "distractor:batch-to-save-latency",
+   "distractor:near-miss",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-09",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are about to run a 60,000-document extraction through the Message Batches API. Select TWO statements that reflect sound practice or accurate facts for this plan.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The batch gets a 50% cost reduction in exchange for a processing window of up to 24 hours."
+   },
+   {
+    "key": "B",
+    "text": "Results are guaranteed to be returned within one hour because most batches finish quickly in practice."
+   },
+   {
+    "key": "C",
+    "text": "Refine the prompt and schema on a small sample first so first-pass success is high before the full run."
+   },
+   {
+    "key": "D",
+    "text": "Failed documents must be resubmitted in a fresh run of the entire 60,000-document set to keep results consistent."
+   },
+   {
+    "key": "E",
+    "text": "The model can call your tools and receive their results several times inside one batch request, like an agentic loop."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "Batches trade latency for a 50% discount with up to 24 hours of processing, and testing on a small sample first prevents wasting a large run on a flawed prompt. Failures should be handled by resubmitting only the failed custom_ids, not everything.",
+  "why_others_wrong": {
+   "B": "There is no latency guarantee, even though many batches finish sooner.",
+   "E": "Multi-turn tool calling within a single batch request is not supported.",
+   "D": "Only the failed items need resubmission, identified by custom_id."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:batch-limits",
+   "distractor:wrong-fact",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,491 @@
+[
+ {
+  "id": "D4-4.1-01",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI pipeline runs Claude Code on every pull request to post review comments. The review prompt ends with \"Be conservative and only report findings you are highly confident about.\" Over two weeks, developers dismissed 41% of comments as noise, mostly about naming and formatting, and have started skimming past the bot. What is the most effective first change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the prompt to list the categories to report (correctness bugs, security vulnerabilities) and the categories to skip (naming, formatting, patterns already used elsewhere in the repo)."
+   },
+   {
+    "key": "B",
+    "text": "Require every comment to cite the file and line it refers to and to stay under 40 words, so each comment is quicker for developers to triage."
+   },
+   {
+    "key": "C",
+    "text": "Raise the instruction to \"only report findings you are at least 90% confident about\" so the model filters out lower-certainty findings more aggressively before posting."
+   },
+   {
+    "key": "D",
+    "text": "Post all findings as one summary comment per pull request instead of inline comments, so developers receive a single notification per review."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The noise comes from the model having no definition of what counts as worth reporting. Specific categorical criteria (report these, skip those) change what is flagged, whereas generic 'be conservative' or confidence-threshold wording does not improve precision. This is also the cheapest change aimed directly at the cause.",
+  "why_others_wrong": {
+   "C": "A numeric confidence threshold is still a vague instruction; self-reported confidence does not reliably separate noisy findings from real ones.",
+   "B": "Citing locations and limiting length improves how comments read, not which findings are generated; the naming and formatting noise would still be posted.",
+   "D": "A single summary changes delivery, not generation; developers would still wade through the same noisy findings and keep dismissing them."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:confidence-filtering",
+   "distractor:right-tool-wrong-layer",
+   "distractor:different-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-02",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI review prompt includes the instruction \"Check that code comments are accurate.\" The reviewer now posts dozens of comments per PR, including objections to comments that are merely terse, slightly dated in tone, or stylistically different from the author's neighbours. Which prompt revision best improves precision?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Flag a comment only when the behavior it claims contradicts what the code actually does, and ignore terse or stylistic comments."
+   },
+   {
+    "key": "B",
+    "text": "Exclude test and documentation directories from the diff sent to the reviewer so that fewer files generate comment findings."
+   },
+   {
+    "key": "C",
+    "text": "Run the review three times and post only the comment findings that appear in at least two of the three runs, discarding the rest as unstable."
+   },
+   {
+    "key": "D",
+    "text": "Instruct it to \"use good judgment and avoid being pedantic about comments,\" reporting only what a thoughtful maintainer would care about."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The original instruction is vague, so the model interprets 'accurate' broadly. Stating the precise condition that qualifies (claimed behavior contradicts actual behavior) and what to skip gives a testable criterion that removes the noise.",
+  "why_others_wrong": {
+   "D": "'Use good judgment' and 'avoid being pedantic' are still subjective and leave the model to guess where the line is.",
+   "B": "Shrinking the input reduces volume only for those directories; the noisy comments on application code remain because the criterion is still undefined.",
+   "C": "Majority voting across runs adds cost and can suppress real but intermittently found issues, without clarifying what should be reported."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:different-failure",
+   "distractor:voting"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-03",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your automated PR reviewer reports findings in four categories. Last month's triage shows security findings were 91% accurate, logic-bug findings 84% accurate, but \"naming conventions\" findings only 38% accurate. Developers now dismiss all bot comments without reading them, including the accurate security ones. You need to restore trust quickly while you improve the prompt. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep all four categories enabled and ask developers to read every comment before dismissing it, treating each dismissal as a review decision."
+   },
+   {
+    "key": "B",
+    "text": "Temporarily disable the naming-conventions category while you refine its criteria, keeping the accurate categories running."
+   },
+   {
+    "key": "C",
+    "text": "Pause the reviewer entirely until all four categories exceed 90% accuracy on a fresh sample of triaged pull requests."
+   },
+   {
+    "key": "D",
+    "text": "Downgrade every finding to \"informational\" severity so nothing blocks merges and developers can read comments at their leisure."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "False positives in one category erode trust in the accurate ones. Temporarily turning off the high-false-positive category restores credibility immediately while you iterate on its criteria and re-enable it once precision improves.",
+  "why_others_wrong": {
+   "A": "This shifts the burden to developers and does nothing about the noisy category driving the distrust.",
+   "D": "Changing severity labels does not reduce noise and hides the genuinely important security findings.",
+   "C": "Stopping everything discards the value of categories that are already accurate; the proportionate step is to isolate only the problematic one."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:disable-noisy-category",
+   "distractor:shifts-burden-to-humans",
+   "distractor:over-reaction"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-04",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your CI review job, the same unchecked null dereference was labeled \"critical\" on Monday's PR and \"minor\" on Wednesday's PR, so the team cannot rely on severity labels for merge decisions. The prompt currently says \"assign an appropriate severity to each finding.\" What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Define each severity level with explicit criteria and a concrete code example of a finding at that level."
+   },
+   {
+    "key": "B",
+    "text": "Append a line to the prompt telling the model to \"be consistent in how you assign severity from one pull request to the next.\""
+   },
+   {
+    "key": "C",
+    "text": "Ask the model to output a confidence score next to each severity label and sort the comments in each PR by that score."
+   },
+   {
+    "key": "D",
+    "text": "Run each review three times and report the median severity assigned for every finding, discarding the outlier runs."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "'Appropriate' is undefined, so severity drifts. Explicit severity criteria with concrete code examples per level anchor the model to the same standard on every run.",
+  "why_others_wrong": {
+   "B": "An exhortation to be consistent without a shared definition gives the model nothing new to be consistent with.",
+   "C": "Confidence is a different quantity from severity and does not fix an undefined severity scale.",
+   "D": "Taking medians triples cost and only smooths the inconsistency; it does not give the model a standard to apply."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:voting",
+   "distractor:prompt-hand-wave"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-05",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your invoice-extraction pipeline, a second Claude pass flags fields for human review using the instruction \"flag anything that looks questionable.\" Reviewers report that 70% of flagged fields are only formatting differences (for example, \"Jan 5, 2026\" versus \"2026-01-05\"), and the queue is overwhelmed. Which change is most effective?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tell the model to flag only fields it is very sure are wrong, and to stay silent whenever it has any doubt about its own judgment."
+   },
+   {
+    "key": "B",
+    "text": "Flag a field only when its value is unsupported by the source text or conflicts with another extracted field; never flag format differences."
+   },
+   {
+    "key": "C",
+    "text": "Move the flagged-field review onto the Message Batches API overnight so the review pass costs half as much per document."
+   },
+   {
+    "key": "D",
+    "text": "Cap the number of flags per document at five, keeping the first five the model produces and discarding any later ones."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The prompt does not define what 'questionable' means, so cosmetic differences are flagged. Naming the qualifying conditions (unsupported by source, internal conflict) and the explicit skip condition (format differences) is the proportionate, criteria-based fix.",
+  "why_others_wrong": {
+   "A": "Telling the model to be 'very sure' is a confidence filter, not a definition of what to report.",
+   "D": "An arbitrary cap drops real problems at random and does not address why noise is generated.",
+   "C": "Batching lowers cost, not noise; the same 70% of cosmetic flags would still reach the queue, just later."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:confidence-filtering",
+   "distractor:different-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-06",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your CI security reviewer produces many false positives, for example flagging obviously fake credentials in test fixtures and reporting minor style choices as vulnerabilities. You want to improve precision through the prompt. Select TWO changes that follow from explicit-criteria prompt design.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add \"Be conservative\" to the system prompt and ask the model to double-check each finding before answering, dropping any it doubts."
+   },
+   {
+    "key": "B",
+    "text": "List issue types to report (injection, authentication bypass, secrets in non-test code) and types to skip (style preferences, placeholders in test directories)."
+   },
+   {
+    "key": "C",
+    "text": "Add the sentence \"Only report issues you are highly confident are real vulnerabilities,\" and skip anything you consider uncertain."
+   },
+   {
+    "key": "D",
+    "text": "Add a severity field with high, medium, and low levels, and tell the model to post only the findings it labels high."
+   },
+   {
+    "key": "E",
+    "text": "Give a concrete code example for each severity level so that \"high\" and \"low\" mean the same thing on every run."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Explicit report-versus-skip categories and severity levels illustrated with concrete code examples both replace vague judgments with testable standards. Generic conservatism or confidence-based filtering does not change what the model considers reportable, and filtering on an undefined severity label just moves the vagueness.",
+  "why_others_wrong": {
+   "C": "A 'highly confident' qualifier is a generic confidence filter that does not improve precision on its own.",
+   "A": "'Be conservative' is the exact kind of vague instruction that fails to reduce false positives.",
+   "D": "Without explicit definitions of what each level means, 'high' is as subjective as 'conservative'; filtering on an undefined label does not set the reporting boundary."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:confidence-filtering",
+   "distractor:near-miss"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A team lead reviews four candidate instructions for the CI reviewer. Which one most clearly reflects the explicit-criteria approach that reduces false positives?",
+  "options": [
+   {
+    "key": "A",
+    "text": "\"Report unhandled errors, unsafe input handling, and logic that contradicts the PR description; skip naming, formatting, and established local patterns.\""
+   },
+   {
+    "key": "B",
+    "text": "\"Report only issues that a senior engineer on this team would consider important, using your best judgment about their likely impact on production.\""
+   },
+   {
+    "key": "C",
+    "text": "\"Keep comments brief and focus on the most valuable feedback so developers are not overwhelmed by volume on large pull requests.\""
+   },
+   {
+    "key": "D",
+    "text": "\"Prioritize precision over recall, and avoid reporting anything you are not certain is a real problem, even if that means missing some issues.\""
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Only this instruction defines concrete categories to report and to skip, which is what drives precision. The other options express a preference (importance, precision, value) without telling the model where the boundary lies.",
+  "why_others_wrong": {
+   "B": "'Important' and 'best judgment' leave the boundary to the model's interpretation.",
+   "D": "Preferring precision and certainty is a confidence-based instruction, which does not improve precision in practice.",
+   "C": "Brevity and 'most valuable' are stylistic and subjective; they do not define reportable categories."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:vague-instruction"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-08",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer keeps flagging a repository's helper functions that intentionally swallow exceptions and log a warning, a pattern the team has standardized on in its logging layer. Reviewers have dismissed the same finding 25 times. You need the reviewer to stop flagging this accepted pattern while still catching genuinely unhandled errors. What is the most effective approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask developers to add an ignore comment above every such helper function so the reviewer knows to leave each one alone."
+   },
+   {
+    "key": "B",
+    "text": "Add an explicit skip criterion for the accepted swallow-and-log pattern in the logging layer, while still reporting unhandled errors."
+   },
+   {
+    "key": "C",
+    "text": "Add a rule in the post-processing script that deletes any review comment containing the word \"exception\" or \"catch\" before it is posted to the pull request."
+   },
+   {
+    "key": "D",
+    "text": "Tell the reviewer to be more lenient about error handling in general, reporting only the most serious failures it finds."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Accepted local patterns should be listed explicitly as 'skip' criteria so the model can tell them apart from genuine defects. This keeps real error-handling findings while removing the repeated dismissal.",
+  "why_others_wrong": {
+   "C": "Keyword deletion would also suppress legitimate exception-handling bugs.",
+   "D": "General leniency lowers recall across the board and does not target the accepted pattern.",
+   "A": "This shifts burden to developers and adds repo noise instead of fixing the prompt."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:shifts-burden-to-humans",
+   "distractor:blunt-filter"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-09",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Last sprint you replaced \"be conservative\" in the CI review prompt with explicit report and skip categories, including \"skip deviations from conventions already established in the repo.\" Dismissal rate barely moved (38% to 34%). Sampling 40 dismissed comments, 29 say things like \"helper parse_money() is not defined\" or \"this duplicates logic that should use the shared retry wrapper,\" and in every case the helper or wrapper exists in a file outside the PR. The job sends the model only the unified diff text. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a requirement that every finding carry a confidence value and drop any below 0.8 before the comments are posted to the pull request."
+   },
+   {
+    "key": "B",
+    "text": "Extend the skip list with each dismissed pattern (undefined helpers, duplicated logic, retry wrappers) so the model stops raising those categories."
+   },
+   {
+    "key": "C",
+    "text": "Add three few-shot examples of correct review comments on small diffs, each with a one-line explanation of why the comment was worth posting."
+   },
+   {
+    "key": "D",
+    "text": "Run the review in the checked-out repository so the model can open referenced files and conventions, with team conventions recorded in CLAUDE.md."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The criteria are not the problem here: the skip rule about established repo conventions cannot be applied when the model only sees the diff and cannot check what exists elsewhere. Giving the review access to the repository (and documenting conventions in project memory) lets it apply the criteria you already wrote. Rewording criteria again would be fixing the wrong layer.",
+  "why_others_wrong": {
+   "B": "Skipping whole categories also suppresses real undefined-symbol and duplication bugs; the model is missing context, not a category list.",
+   "A": "A confidence cutoff is a generic filter and cannot tell a genuinely undefined helper from one defined outside the diff.",
+   "C": "Examples on small diffs teach comment style but still leave the model unable to see the files the findings depend on."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:right-tool-wrong-layer",
+   "distractor:confidence-filtering"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You added a severity rubric to the CI reviewer: \"critical: crash or data loss in any production path\", \"high: crash or data loss in a user-facing path\", \"medium: incorrect output without data loss\". Each level has a code example. Severity is still inconsistent: the same unchecked null dereference in a checkout handler was labeled critical on one PR and high on another, and the reasoning logged for both cites the rubric. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a second Claude pass that re-assigns severity to every finding using the same rubric, and keep its label when the passes disagree."
+   },
+   {
+    "key": "B",
+    "text": "Move the rubric out of the review prompt and into the repository's CLAUDE.md so it is loaded at the start of every session."
+   },
+   {
+    "key": "C",
+    "text": "Add ten more examples of unambiguous critical findings so the model has a larger set of reference cases for the highest level."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the rubric so levels are mutually exclusive, with a decision rule for the critical/high boundary and an example sitting exactly on that boundary."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The rubric the model cites is itself ambiguous: a user-facing production crash satisfies both the critical and high definitions, so either label is a faithful reading. Fixing the criteria (non-overlapping levels, an explicit boundary rule, and a boundary example) removes the ambiguity; the first rung of adding a rubric was applied but did not define the boundary.",
+  "why_others_wrong": {
+   "B": "Relocating the rubric changes where it is loaded, not what it says; the logs show the model already reads and cites it.",
+   "A": "A second pass applies the same overlapping rubric and merely adds cost.",
+   "C": "More clear-cut critical examples do not clarify the boundary where the labels actually diverge."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:explicit-criteria-over-vague",
+   "distractor:wrong-layer",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ }
+]

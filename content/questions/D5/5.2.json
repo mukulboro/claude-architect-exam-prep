@@ -1,0 +1,391 @@
+[
+ {
+  "id": "D5-5.2-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer's first message reads: 'I want a human agent, not a bot.' The order shows a simple in-policy shipping delay that the agent could resolve with a reship. The agent has get_customer, lookup_order, process_refund and escalate_to_human. What should the agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Offer the reship first because it is within the agent's authority and resolves the delay, and escalate only if the customer declines it."
+   },
+   {
+    "key": "B",
+    "text": "Run get_customer and lookup_order first so the transfer includes a full diagnosis of the delay, and then escalate with that summary attached."
+   },
+   {
+    "key": "C",
+    "text": "Ask the customer to explain what is wrong so the issue can be described accurately before any transfer happens."
+   },
+   {
+    "key": "D",
+    "text": "Escalate to a human immediately and pass along what is already known, without investigating first."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "An explicit request for a human is an escalation trigger that should be honored immediately. Attempting to resolve first or investigating first overrides the customer's stated preference. (Offering a fix is appropriate when the customer has not asked for a human.)",
+  "why_others_wrong": {
+   "A": "This overrides an explicit request; resolve-first applies only when the customer has not demanded a human.",
+   "C": "Interrogating the customer delays the transfer they asked for and treats their request as negotiable.",
+   "B": "Investigating first delays the handoff the customer requested; the explicit request takes priority over a fuller diagnosis."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (explicit human request)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:escalate-on-explicit-request",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The written policy says: 'Price adjustments are available within 14 days for items bought on our site that drop in price.' A customer shows a competitor listing 20% cheaper (a $38 difference) on an order placed three days ago and asks for a match. process_refund could technically issue $38. Adjustments are reconciled weekly against the written policy, and anything not covered by it is charged back to the support team's own budget unless a named approver signed it off. What should the agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask for a link to the competitor listing and issue the adjustment if the listed price checks out against the order."
+   },
+   {
+    "key": "B",
+    "text": "Issue the $38 adjustment by analogy to the own-site rule, since the amount is small, the order is recent, and the intent seems similar."
+   },
+   {
+    "key": "C",
+    "text": "Decline the request, stating that price matching is not something the company offers and that no adjustment can be made."
+   },
+   {
+    "key": "D",
+    "text": "Escalate to a human with the competitor listing and order details attached, because the policy does not address competitor matching."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A policy that is silent on a case is an escalation trigger. Acting by analogy is tempting for a small, recent order, but the stem shows adjustments outside the written policy are charged back unless an approver signed off, so the agent has no authority to extend the rule. Declining on the company's behalf would also assert a policy that does not exist.",
+  "why_others_wrong": {
+   "B": "A small amount does not remove the approver requirement; this invents an exception that would be charged back.",
+   "C": "Asserting that price matching is not offered states a policy the agent does not have; silence is not a denial.",
+   "A": "Verifying the competitor price does not fix the lack of authority; it only adds work before the same unauthorized decision."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (policy gaps)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:escalate-on-policy-gap",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer says only: 'This is Alex Chen, my order never arrived.' get_customer on that name returns four matching accounts, two in the same city. What should the agent do next?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask the customer for another identifier, such as the account email or the order number."
+   },
+   {
+    "key": "B",
+    "text": "Choose the matching account whose most recent order is still in transit, since that best fits the complaint of a missing order."
+   },
+   {
+    "key": "C",
+    "text": "Call lookup_order on all four accounts and use whichever one has an undelivered order to continue with the customer."
+   },
+   {
+    "key": "D",
+    "text": "Escalate to a human because identity cannot be determined from the information the customer has provided so far."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "When a tool returns multiple matches, the agent should ask for more identifiers rather than select by heuristic. A wrong pick risks exposing or modifying another customer's data, and a simple clarifying question resolves the ambiguity.",
+  "why_others_wrong": {
+   "B": "Picking by plausibility is a heuristic selection that can attach the wrong account.",
+   "C": "Pulling order data for three other customers to guess which is the caller exposes unrelated accounts and still selects by heuristic.",
+   "D": "Escalation is premature; the customer can easily supply a distinguishing identifier."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (multiple matches)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:ask-for-identifiers",
+   "distractor:heuristic-selection",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer writes in angry capitals that a package is six days late and demands it be fixed. The order shows the package is lost in transit; policy allows a reship or a full refund and the agent is authorized to issue either. The customer has not asked for a human. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Briefly acknowledge the frustration, offer the reship or refund right away, and escalate only if a human is requested."
+   },
+   {
+    "key": "B",
+    "text": "Escalate immediately because the customer's sentiment is strongly negative and the message is written in angry capitals."
+   },
+   {
+    "key": "C",
+    "text": "Hold the resolution offer until the customer's tone has softened, then proceed with the reship or refund once things are calm."
+   },
+   {
+    "key": "D",
+    "text": "Issue the reship or refund, and also queue a courtesy call from a human agent because angry customers generally prefer a person."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Frustration is not a reliable proxy for complexity. When the issue is within the agent's capability, acknowledging the emotion and offering the resolution is best; escalation follows if the customer reiterates a wish for a human or the case leaves policy.",
+  "why_others_wrong": {
+   "B": "Sentiment-based escalation sends solvable cases to humans and is an unreliable trigger.",
+   "D": "Queueing a human call because of tone is sentiment-based escalation by another route and consumes human capacity on a case the agent has already resolved.",
+   "C": "Delaying a clear in-policy fix until the customer calms down prolongs the problem for no reason."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (acknowledge frustration, offer resolution)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:sentiment-is-not-complexity",
+   "distractor:sentiment-proxy",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The team is defining when the support agent should call escalate_to_human. Select TWO conditions that are sound escalation triggers.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The agent's own reported confidence in its answer falls below 70%."
+   },
+   {
+    "key": "B",
+    "text": "The conversation has run past 20 turns, which suggests that the agent is not making headway."
+   },
+   {
+    "key": "C",
+    "text": "The customer's message scores below a set negative-sentiment threshold."
+   },
+   {
+    "key": "D",
+    "text": "The customer explicitly asks to speak with a human."
+   },
+   {
+    "key": "E",
+    "text": "The request falls into a gap or ambiguity in the written policy."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Explicit customer requests and policy gaps or exceptions are genuine triggers, along with demonstrated inability to make progress. Sentiment and self-reported confidence are unreliable proxies for complexity, and conversation length alone does not show a lack of progress, since a long multi-issue session can be moving steadily.",
+  "why_others_wrong": {
+   "C": "Frustrated customers are often solvable by the agent, and calm customers may hit a policy gap, so sentiment mismeasures need.",
+   "A": "Self-reported confidence is poorly calibrated; the agent can be confidently wrong on cases it cannot actually authorize.",
+   "B": "Turn count is a proxy; no-progress means repeated failed attempts without new information, not simply a long but productive session."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:escalate-on-explicit-request",
+   "distractor:sentiment-proxy",
+   "distractor:confidence-proxy",
+   "distractor:arbitrary-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team has already added explicit escalation criteria to the system prompt (explicit human request, policy gap or exception, no progress). Behavior on clear cases is now correct, but on borderline ones it is inconsistent: a warranty claim three days past the window is sometimes resolved and sometimes escalated, and requests to waive a restocking fee are handled both ways. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook that blocks process_refund on any warranty claim past the window and forces escalation."
+   },
+   {
+    "key": "B",
+    "text": "Add a few targeted few-shot examples of the borderline cases that show why each was resolved or escalated."
+   },
+   {
+    "key": "C",
+    "text": "Insert a separate routing model that decides on every turn whether the conversation should be escalated to a human."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the criteria as longer prose paragraphs that define each term, such as 'policy gap', in more precise language."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Fix ladder: rung 1 is explicit escalation criteria, already applied. Rung 2 is a few targeted few-shot examples that show the reasoning on ambiguous cases, which is what these borderline inconsistencies call for. Rung 3, only if unreliability persists on an action that must be guaranteed, is programmatic enforcement such as a hook for specific thresholds.",
+  "why_others_wrong": {
+   "A": "A hook is the right tool for a hard guarantee, but it would block warranty claims that are legitimately resolvable and does not teach the judgment the borderline cases need.",
+   "D": "More precise prose is more of what has already been tried; the inconsistency is on cases that definitions cannot settle without worked examples.",
+   "C": "A routing model is an over-engineered jump when examples of the ambiguous cases have not yet been tried."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (escalation criteria plus few-shot examples)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:criteria-plus-few-shot",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-07",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer asks Claude Code to 'update the config loader to read the new timeout setting.' A search finds three plausible targets: config/loader.ts, legacy/loader.ts and packages/api/config/loader.ts, each with different consumers. Nothing in CLAUDE.md or the request disambiguates them. What should Claude do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Edit the most recently modified loader, since its recent commit history suggests it is probably the active one."
+   },
+   {
+    "key": "B",
+    "text": "Apply the change to all three loaders so that every consumer gets the new timeout setting at once."
+   },
+   {
+    "key": "C",
+    "text": "Pick the loader with the most imports across the repository, since it is the most widely used one."
+   },
+   {
+    "key": "D",
+    "text": "Stop and ask the developer which loader is meant, listing the three candidates."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "With multiple plausible matches and no disambiguating information, the right move is to ask for the missing identifier rather than pick by heuristic. A short clarifying question is far cheaper than an unintended change across consumers.",
+  "why_others_wrong": {
+   "A": "Recency is a guess that can edit the wrong module.",
+   "B": "Changing all three may break consumers that were never meant to change.",
+   "C": "Import count measures popularity, not what the developer asked for."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (multiple matches: ask for identifiers)",
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:ask-for-identifiers",
+   "distractor:heuristic-selection"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude Code has tried to fix a failing integration test five times. Each attempt produces the same assertion error because the test depends on a staging credential that Claude cannot access. It is still making edits that change nothing. What should it do now?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Stub the credential check in the test fixture with a fake token so that the assertion passes locally, and report the fix."
+   },
+   {
+    "key": "B",
+    "text": "Mark the test as skipped in the suite configuration and report the overall task as completed."
+   },
+   {
+    "key": "C",
+    "text": "Stop and tell the developer what blocks progress, what was tried, and what it needs to continue."
+   },
+   {
+    "key": "D",
+    "text": "Keep iterating on different code changes to the test and loader until the iteration limit is reached."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Inability to make meaningful progress is an escalation trigger. Claude should surface the blocker with what was attempted and what is needed so a human can unblock it, rather than burning effort or hiding the failure.",
+  "why_others_wrong": {
+   "D": "Repeating changes with the same result makes no progress and relies on a cap as the stop.",
+   "B": "Skipping the test hides the problem and misreports completion.",
+   "A": "Faking the credential makes the test pass without exercising the staging dependency, which hides the blocker and misreports the result."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (no meaningful progress)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:escalate-when-stuck",
+   "distractor:silent-suppression"
+  ],
+  "shuffled": true
+ }
+]

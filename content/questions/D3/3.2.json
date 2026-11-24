@@ -1,0 +1,480 @@
+[
+ {
+  "id": "D3-3.2-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team wrote a skill that maps all call sites of a deprecated API across the repository. Each run reads dozens of files and prints roughly 2,500 lines of findings. Developers invoke it mid-session while refactoring, and afterwards the main conversation is cluttered and Claude loses track of the refactor in progress. What is the best configuration change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the instructions into CLAUDE.md so the analysis is always loaded and no separate skill invocation step is needed by developers."
+   },
+   {
+    "key": "B",
+    "text": "Add context: fork to the skill's SKILL.md frontmatter so the analysis runs in an isolated subagent and only a summary returns."
+   },
+   {
+    "key": "C",
+    "text": "Reduce the skill's output by telling it in the prompt to print only the first 50 call sites it finds and then stop searching."
+   },
+   {
+    "key": "D",
+    "text": "Recreate the procedure as a single-file command in .claude/commands/ with the same body, so developers invoke it as a slash command."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "context: fork runs the skill in a separate subagent context, so verbose exploration output does not pollute the main conversation and the developer's refactor context stays intact. This is the intended use for skills with verbose or exploratory output.",
+  "why_others_wrong": {
+   "A": "Always-loaded memory would add the instructions to every session and does nothing to isolate the verbose output.",
+   "D": "A slash command is a valid packaging for the same procedure, but it still executes in the main conversation, so the 2,500 lines land there too.",
+   "C": "Truncating results would silently hide call sites and make the analysis incomplete."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:isolate-verbose-output",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your project has a skill invoked as /migrate-component that needs the name of the component to migrate. Developers frequently run it with no argument, and Claude then guesses a component or asks a vague question. You want the invocation to hint at the required parameter in the command picker. Which SKILL.md frontmatter field addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "argument-hint: [component-name]"
+   },
+   {
+    "key": "B",
+    "text": "description: Migrates the named component to the new UI library"
+   },
+   {
+    "key": "C",
+    "text": "allowed-tools: Read Grep Glob Edit Bash"
+   },
+   {
+    "key": "D",
+    "text": "context: fork (isolated subagent execution)"
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "argument-hint is the frontmatter field that shows developers what argument the skill expects, such as [component-name], when they invoke it without arguments. The other fields control isolation, tool access, and discovery text, not parameter prompting.",
+  "why_others_wrong": {
+   "D": "context: fork isolates execution in a subagent; it does not tell users what to type.",
+   "C": "allowed-tools concerns which tools may be used during the skill run, not the arguments.",
+   "B": "A description helps Claude decide when the skill applies but does not show a parameter placeholder."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-03",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team's repository includes a shared skill at .claude/skills/review-pr/SKILL.md. One developer prefers a stricter, longer checklist for her own use and wants to experiment without changing what teammates get when they pull. What should she do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Copy the skill into .claude/commands/ in the repository under a new name and run her stricter variant from there."
+   },
+   {
+    "key": "B",
+    "text": "Add her stricter checklist to the project's CLAUDE.md so it applies on top of the skill whenever the skill runs."
+   },
+   {
+    "key": "C",
+    "text": "Edit the shared SKILL.md directly and commit to a personal branch that teammates are asked not to merge."
+   },
+   {
+    "key": "D",
+    "text": "Create her variant under ~/.claude/skills/ with a different name, such as review-pr-strict, and use that."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Personal skills belong in ~/.claude/skills/, which is not shared via version control. Using a different name avoids colliding with the shared skill, so teammates' behavior is unaffected.",
+  "why_others_wrong": {
+   "C": "Modifies the shared artifact and depends on teammates avoiding a branch; error-prone and burdens humans.",
+   "B": "CLAUDE.md is always-loaded and shared; this would change behavior for everyone, not just her.",
+   "A": "Anything inside the repository's .claude/commands/ is delivered to the whole team when committed."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While generating boilerplate for a legacy service, your team has two pieces of guidance. First: 'All timestamps are stored and compared in UTC' applies to every file. Second: a 30-step checklist for scaffolding a new REST endpoint (routes, DTOs, tests, docs), needed a few times a week. How should each be placed?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Both as skills so nothing consumes context until a developer or Claude explicitly requests them."
+   },
+   {
+    "key": "B",
+    "text": "The UTC rule in CLAUDE.md as an always-loaded standard, and the scaffolding checklist in a skill invoked on demand."
+   },
+   {
+    "key": "C",
+    "text": "The scaffolding checklist in CLAUDE.md as an always-loaded section and the UTC rule in a skill that developers invoke before coding."
+   },
+   {
+    "key": "D",
+    "text": "Both in CLAUDE.md so they are always available in every session without any manual invocation or skill setup."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Universal, always-applicable standards belong in always-loaded memory (CLAUDE.md), whereas task-specific multi-step procedures are best as skills loaded on demand. This keeps routine context small and ensures the UTC rule is never forgotten.",
+  "why_others_wrong": {
+   "D": "Placing a long procedural checklist in always-loaded memory costs context in every session where it is irrelevant.",
+   "A": "A rule that must apply everywhere should not depend on someone invoking a skill.",
+   "C": "This inverts the correct placement: the universal rule would be optional and the occasional procedure always loaded."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:match-mechanism-to-need",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-05",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are authoring a code-explanation skill for Claude Code. You want its SKILL.md to declare that the skill is configured to work with the Read, Grep, and Glob tools while it runs, rather than relying on a sentence in the prompt body. Which frontmatter line configures this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "allowed-tools: Read Grep Glob"
+   },
+   {
+    "key": "B",
+    "text": "argument-hint: Read Grep Glob"
+   },
+   {
+    "key": "C",
+    "text": "context: Read Grep Glob"
+   },
+   {
+    "key": "D",
+    "text": "tools-permitted: Read Grep Glob"
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "allowed-tools is the SKILL.md frontmatter field for configuring tool access during a skill's execution. (Current docs describe it as pre-approving the listed tools for the invoking turn.) argument-hint and context serve other purposes, and tools-permitted is not a field.",
+  "why_others_wrong": {
+   "B": "argument-hint only displays a usage hint for arguments; it has no effect on tools.",
+   "D": "There is no tools-permitted frontmatter field.",
+   "C": "context accepts a mode such as fork, not a list of tools."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:nonexistent-feature",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-06",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While exploring an unfamiliar codebase, a developer discusses a design tradeoff with Claude for 20 minutes, then invokes /summarize-risks, a skill configured with context: fork. The skill's output ignores everything discussed and only restates generic risks. The skill body contains no reference to the conversation. What is the most likely cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The allowed-tools list on the skill is too short, so Claude cannot read the earlier discussion back out of the session transcript."
+   },
+   {
+    "key": "B",
+    "text": "The argument-hint field is missing, so Claude does not know which topic or design tradeoff was chosen for the summary."
+   },
+   {
+    "key": "C",
+    "text": "A forked skill runs in an isolated subagent context that does not see the main conversation, so needed details must be passed in explicitly."
+   },
+   {
+    "key": "D",
+    "text": "Forked skills only run after the main conversation has been compacted, which discards the detailed discussion and leaves only a short summary to work from."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "context: fork starts a fresh subagent whose prompt is the skill content; it does not inherit the main conversation. That is why it keeps output out of the main context, but it also means anything it needs must be supplied explicitly (in the arguments or skill body). If the skill depends on the discussion, it should not be forked or should take the relevant details as arguments.",
+  "why_others_wrong": {
+   "A": "Tool access has nothing to do with conversation history, which the forked context does not contain anyway.",
+   "B": "A hint helps users type an argument; it does not carry past conversation into the fork.",
+   "D": "Forked skills do not trigger or depend on compaction; this is an invented behavior."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:root-cause-before-fix",
+   "distractor:blames-wrong-component",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For CI-related work, a team wants a security-audit procedure available to every developer who clones the repo. A run reads many files and produces long intermediate output that should not clutter a developer's session, and only a concise result should come back. Which setup satisfies all of these requirements?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A skill in the repository's .claude/skills/ with context: fork in its frontmatter."
+   },
+   {
+    "key": "B",
+    "text": "A skill in the repository's .claude/skills/ without any frontmatter, relying on the user to scroll past the output."
+   },
+   {
+    "key": "C",
+    "text": "A skill in each developer's ~/.claude/skills/ with context: fork, distributed through the team wiki."
+   },
+   {
+    "key": "D",
+    "text": "A section in the root CLAUDE.md describing the audit steps for Claude to follow when asked."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A project-scoped skill is version-controlled and arrives with a clone, covering team-wide availability, and context: fork isolates the verbose intermediate output so only a concise result returns. Both requirements must be met.",
+  "why_others_wrong": {
+   "C": "Personal skills are not shared via version control, so availability depends on manual distribution.",
+   "D": "Always-loaded memory adds the steps to every session and the audit still runs in the main context.",
+   "B": "Without fork the verbose output lands in the main conversation, failing the isolation requirement."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer creates .claude/skills/release-notes.md, a single flat markdown file with the skill instructions and frontmatter. After restarting Claude Code, the skill does not appear. The repository already uses other skills that work. What is the most likely cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Skills can only be defined in ~/.claude/skills/ for personal use and are never discovered from a project directory, so shared skills live elsewhere."
+   },
+   {
+    "key": "B",
+    "text": "A project skill must be a directory named for the skill containing SKILL.md, such as .claude/skills/release-notes/SKILL.md."
+   },
+   {
+    "key": "C",
+    "text": "The skill must first be listed in the root CLAUDE.md with its file path before Claude Code will discover and load it."
+   },
+   {
+    "key": "D",
+    "text": "The frontmatter needs a version: field set to a semantic version before skills are registered at startup."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Skills are discovered as .claude/skills/<name>/SKILL.md. A flat file directly under .claude/skills/ does not match that structure. (Single-file markdown commands live in .claude/commands/.)",
+  "why_others_wrong": {
+   "A": "Project-level skills are supported and are the way to share skills with a team.",
+   "D": "No version field is required for discovery.",
+   "C": "Skills are discovered from their directories; they do not need to be registered in CLAUDE.md."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-09",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You are writing a SKILL.md for a team skill that performs a deep analysis of a module's dependencies. It must run in an isolated context so its working output does not fill the main conversation, and it must display a hint for the required module name when a developer types the command without arguments. Select TWO frontmatter settings you should use.",
+  "options": [
+   {
+    "key": "A",
+    "text": "allowed-tools: Read Grep Glob"
+   },
+   {
+    "key": "B",
+    "text": "description: Deep dependency analysis; takes the module name as its argument"
+   },
+   {
+    "key": "C",
+    "text": "separate-window: true"
+   },
+   {
+    "key": "D",
+    "text": "context: fork"
+   },
+   {
+    "key": "E",
+    "text": "argument-hint: [module-name]"
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "context: fork provides the isolated subagent context, and argument-hint shows the expected parameter. allowed-tools is a real field but addresses tool access, not isolation or hints; description tells Claude when the skill applies but shows no placeholder; separate-window is not a frontmatter field.",
+  "why_others_wrong": {
+   "A": "A valid field but it does not isolate output or show an argument hint.",
+   "C": "There is no separate-window field; isolation comes from context: fork.",
+   "B": "A description mentioning the argument helps discovery but does not render a parameter hint when the command is typed without arguments."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:use-documented-config",
+   "distractor:nonexistent-feature",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A team is deciding what belongs in CLAUDE.md versus in skills for their developer-productivity setup with Claude Code. Select TWO items that are better suited to on-demand skills than to always-loaded CLAUDE.md content.",
+  "options": [
+   {
+    "key": "A",
+    "text": "A verbose brainstorming workflow that explores several design options and should not pollute the main conversation."
+   },
+   {
+    "key": "B",
+    "text": "The convention that every exported function must carry a doc comment describing its parameters and return values."
+   },
+   {
+    "key": "C",
+    "text": "A step-by-step checklist for reviewing a database migration, needed only when a migration is being reviewed."
+   },
+   {
+    "key": "D",
+    "text": "A rule that all source files in the repository use UTF-8 encoding and LF line endings."
+   },
+   {
+    "key": "E",
+    "text": "The statement that the project targets Node 20 and TypeScript strict mode for all new code and tests."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "Task-specific procedures and exploratory or verbose workflows suit skills (the latter with context: fork), since they are only needed occasionally. Universal facts and conventions that apply to all work belong in always-loaded CLAUDE.md.",
+  "why_others_wrong": {
+   "D": "A universal file convention should always apply, so it belongs in always-loaded memory.",
+   "E": "Project-wide runtime and language settings are universal context for every task.",
+   "B": "A convention applying to all exported functions is a universal standard, not an occasional task."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills",
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:match-mechanism-to-need",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

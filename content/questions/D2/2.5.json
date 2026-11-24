@@ -1,0 +1,389 @@
+[
+ {
+  "id": "D2-2.5-01",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are about to change the signature of renewSubscription() in a legacy repository of roughly 3,000 files, and you need every call site first. Which approach is most effective?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use Grep to search the repository for the function name, then Read the matching files when you need surrounding context."
+   },
+   {
+    "key": "B",
+    "text": "Read the file that defines renewSubscription() and assume that its callers live in neighboring files in the same package or directory."
+   },
+   {
+    "key": "C",
+    "text": "Use Glob with a pattern containing the function name, such as **/*renewSubscription*, to find every file across all packages that calls it."
+   },
+   {
+    "key": "D",
+    "text": "Use Glob with a broad pattern to list all source files, then read each one in turn, looking for any calls to the function by name."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Grep searches file contents, which is exactly what finding callers requires. Reading only the matching files for context builds understanding incrementally instead of reading everything. Glob matches file paths, not code.",
+  "why_others_wrong": {
+   "D": "Listing and reading thousands of files is slow and floods context with irrelevant code.",
+   "B": "Callers are often far from the definition, so the assumption would miss call sites.",
+   "C": "Glob matches file path patterns and cannot find calls inside files."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:wrong-tool",
+   "grep-vs-glob"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-02",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To estimate test coverage, you want a list of every Jest test file across a monorepo's packages, and all of them follow the naming pattern *.test.tsx. Which built-in tool call is the best fit?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Glob with the file path pattern **/*.test.tsx across the monorepo."
+   },
+   {
+    "key": "B",
+    "text": "Read on the repository root directory to view its entries and then each package."
+   },
+   {
+    "key": "C",
+    "text": "Edit with a pattern that matches test file names across the packages."
+   },
+   {
+    "key": "D",
+    "text": "Grep searching file contents for the text .test.tsx in every package."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Glob performs file path pattern matching, which is exactly what finding files by naming convention requires. Grep searches inside files, Read opens a file, and Edit modifies text.",
+  "why_others_wrong": {
+   "D": "Grep looks for content inside files, so it would find mentions of the string rather than files with that name.",
+   "B": "Read is for reading file contents and does not enumerate a monorepo by pattern.",
+   "C": "Edit changes existing text; it does not search for files."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:wrong-tool",
+   "grep-vs-glob",
+   "recall"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A generated 120-line YAML file contains three service blocks that are identical character for character, and the file has no comments, anchors, or unique keys anywhere near any of them. You must change retries from 3 to 5 in only the second block. Edit fails because the target text matches more than once, and a retry that included ten extra surrounding lines on each side still matched all three blocks. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the same Edit again with the same target text in case the match is resolved differently on another attempt."
+   },
+   {
+    "key": "B",
+    "text": "Use Grep to confirm that exactly three matches exist, then rerun Edit with the original text now that the count is known."
+   },
+   {
+    "key": "C",
+    "text": "Read the whole file, then use Write to save the full content with only the second block changed, reproducing everything else exactly."
+   },
+   {
+    "key": "D",
+    "text": "Use Glob to look for another copy of the file or a template with unique content that can be edited instead."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Ladder: rung 1 is Edit with a unique anchor, rung 2 is Edit with more surrounding context (already tried; with no distinguishing lines nearby it cannot make the match unique), and rung 3 is the guide's fallback of Read plus Write of the full modified content. Write overwrites the whole file, so every other line must be reproduced exactly, which is why this is the last resort rather than the first.",
+  "why_others_wrong": {
+   "A": "An identical Edit will fail identically; the match is deterministic.",
+   "B": "Grep only confirms the three matches and does not create a unique anchor.",
+   "D": "Glob finds file names, not alternative content to edit."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You have just joined a team and must understand an unfamiliar codebase using built-in tools. In one module, public functions are re-exported by a barrel file under different names, so the original names do not appear at the call sites. Select TWO sound approaches.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use Glob with a pattern for all files and read the full listing into the main conversation before searching."
+   },
+   {
+    "key": "B",
+    "text": "Use Grep to find entry points such as route registrations, then Read the files they reference to follow imports and trace flows."
+   },
+   {
+    "key": "C",
+    "text": "Read the barrel file and the five largest files in the module, then treat the imports found there as the complete map of usages."
+   },
+   {
+    "key": "D",
+    "text": "Identify all the names the barrel file exports, then Grep for each exported name to find usages."
+   },
+   {
+    "key": "E",
+    "text": "Grep only for the original function names and conclude that no other callers exist when nothing more appears."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "D"
+  ],
+  "explanation": "Build understanding incrementally by searching for entry points and then reading just what is needed to follow the flow. When wrapper modules rename exports, first list the exported names and search each, otherwise usage under the new names is missed.",
+  "why_others_wrong": {
+   "C": "File size says nothing about which files call the exports, so this reads some code at random and presents an incomplete map as complete.",
+   "A": "A listing of all files is not an understanding of the code and adds noise.",
+   "E": "Searching only for original names misses callers using the re-exported names."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:incremental-exploration",
+   "distractor:wrong-tool",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The report-generation subagent must change a single sentence in an existing report file, and that sentence appears exactly once in the file. Which tool use is the most appropriate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Edit using the unique existing sentence as the match text and the new sentence as the replacement."
+   },
+   {
+    "key": "B",
+    "text": "Read the file, then use Write to save the full contents with the one sentence changed and every other line reproduced exactly."
+   },
+   {
+    "key": "C",
+    "text": "Glob the report directory to find the file and then treat the resulting path listing as the edit to apply."
+   },
+   {
+    "key": "D",
+    "text": "Grep for the sentence and let the matching output stand as the updated version of the file in the repository."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Edit is the targeted modification tool, replacing unique matched text in place. Because the sentence is unique, it applies cleanly without rewriting the rest of the file.",
+  "why_others_wrong": {
+   "B": "Read plus Write is the fallback when Edit cannot anchor a unique match; here it needlessly rewrites the whole file and risks altering other content.",
+   "D": "Grep only searches and does not change files.",
+   "C": "Glob only finds paths and does not change files."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:valid-not-first",
+   "recall"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-06",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The coordinator has a claim that cites a 4.2% churn figure, and the source is one of about 300 saved excerpts in a sources folder. A verification subagent must find which excerpts contain that figure. What is the most effective approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Grep the sources folder for the word churn alone, then treat every file it returns as containing the 4.2% figure."
+   },
+   {
+    "key": "B",
+    "text": "Read all 300 excerpts in order, one after another, and note down each place where the figure appears."
+   },
+   {
+    "key": "C",
+    "text": "Grep the sources folder for the figure or its phrase, then Read the matching excerpts for context."
+   },
+   {
+    "key": "D",
+    "text": "Glob the folder for file names containing the word churn, then open whichever files that pattern returns."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Finding where a specific figure or phrase appears is a content search, which is Grep's role. Reading only the matches then provides context for verification without loading every excerpt.",
+  "why_others_wrong": {
+   "D": "File names may not mention churn at all, and Glob cannot see file contents.",
+   "B": "Reading everything is slow and consumes context unnecessarily.",
+   "A": "Grep is the right tool, but the word churn alone matches excerpts that mention other figures, so treating every hit as a confirmation of 4.2% would verify the claim wrongly."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:wrong-tool",
+   "grep-vs-glob"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-07",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You must list every caller of renewSubscription() in a 3,000-file repository before changing its signature. A Grep for the name returned only the definition and two unit tests, yet production logs show it runs thousands of times a day with lines like 'job=plan_rollover handler=renewSubscription'. You already re-ran the Grep case-insensitively across all file types and got the same three hits. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Read the job dispatcher or handler registry that the logs point to, learn what string keys or aliases it registers handlers under, then Grep for those."
+   },
+   {
+    "key": "B",
+    "text": "Read every file in the billing package in directory order until a call to the function appears, and then continue to the next package."
+   },
+   {
+    "key": "C",
+    "text": "Run a third Grep with a looser regular expression matching any identifier that contains the letters renew, in any casing, across the repository."
+   },
+   {
+    "key": "D",
+    "text": "Use Glob with **/*renew* to list files whose names mention renewals, and treat each file returned as a caller of the function."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The repeated Grep is not failing because of casing or file type; the callers reach the function indirectly through a registry that uses a different key (plan_rollover), so the function name never appears at those sites. Reading the dispatcher reveals the real search terms, and Grep on those finds the call paths without reading the whole package. Loosening the name pattern cannot match a key that does not contain it.",
+  "why_others_wrong": {
+   "C": "A looser pattern on the same letters still cannot match a registry key such as plan_rollover that never contains them.",
+   "D": "Glob matches file names, and a file name mentioning renewals is not evidence that the file calls the function.",
+   "B": "Reading a whole package blindly is slow and floods context when the logs already point to the dispatcher."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:incremental-exploration",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-08",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A verification subagent must find which of about 300 saved excerpts contains the text 'Q3 revenue of $4.2M'. A teammate pasted that exact text from excerpt 117, so it is known to exist. The subagent's Grep for $4.2M over the sources folder returns zero matches, and retries with different casing and with absolute instead of relative folder paths return zero as well. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Search for spelled-out variants such as 'four point two million' and 'USD 4.2M' in case the excerpts use a different phrasing."
+   },
+   {
+    "key": "B",
+    "text": "Escape the special characters in the pattern, for example \\$4\\.2M, so that Grep matches them literally, then Read the matching excerpts."
+   },
+   {
+    "key": "C",
+    "text": "Switch to Glob with a pattern such as **/*4.2M* on the theory that Glob treats the dollar sign and dot as plain characters."
+   },
+   {
+    "key": "D",
+    "text": "Abandon Grep for this task and Read all 300 excerpts in order, since Grep appears unable to find figures reliably in this folder."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Grep patterns are regular expressions, so an unescaped dollar sign is an end-of-line anchor and the dot matches any character, which makes the pattern fail even though the text exists. The retries changed casing and paths, which were never the problem. Escaping the metacharacters fixes the actual cause with the same tool, and Read then provides context from the matches.",
+  "why_others_wrong": {
+   "C": "Glob matches file paths, not content, so it can never locate text inside an excerpt.",
+   "A": "The exact text is known to exist in excerpt 117, so guessing alternate phrasings ignores the real cause.",
+   "D": "Reading all 300 excerpts is slow and context-heavy when a corrected Grep pattern solves the problem directly."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-built-in-tool",
+   "distractor:valid-not-first",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "grep-vs-glob"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,393 @@
+[
+ {
+  "id": "D5-5.1-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support agent handles a 40-turn session about a damaged blender. Every 10 turns the harness condenses older turns into a rolling summary, and the summarizer prompt already says 'preserve every number, date and ID verbatim'. Early on the customer stated an order total of $64.50 and a delivery date of March 3. The turn-38 summary reads only 'customer received a damaged item and wants compensation', and the agent offers an $18.99 refund. Which change most reliably prevents this failure?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the summary length limit so the summarizer can keep more of each earlier turn in prose form, leaving more room for amounts and dates."
+   },
+   {
+    "key": "B",
+    "text": "Extract amounts, dates, order numbers and statuses into a structured case-facts block that is included in every prompt and kept outside the summarized history, so these values are never compressed."
+   },
+   {
+    "key": "C",
+    "text": "Store the full transcript in a database and give the agent a search_history tool it can call to look up earlier amounts when it needs them."
+   },
+   {
+    "key": "D",
+    "text": "Run the summarizer every 5 turns instead of every 10, so that each pass condenses fewer turns and keeps more detail from each of them."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The summarizer was already told to keep exact values and still flattened them, so more instructions or tuning of the summarizer will not make the outcome reliable. Transactional facts should live in a separate, structured case-facts block that is re-sent with every request and is never subject to summarization, which protects the values by construction.",
+  "why_others_wrong": {
+   "A": "A longer summary is still lossy prose; nothing guarantees the specific figures survive each compression pass.",
+   "C": "The agent has no reason to search for a figure it no longer knows it has lost, so retrieval depends on it noticing the gap; the facts are also still not in every prompt.",
+   "D": "More frequent passes mean more rounds of summarizing summaries, which compounds the loss of exact values rather than preventing it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (case-facts block)",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:persist-facts-outside-summary",
+   "distractor:wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In the support agent, each lookup_order call returns 41 fields (roughly 2,800 tokens), but the agent only ever needs status, line items, total, delivery date and return-window end date. In sessions with eight or more lookups, the agent starts contradicting details it retrieved earlier in the same session. Context usage logs show tool results make up most of the history. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Trim each lookup result to the relevant fields before it is appended to history, for example in a PostToolUse hook or the tool wrapper."
+   },
+   {
+    "key": "B",
+    "text": "Add a system prompt instruction telling the agent to ignore irrelevant order fields and rely only on status, items, total and dates when reasoning."
+   },
+   {
+    "key": "C",
+    "text": "Summarize the entire conversation, including tool results, after every lookup so that the history stays short and well under the context limit."
+   },
+   {
+    "key": "D",
+    "text": "Lower the automatic compaction threshold so older lookup results are condensed sooner and the live history stays comparatively short."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Tool results accumulate and consume tokens out of proportion to their relevance. Reducing each result to the handful of fields the task needs, before it enters the conversation, removes the noise at the source and leaves room for the details that matter. A PostToolUse hook can transform the result before the model processes it.",
+  "why_others_wrong": {
+   "D": "Earlier compaction still processes all 41 fields of every result and condenses them lossily, which can blur exactly the values the agent contradicts.",
+   "C": "Re-summarizing after every lookup risks compressing exact values into vague text, which is the failure being investigated.",
+   "B": "The tokens are still consumed and still crowd the history; telling the model to ignore fields does not remove them."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (trim verbose tool outputs)",
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:trim-tool-output",
+   "distractor:wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "In one session a customer raises three separate issues: a late delivery on order 5521, a duplicate $42.00 charge, and an address change. By turn 25 the agent mixes details between issues, for example applying the duplicate-charge amount to the late-delivery order. Select TWO changes that best address this problem.",
+  "options": [
+   {
+    "key": "A",
+    "text": "End the session after each issue and ask the customer to open a fresh chat for the next one."
+   },
+   {
+    "key": "B",
+    "text": "Condense older turns more aggressively so that the transcript stays short and each issue is easier to find."
+   },
+   {
+    "key": "C",
+    "text": "Keep a structured record per issue (issue ID, order number, amount, status) in a separate context layer that is injected into each prompt."
+   },
+   {
+    "key": "D",
+    "text": "Maintain a persistent case-facts block with the amounts, dates, order numbers and statuses, kept outside the summarized history."
+   },
+   {
+    "key": "E",
+    "text": "Instruct the agent to re-read the full transcript from the top before answering each new message."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Multi-issue sessions need structured, per-issue data persisted separately from the conversational history, plus transactional facts held in a block that is never summarized away. Both keep each issue's values explicit and attributable in every prompt, so the model does not have to recover them from a long or compressed transcript.",
+  "why_others_wrong": {
+   "E": "Re-reading a long transcript is exactly where middle-of-context details get missed; it does not make the facts explicit.",
+   "A": "This pushes the problem onto the customer and loses shared context between related issues.",
+   "B": "More aggressive condensation loses more specifics, making cross-issue mixups more likely."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (multi-issue sessions)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:persist-facts-outside-summary",
+   "distractor:valid-but-wrong-layer",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Early in a session a customer says a replacement must arrive before their daughter's birthday on the 14th and that they will not accept a refund instead. After several rounds of progressive summarization, the agent's context only says 'customer wants resolution of a delivery problem', and the agent offers a refund. Which fix addresses the cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Record customer-stated expectations and deadlines verbatim in the persistent case-facts block, alongside the transactional facts."
+   },
+   {
+    "key": "B",
+    "text": "Have the summarizer emit a dedicated customer-requirements paragraph on each pass, carried forward and rewritten at every later pass."
+   },
+   {
+    "key": "C",
+    "text": "Keep the full transcript in a searchable log and give the agent a tool to retrieve earlier turns whenever it needs them."
+   },
+   {
+    "key": "D",
+    "text": "Have the agent ask the customer to restate their preferred outcome and deadline before it offers any resolution to the case."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Progressive summarization condenses customer-stated expectations along with numbers and dates. Capturing them verbatim in a case-facts block that is included in every prompt keeps them intact regardless of how older turns are compressed.",
+  "why_others_wrong": {
+   "D": "This makes the customer repeat themselves and does not fix how the system stores their requirement.",
+   "B": "A paragraph rewritten on every pass is still produced by the summarizer, so the constraint can be paraphrased away like the rest of the history.",
+   "C": "Retrieval only helps if the agent realizes it has lost the requirement, and the requirement is still not present in every prompt."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (progressive summarization risks)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:persist-facts-outside-summary",
+   "distractor:wrong-layer",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A synthesis agent receives nine subagent reports (about 14,000 tokens) concatenated in the order they finished. The headline conclusion of the final brief ignores a finding in reports four to six that contradicts it; when the same finding is shown alone, the agent uses it correctly. What change is most likely to fix this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the synthesis agent once per report and concatenate the nine per-report conclusions into the final brief."
+   },
+   {
+    "key": "B",
+    "text": "Shuffle report order on each run and merge the briefs produced by several runs into one consolidated final brief for the user."
+   },
+   {
+    "key": "C",
+    "text": "Tell the synthesis agent in its prompt to weigh every report equally and not to skip any section, especially the middle reports."
+   },
+   {
+    "key": "D",
+    "text": "Put a key-findings summary at the start of the aggregated input and organize the detailed reports under explicit section headers."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Models attend most reliably to the beginning and end of long inputs and may omit what sits in the middle. Leading with a key-findings summary and giving the detail clear section headers puts the important content where it is reliably used and makes the rest navigable.",
+  "why_others_wrong": {
+   "C": "An instruction to be thorough does not change where information sits in a long input; it is a weak prompt-only fix.",
+   "B": "Shuffling and merging adds complexity and variance without addressing the positional weakness.",
+   "A": "Per-report synthesis never places a contradicting finding next to the conclusion it contradicts, so the cross-report conflict cannot be resolved."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (lost in the middle)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:key-info-at-edges",
+   "distractor:wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In a long Claude Code session, the developer's first message said: 'Never edit anything under /generated; those files are rebuilt by codegen.' Hours later, after automatic compaction, Claude edits a file in /generated. The team wants the rule to hold across compaction and across future sessions. What is the most durable fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude to confirm the rule aloud after each compaction before it continues working on any further edits in the repository."
+   },
+   {
+    "key": "B",
+    "text": "Run /compact with a custom instruction to preserve the /generated rule each time the session needs to be compacted."
+   },
+   {
+    "key": "C",
+    "text": "Put the rule in the project CLAUDE.md, which is loaded into context on every request rather than only early history."
+   },
+   {
+    "key": "D",
+    "text": "Repeat the instruction manually in a new message every thirty minutes of the session so it stays near the recent end of context."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Instructions given early in a conversation may not survive compaction, since older history is summarized. Persistent rules belong in CLAUDE.md, which is loaded into context on every request and also applies to later sessions. (If a rule must be guaranteed rather than followed, a hook would add enforcement, but among these options CLAUDE.md is the durable fix.)",
+  "why_others_wrong": {
+   "D": "Manual repetition depends on the developer remembering and is not durable across sessions.",
+   "A": "Confirmation after compaction relies on the already-lost instruction being recalled; it adds a step without persisting the rule.",
+   "B": "A focus instruction only helps for compactions the developer triggers by hand, not for automatic ones, and it does nothing for the next session."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop",
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "heuristic:persist-facts-outside-summary",
+   "distractor:right-tool-wrong-layer",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-07",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "While fixing flaky tests, Claude Code runs the full suite through Bash. Each run prints about 9,000 lines, though the useful part is typically three to ten failing test names and their assertion messages. After five iterations Claude's replies start ignoring decisions made earlier in the session. What is the best way to keep the session coherent?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use /clear after every run and then re-describe the task and all earlier decisions from scratch in the next message."
+   },
+   {
+    "key": "B",
+    "text": "Have Claude read the whole log file after each run so that no failing test or stack trace is overlooked."
+   },
+   {
+    "key": "C",
+    "text": "Filter the test run so only failing test names and assertion messages reach the conversation."
+   },
+   {
+    "key": "D",
+    "text": "Run /compact after every test run with no focus instruction, so earlier output is condensed before the next iteration starts."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Verbose tool output accumulates and crowds out earlier decisions. Filtering the output down to the relevant fields before it enters context keeps history small and focused, so earlier reasoning stays reachable.",
+  "why_others_wrong": {
+   "B": "Reading the full log brings the same verbose content into context, repeating the problem.",
+   "A": "Clearing discards all accumulated decisions, trading one loss of context for a worse one.",
+   "D": "Each 9,000-line dump still enters context before it is condensed, and an unfocused summary may blur the very decisions that were being lost."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "heuristic:trim-tool-output",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In an extraction pipeline, a validation agent has a tight context budget (about 8,000 tokens). The upstream extraction agent returns, for each of 60 fields, its full reasoning chain plus verbatim source paragraphs. The validation agent's input is truncated and it misses the document totals. What is the best modification?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Insert an additional agent between the two stages that rewrites the upstream output into a short prose summary and passes only that to validation."
+   },
+   {
+    "key": "B",
+    "text": "Have the upstream agent return structured data (values, page or section citations, relevance scores) instead of reasoning and source text."
+   },
+   {
+    "key": "C",
+    "text": "Drop the citations from the upstream output, since field values alone are enough for validation and take far fewer tokens."
+   },
+   {
+    "key": "D",
+    "text": "Truncate each reasoning chain to its first 200 tokens and keep the verbatim source paragraphs in the upstream output."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "When downstream agents have limited context budgets, upstream agents should return compact structured data (key facts, citations, relevance scores) rather than verbose content or reasoning chains. That preserves what validation needs, including provenance, at a fraction of the tokens.",
+  "why_others_wrong": {
+   "D": "Sixty fields of verbatim paragraphs plus partial reasoning still overflow the budget, and truncation cuts reasoning at arbitrary points.",
+   "A": "A prose rewrite adds a stage and tends to lose exact values and structure, which is the risk of lossy summaries.",
+   "C": "Removing citations discards provenance that validation and reviewers rely on."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (structured data between agents)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:structured-upstream-output",
+   "distractor:over-engineered",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

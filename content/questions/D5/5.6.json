@@ -1,0 +1,402 @@
+[
+ {
+  "id": "D5-5.6-01",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Subagents were already told to list their source URLs at the end of each summary. The final report still contains figures such as 'the market grew 35%' with no source, because synthesis merged and compressed the summaries into prose and the URL lists no longer line up with specific claims. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Instruct synthesis to keep each summary's URL list next to the paragraphs it merges from that summary, and to avoid reordering them."
+   },
+   {
+    "key": "B",
+    "text": "Re-run web search for every sentence of the final report to find a source for each claim, then attach the top result."
+   },
+   {
+    "key": "C",
+    "text": "Have synthesis delete any claim it cannot attribute to a listed URL and shorten the report accordingly before release."
+   },
+   {
+    "key": "D",
+    "text": "Have subagents output structured claim-source mappings (claim, source, supporting excerpt) and require synthesis to preserve them."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Fix ladder: rung 1 is a source list per summary, already tried; it breaks when synthesis compresses text because claims and sources are no longer paired. Rung 2 is structured claim-source mappings that survive synthesis. Rung 3 is adding publication dates and methodological context to each mapping so conflicts and recency can be handled.",
+  "why_others_wrong": {
+   "A": "Keeping lists adjacent still leaves a list per paragraph rather than a source per claim, and merging claims from several summaries breaks even that adjacency.",
+   "B": "Searching again after synthesis is costly and may attribute claims to different sources than the ones used.",
+   "C": "Deleting unattributed claims loses real findings that only lost their mapping."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (claim-source mappings)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:preserve-provenance",
+   "distractor:valid-but-not-first",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two credible sources disagree on a statistic: a national statistics office reports unemployment of 4.1% from a household survey, while a think tank reports 5.3% using a broader definition. The brief will be an exhibit in a legal filing that opposing counsel will check line by line, and the research window has closed. What should the synthesis agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Report only the national statistics office's figure, since an official source carries more authority in a legal filing."
+   },
+   {
+    "key": "B",
+    "text": "Present both figures with source attribution and each source's methodology, noting that they conflict."
+   },
+   {
+    "key": "C",
+    "text": "Report the more recent figure as the answer, since newer data is usually more reliable than older data."
+   },
+   {
+    "key": "D",
+    "text": "Report the average of the two figures as the best estimate and cite both sources in a footnote."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Picking the newer or more official figure can be reasonable for casual use, but a document that opposing counsel will check line by line needs traceability and no research remains to adjudicate. Annotating the conflict with source attribution and methodological context lets the reader decide and avoids arbitrarily choosing a winner.",
+  "why_others_wrong": {
+   "C": "Recency does not say which definition is appropriate, and it hides the disagreement.",
+   "D": "An average blends two different definitions into a number neither source reported.",
+   "A": "Authority is a judgment the reader should make with full information; it also drops the other credible source."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (annotate conflicts with attribution)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:annotate-conflicts",
+   "distractor:arbitrary-winner",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-03",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A pipeline extracts company headcount from annual filings. For one company, a FY2021 filing gives 1,200 employees and a FY2024 filing gives 1,850. The pipeline flags these as conflicting and sends about 40 such cases a day to review, almost all of which turn out to be ordinary growth over time. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Carry the fiscal period or data-collection date with each value so temporal differences are not flagged as conflicts."
+   },
+   {
+    "key": "B",
+    "text": "Average the values from all filings for the company and report that single figure as the current headcount."
+   },
+   {
+    "key": "C",
+    "text": "Keep whichever filing the pipeline processed last and discard the other value to avoid sending the case to review."
+   },
+   {
+    "key": "D",
+    "text": "Flag a conflict only when the change exceeds the typical annual growth for the company's industry, and review those cases."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The values describe different points in time. Carrying dates with each extracted value lets the system treat them as a time series and flag only genuine conflicts for the same period.",
+  "why_others_wrong": {
+   "C": "Processing order is arbitrary and discards valid history.",
+   "B": "An average of values from different years is meaningless.",
+   "D": "An industry growth cutoff is a guess that would pass real same-period conflicts and still flag fast-growing firms; it does not address the cause, which is missing dates."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (temporal data requires dates)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:require-dates",
+   "distractor:arbitrary-winner",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A document-analysis step extracts monthly_rent for a property from an original lease ($3,900) and from a later amendment ($4,200). The pipeline currently keeps whichever document was processed last. Which redesign best fits preserving provenance and handling uncertainty?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep the value from the most recently dated document and drop the earlier one, since later amendments normally supersede the lease."
+   },
+   {
+    "key": "B",
+    "text": "Keep the value from the document whose extraction received the higher model confidence score for monthly_rent."
+   },
+   {
+    "key": "C",
+    "text": "Set the field to null whenever two documents disagree, and leave the conflict unrecorded in the output record."
+   },
+   {
+    "key": "D",
+    "text": "Include both values, annotated with source document and date, and let the coordinator reconcile them before synthesis."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "When sources disagree, the analysis should include the conflicting values with attribution (document and date) rather than choose arbitrarily, and the coordinator decides how to reconcile before synthesis. Here the amendment may legitimately supersede the lease, which only the annotations make visible.",
+  "why_others_wrong": {
+   "A": "A date rule is often right, but it silently discards the original value and the basis for the choice, and some amendments cover only part of the term or a different unit.",
+   "C": "Nulling the field discards both values and the fact that a conflict exists.",
+   "B": "Model confidence says nothing about which document is authoritative."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (conflicting values annotated)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:annotate-conflicts",
+   "distractor:arbitrary-winner",
+   "distractor:confidence-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-05",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A final research report mixes market-size statistics, news coverage and technical findings. Reviewers complain that contested figures read as settled and that everything is presented in one uniform bullet style. Select TWO changes that best address these complaints.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Render content by type: financial data as tables, news as prose, and technical findings as structured lists."
+   },
+   {
+    "key": "B",
+    "text": "Add sections separating well-established from contested findings, keeping each source's characterization and methodological context."
+   },
+   {
+    "key": "C",
+    "text": "Present every item in the same bullet format for consistency across the whole report, regardless of content type."
+   },
+   {
+    "key": "D",
+    "text": "Remove source excerpts and keep only the claims, to reduce the report's length and make it faster to read."
+   },
+   {
+    "key": "E",
+    "text": "Replace each pair of conflicting figures with a single consensus figure computed as their mean value."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "Separating established from contested findings, with source characterizations and methodology kept, addresses the first complaint. Rendering each content type in an appropriate form, rather than one uniform format, addresses the second.",
+  "why_others_wrong": {
+   "C": "A uniform format is the stated complaint.",
+   "E": "A mean hides the disagreement and creates a number no source reported.",
+   "D": "Dropping excerpts removes the provenance that lets readers judge the claims."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:annotate-conflicts",
+   "distractor:arbitrary-winner",
+   "distractor:loses-provenance"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "An extraction pipeline condenses facts from 30 research PDFs into a summary table, and downstream users cannot trace figures back or tell survey data from estimates or old data from new. Select TWO changes that best restore traceability.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Store only the final summarized value for each figure and discard the intermediate evidence to keep the table compact."
+   },
+   {
+    "key": "B",
+    "text": "Include the publication or data-collection date and methodological context (survey versus estimate) with each value."
+   },
+   {
+    "key": "C",
+    "text": "Append a single bibliography of all 30 PDFs at the end of the table instead of attaching sources to each value."
+   },
+   {
+    "key": "D",
+    "text": "Add a model-generated confidence number to each value in place of any source location or document reference."
+   },
+   {
+    "key": "E",
+    "text": "Attach a claim-source mapping (document, page, supporting excerpt) to each value and preserve it through every downstream step."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Per-value claim-source mappings preserve attribution through compression, while dates and methodological context let readers interpret the figures and avoid reading differences in time or method as contradictions.",
+  "why_others_wrong": {
+   "A": "Discarding evidence is exactly what destroys traceability.",
+   "D": "A confidence number does not tell users where a figure came from.",
+   "C": "A single bibliography does not map any claim to its source."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (provenance, dates, methodological context)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:preserve-provenance",
+   "distractor:loses-provenance",
+   "distractor:confidence-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Subagents now return claim-source mappings with publication dates and methodology notes. In one run, two subagents returned mappings for EV market share: 11.2% (industry association, survey, 2023) and 14.8% (analyst firm, shipments-based, 2024). The synthesis input trace shows both mappings arrived intact, but the final report states only 14.8%. Synthesis's instructions include 'when two claims address the same metric, keep the most recent one to avoid redundancy'. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have subagents add more detailed methodology notes to each mapping so that the difference between the figures is documented in more depth."
+   },
+   {
+    "key": "B",
+    "text": "Add a verifier agent that reads the final report and checks each figure against the original source pages for accuracy."
+   },
+   {
+    "key": "C",
+    "text": "Change the synthesis instruction so that claims on the same metric are kept together with their sources, dates and methods, and differences are annotated."
+   },
+   {
+    "key": "D",
+    "text": "Dispatch another subagent to find a third source for EV market share, and report the figure that two of the three sources agree on."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Provenance survived to synthesis; the loss happens because the dedupe rule discards the older claim and with it the conflict. The two figures differ in date and method, which the reader needs to see. Synthesis should preserve both with attribution and annotate the difference rather than select a winner.",
+  "why_others_wrong": {
+   "A": "The methodology notes already reached synthesis intact; adding more detail upstream does not change a rule that drops one claim.",
+   "D": "A third source may help later, but majority voting still picks a winner and hides the disagreement, and the dedupe rule would remain.",
+   "B": "A verifier would confirm that 14.8% matches its source page, which it does; it would not notice the omitted conflicting claim."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (annotate conflicts, methodological context)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:annotate-conflicts",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-08",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The extraction schema was updated to carry a date with every extracted headcount, but the daily 40 false conflict flags between different years' filings did not go away. Sampled records show every headcount value stamped with the same date, which is the day the pipeline ran, regardless of which filing it came from. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Extract the fiscal period or reporting date stated in each source filing, and use that as the value's date instead of the processing timestamp."
+   },
+   {
+    "key": "B",
+    "text": "Add a reviewer step that checks each flagged pair and tags it as growth or genuine conflict before it is shown to analysts."
+   },
+   {
+    "key": "C",
+    "text": "Keep only the value with the latest processing timestamp for each company so that no two values remain to be compared."
+   },
+   {
+    "key": "D",
+    "text": "Raise the conflict threshold so that only differences above 50% between same-day values are flagged for human review."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The date field exists but holds the wrong thing: a processing timestamp says when the pipeline ran, not which period the value describes. Every value therefore appears to come from the same moment and gets flagged as a same-period conflict. The date must come from the source document so that temporal differences are recognized.",
+  "why_others_wrong": {
+   "D": "A numeric threshold suppresses real conflicts and leaves the mislabeled dates in place.",
+   "C": "Processing time is arbitrary here; this discards valid history and the provenance of the other value.",
+   "B": "Manual tagging only recreates by hand what correct dates would do automatically, and keeps the daily review load."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (temporal data requires dates)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:require-dates",
+   "distractor:shifts-burden-to-humans",
+   "distractor:arbitrary-winner"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,536 @@
+[
+ {
+  "id": "D2-2.1-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent's lookup_order tool has the one-line description 'Looks up an order.' Logs show that for customers asking about orders older than 90 days, the tool returns an empty list, and the agent then tells about 11% of these customers that their order does not exist. In reality, orders older than 90 days live in an archive and are only returned when include_archived is set to true. What is the most effective first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a pagination cursor to lookup_order so that customers with long order histories can fetch their results across several pages."
+   },
+   {
+    "key": "B",
+    "text": "Wrap lookup_order in retry logic that repeats the same query up to three times with backoff before the agent reports that no order was found."
+   },
+   {
+    "key": "C",
+    "text": "Document the 90-day archive boundary and the include_archived parameter in the tool description, with an example call for older orders and a note that an empty live result may mean the order is archived."
+   },
+   {
+    "key": "D",
+    "text": "Add a classifier that estimates order age from the order number and routes older orders to a separate archive-lookup agent with its own tools."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Tool descriptions are the primary way the model learns what a tool does, including its edge cases and boundaries. The agent cannot know about the archive threshold or the parameter unless the description says so. Documenting the boundary and giving an example is the cheapest change that addresses the stated cause.",
+  "why_others_wrong": {
+   "B": "Repeating an identical query returns the same empty list because the data is simply not in the live index; this treats a knowledge gap as a transient failure.",
+   "A": "Pagination is a real feature but addresses a different failure (long result sets); the problem here is that the agent does not know archived orders exist behind a parameter.",
+   "D": "A classifier plus a second agent is an over-engineered routing layer built before fixing the obvious cause, an under-specified description."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:wrong-layer",
+   "edge-cases-in-description"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-02",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your research system, the web search subagent has two tools: analyze_content, described as 'Analyzes content and returns key information', and analyze_document, described as 'Analyzes a document and returns key information'. The first is meant for fetched HTML pages and the second for uploaded PDFs. The subagent's system prompt already contains a sentence telling it to use analyze_content for fetched web pages and analyze_document only for PDFs, yet traces still show analyze_document being called on fetched web pages roughly 40% of the time, producing parsing failures. Which change most directly fixes the misrouting?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Force analyze_content with tool_choice on every subagent request so the model can no longer pick the document-oriented tool for fetched pages."
+   },
+   {
+    "key": "B",
+    "text": "Rename analyze_content to a purpose-specific name such as extract_web_results and rewrite both descriptions to state distinct inputs, outputs, and boundaries."
+   },
+   {
+    "key": "C",
+    "text": "Move the existing routing sentence to the top of the subagent system prompt and add two worked examples of fetched pages, leaving the tool names and descriptions exactly as they are."
+   },
+   {
+    "key": "D",
+    "text": "Remove one of the two tools entirely and have the coordinator classify each input as web page or PDF before delegating any analysis step to the subagent."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Descriptions and names are the primary signal the model uses to select a tool, and here they are nearly identical, so selection is close to a coin flip. A prompt sentence already exists and has not worked, so the cause lies in the tool definitions. Renaming to reflect purpose and rewriting descriptions to differentiate inputs, outputs, and boundaries removes the overlap at its source.",
+  "why_others_wrong": {
+   "C": "This strengthens a prompt-level patch that has already proved insufficient, while the two ambiguous definitions, which are the primary selection signal, stay unchanged.",
+   "D": "Removing a tool and adding coordinator-side classification changes the architecture and loses a capability to avoid fixing two descriptions.",
+   "A": "Forcing a tool is a real mechanism, but a forced selection removes the model's choice on every request, so uploaded PDFs would also go to the HTML tool; it does not clarify what either tool is for."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-design-hygiene",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your document analysis subagent exposes a single analyze_document tool with a free-text task parameter. Depending on the phrasing of that parameter it extracts figures, writes summaries, or checks a claim against a source, and it always returns unstructured prose. The synthesis agent frequently receives a summary when it asked for verification, and it cannot reliably parse the results. Which redesign best addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a post-processing step that parses the prose output into structured fields using a second model call before the results reach the synthesis agent."
+   },
+   {
+    "key": "B",
+    "text": "Split it into purpose-specific tools such as extract_data_points, summarize_content, and verify_claim_against_source, each with a defined input and output contract."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples to the subagent prompt showing the exact task phrases that trigger each of the three behaviors, plus a reminder to keep the phrasing consistent across turns."
+   },
+   {
+    "key": "D",
+    "text": "Keep the single tool but have it call an internal model to guess which of the three jobs each request intends, then format the prose reply to match."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A generic tool with an overloaded free-text parameter forces the model to encode intent in wording and forces downstream agents to parse prose. Splitting it into purpose-specific tools gives each a clear description, a defined input schema, and a predictable output contract, which improves both selection and downstream use. The guide's recommendation is exactly this split of a generic tool into purpose-specific tools with defined input/output contracts, and the current docs likewise favor clear, well-scoped contracts for each action a tool performs.",
+  "why_others_wrong": {
+   "C": "Few-shot examples can make the phrasing more consistent but leave the unstructured output and the ambiguous interface in place.",
+   "A": "Parsing prose after the fact adds cost and a new failure point instead of fixing the interface that produces unstructured output.",
+   "D": "Internal intent guessing hides the same ambiguity inside the tool and adds an extra model call; it does not create explicit contracts."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-design-hygiene",
+   "distractor:over-engineered",
+   "distractor:right-tool-wrong-layer",
+   "source-basis:guide",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The support agent's lookup_order tool is described only as 'Retrieves order details.' Transcripts show it being called with carrier tracking numbers (which it does not accept) and, in some conversations, being used when the customer actually wants money back. Which TWO changes to the tool definition most directly improve selection and correct use?",
+  "options": [
+   {
+    "key": "A",
+    "text": "State the accepted input, an order ID such as ORD- followed by 8 digits, and note that tracking numbers are not accepted."
+   },
+   {
+    "key": "B",
+    "text": "State the boundary: the tool only reads order status and line items, and refunds are performed by process_refund."
+   },
+   {
+    "key": "C",
+    "text": "Split lookup_order into lookup_order_by_email and lookup_order_by_phone so that each tool takes just one kind of customer identifier."
+   },
+   {
+    "key": "D",
+    "text": "Expand the description to list every field in the returned order object, with its type and a sample value for each of them."
+   },
+   {
+    "key": "E",
+    "text": "Add a routing classifier in front of the agent that picks a tool from the customer message before the model ever sees the tool definitions."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "Descriptions drive tool selection, and good ones include input formats, examples, edge cases, and boundaries with neighboring tools. Documenting the accepted ID format with an example fixes the bad inputs, and stating that the tool is read-only and that refunds belong to process_refund fixes the cross-tool confusion.",
+  "why_others_wrong": {
+   "D": "Documenting return fields is a good practice for output understanding, but neither observed failure involves misreading the output; it fixes neither the bad inputs nor the refund confusion.",
+   "E": "A separate classifier is an over-engineered layer that bypasses the model's tool-selection mechanism instead of improving the definitions it uses.",
+   "C": "Splitting by identifier type is a different design change that does nothing for tracking-number inputs or the refund-versus-lookup boundary."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-05",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your developer-productivity agent has custom MCP tools find_definition and find_usages, both described as 'Finds code locations.' Each takes a symbol name, but in 30% of calls the agent passes a file path such as src/billing/invoice.ts, and the tool rejects it. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tighten the symbol parameter's JSON Schema with a pattern that rejects values containing slashes, so path-like arguments fail validation faster."
+   },
+   {
+    "key": "B",
+    "text": "Merge both tools into one code_search tool with a single free-text query parameter that accepts either paths or symbols and returns mixed results."
+   },
+   {
+    "key": "C",
+    "text": "Add a pre-call hook that sends every argument to a second model call that converts file paths into symbol names before the tool runs, on every invocation."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite each description to state the expected input format with example queries, what is returned, and how it differs from its sibling."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The model has only the names and descriptions to infer what to pass. Specifying input formats with example queries, the shape of the output, and the boundary with the sibling tool gives it what it needs to choose and call correctly. This is the proportionate fix for under-specified descriptions.",
+  "why_others_wrong": {
+   "A": "The tool already rejects paths; a stricter pattern only changes how fast the rejection happens and tells the agent nothing about what each tool expects.",
+   "B": "A merged free-text tool recreates the ambiguity and hides the contract, trading two clear purposes for one vague one.",
+   "C": "A model-based argument rewriter is extra infrastructure that papers over an interface the descriptions could have clarified."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:right-tool-wrong-layer",
+   "input-formats"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are rewriting the description of process_refund so the support agent calls it only when appropriate and never confuses it with lookup_order. Which candidate description is the strongest?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Refunds a delivered order up to its paid total. Input: order_id (ORD- plus 8 digits), amount in USD. Returns refund_id or a policy error. Not for status checks; use lookup_order."
+   },
+   {
+    "key": "B",
+    "text": "Refund tool for the billing system. Accepts parameters and returns a status. Call this tool whenever the customer message contains the word refund, regardless of order state or amount."
+   },
+   {
+    "key": "C",
+    "text": "Handles payment operations including refunds, charges, credits, and adjustments. Input varies by operation. Returns a result object describing what happened, including any errors."
+   },
+   {
+    "key": "D",
+    "text": "Issues refunds to customers for orders. Takes an order ID and an amount and returns a confirmation. Use it whenever a customer seems unhappy with a purchase or mentions being charged."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The strongest description states what the tool does, its input formats, what it returns, and where its boundary lies relative to a neighboring tool. The correct option covers all of these. The others are vague about inputs, trigger on keywords or sentiment, or blur the purpose.",
+  "why_others_wrong": {
+   "D": "It triggers on a vague emotional cue rather than a clear condition and omits input format details and boundaries.",
+   "B": "It keys selection on a keyword and gives no parameter formats, outputs, or boundaries.",
+   "C": "It bundles unrelated operations behind variable inputs, creating the same generic-tool ambiguity that causes misrouting."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-design-hygiene",
+   "distractor:wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-07",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The search subagent has web_search and search_internal_reports, both described as 'Searches for information on a topic.' Traces show it uses web_search for questions about the company's own published reports about 60% of the time and misses relevant internal findings. Which change should you make first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a routing layer that classifies every query as internal or public before the subagent runs any search, then dispatches to one tool."
+   },
+   {
+    "key": "B",
+    "text": "Raise the subagent's turn limit so misrouted searches have more turns in which to be noticed and corrected before the final answer."
+   },
+   {
+    "key": "C",
+    "text": "Remove web_search from the subagent and run internal search on every query, falling back to the web only if the internal search fails."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite both descriptions to state what each searches, what it returns, and when to use it versus the other, with example queries."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Overlapping descriptions are the cause, so differentiating them is the cheapest fix aimed at that cause. Stating corpus, return format, and a boundary with example queries lets the model choose reliably between the two tools. The other options add infrastructure, remove capability, or just allow more wasted turns.",
+  "why_others_wrong": {
+   "A": "A classifier is an over-engineered routing layer added before the basic fix of clarifying the descriptions.",
+   "C": "This changes system behavior and removes public-web coverage when the problem is only ambiguity between two tools.",
+   "B": "More turns do not address why the wrong tool is selected; they only allow more wasted calls."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:valid-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-08",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A new engineer on your support-agent team asks what the model relies on most when it decides between get_customer, lookup_order, process_refund, and escalate_to_human on a given turn. Which answer is accurate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Where the example conversations are placed in the system prompt relative to the tool definitions block."
+   },
+   {
+    "key": "B",
+    "text": "The tool function names alone, since descriptions and parameter text are mostly ignored during selection."
+   },
+   {
+    "key": "C",
+    "text": "The tool descriptions, including purpose, when to use the tool, and what each parameter means."
+   },
+   {
+    "key": "D",
+    "text": "The order in which the tools appear in the tools array, with earlier tools generally preferred over later ones."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Tool descriptions are the primary mechanism the model uses to select tools, which is why minimal descriptions lead to unreliable selection among similar tools. Well-written descriptions explain purpose, boundaries, and parameters. Names and ordering are secondary.",
+  "why_others_wrong": {
+   "D": "Array order is not the selection mechanism; relying on it would make behavior fragile.",
+   "B": "Names help but descriptions carry the detail needed to separate similar tools.",
+   "A": "System prompt wording can influence behavior, but it is not the primary selection signal and can even create unwanted associations."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-design-hygiene",
+   "recall"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-09",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your developer-productivity agent has two custom tools: summarize_code, which summarizes a single file, and summarize_module, which summarizes an entire package. Both descriptions read 'Summarizes code,' and the agent regularly passes a package path to the file-level tool. Select TWO changes that best eliminate the overlap.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Instruct the agent in the system prompt to call both tools on every request and then compare the outputs before answering."
+   },
+   {
+    "key": "B",
+    "text": "Add ten more narrowly named summarization tools for edge cases while leaving the existing two tools unchanged."
+   },
+   {
+    "key": "C",
+    "text": "Merge both into one tool and have it guess the intended scope from the length of the path argument it receives."
+   },
+   {
+    "key": "D",
+    "text": "Rename the tools so each name states its distinct scope, for example one for a single file and one for a whole package."
+   },
+   {
+    "key": "E",
+    "text": "In each description, state the scope, the input format, and when to call the sibling tool instead."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Ambiguous names and near-identical descriptions are the cause. Renaming to reflect distinct purposes and writing descriptions that spell out scope, inputs, and the boundary with the sibling tool removes the overlap at its source.",
+  "why_others_wrong": {
+   "C": "Guessing scope from path length is brittle logic and hides the ambiguity instead of resolving it.",
+   "B": "Adding more tools increases selection ambiguity and leaves the original confusion untouched.",
+   "A": "Calling both tools every time doubles cost and does not teach the model which tool fits which input."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:tool-design-hygiene",
+   "distractor:wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-10",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your process_refund description clearly says it handles eligible refunds under $500, yet traces show that 70% of small duplicate-charge cases are handed to escalate_to_human instead. The system prompt contains the instruction: 'For any customer message mentioning a payment problem, transfer the case to a human specialist.' What is the most effective first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the process_refund trigger conditions out of the tool description and into the system prompt, so that all routing rules live in a single place."
+   },
+   {
+    "key": "B",
+    "text": "Revise the system prompt so escalation applies only to explicit human requests and policy gaps, replacing the blanket payment-keyword transfer rule with a pointer to process_refund for eligible refunds under $500."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples of duplicate-charge conversations that end in a process_refund call to the system prompt, keeping the transfer rule as it is."
+   },
+   {
+    "key": "D",
+    "text": "Add a classifier that detects duplicate-charge messages and bypasses the model's tool choice for those cases, calling process_refund directly."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A keyword-sensitive system prompt instruction can override otherwise clear tool descriptions and create an unintended association between payment wording and escalation. The cause is in the prompt, so reviewing and rewording that instruction is the proportionate first fix. Richer descriptions or extra machinery will not beat an explicit blanket rule.",
+  "why_others_wrong": {
+   "A": "The description is already clear; relocating its content leaves the conflicting blanket transfer rule in the same prompt, so nothing changes.",
+   "D": "A classifier bypasses the model and adds infrastructure when an incorrect prompt rule is the root cause.",
+   "C": "Few-shot examples are a valid technique, but they sit next to an explicit instruction that contradicts them; the conflicting rule is the cause and it would remain."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:root-cause",
+   "distractor:over-engineered",
+   "distractor:right-tool-wrong-layer",
+   "keyword-sensitive-prompt",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-11",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The escalate_to_human tool is described only as 'Escalates a case.' Review shows the agent calls it after a single failed lookup that a retry would have fixed, and human agents often receive escalations with no customer ID or summary. What is the most effective first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a hook that blocks escalate_to_human until the agent has made at least three other tool calls in the conversation, whatever the case type."
+   },
+   {
+    "key": "B",
+    "text": "Add a pre-call hook that rejects any escalate_to_human call that is missing a customer ID, so humans never receive an escalation without one."
+   },
+   {
+    "key": "C",
+    "text": "Remove the tool and instruct the agent to end its final reply with a message asking a human to take over, summarizing the case in prose."
+   },
+   {
+    "key": "D",
+    "text": "Expand the description with when to use it, when not to, and the required fields such as customer ID, summary, and recommended action."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The description is the main lever for how and when a tool is used. Spelling out appropriate triggers, situations where it should not be used, and the fields expected in the call addresses both observed problems with one low-cost change.",
+  "why_others_wrong": {
+   "A": "An arbitrary call-count gate does not express the real criteria and can delay legitimate escalations.",
+   "B": "A validation hook is a real mechanism but covers only the missing-ID symptom; it does nothing about the premature escalations after a single fixable failure.",
+   "C": "Removing the tool loses a structured handoff path and leaves humans with even less reliable context."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:right-tool-wrong-layer",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ }
+]

@@ -1,0 +1,351 @@
+[
+ {
+  "id": "D5-5.5-01",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A mortgage-document extraction pipeline reports 97% field accuracy overall on 2,000 labeled documents. Leadership proposes auto-approving all high-confidence extractions and cutting human review. The document mix is 80% typed forms, 12% scans and 8% handwritten notes. What should be done first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Approve the change, since 97% exceeds the 95% target and the sample of 2,000 documents is large enough to trust."
+   },
+   {
+    "key": "B",
+    "text": "Hand-check a random 50 of the 2,000 documents, and approve the change if every one of them was extracted correctly."
+   },
+   {
+    "key": "C",
+    "text": "Break accuracy down by document type and by field to see whether weak segments hide behind the aggregate."
+   },
+   {
+    "key": "D",
+    "text": "Re-measure overall accuracy on a larger random sample drawn in the same document mix to tighten the estimate."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "An aggregate figure can mask poor performance on specific document types or fields, here the small scan and handwritten segments. Accuracy should be validated by segment before automating, so that reductions in review do not remove oversight exactly where errors concentrate.",
+  "why_others_wrong": {
+   "A": "The aggregate is dominated by typed forms and cannot show how the small segments perform.",
+   "D": "A larger sample in the same mix yields a more precise aggregate that still hides the segments.",
+   "B": "A random 50 would hold only about four handwritten notes and six scans, too few to say anything about those segments, and it is still an aggregate check."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (aggregate accuracy masks segments)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:segment-accuracy-before-automation",
+   "distractor:valid-but-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-02",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Extractions with confidence of 0.9 or higher are auto-approved, about 24,000 a month. The team wants an ongoing error-rate estimate for these and a way to catch new error patterns. The review team of three people each handle about 100 documents a day, and low-confidence flagged items already fill most of that time. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have reviewers check every high-confidence extraction for a month so the team obtains an exact error rate for each segment."
+   },
+   {
+    "key": "B",
+    "text": "Re-run the model on the high-confidence items and treat agreement between the runs as the accuracy estimate for each."
+   },
+   {
+    "key": "C",
+    "text": "Draw a stratified random sample of high-confidence extractions across document types and fields for human review."
+   },
+   {
+    "key": "D",
+    "text": "Review only the low-confidence extractions that are already being routed to humans and extrapolate from those results."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Reviewing everything would give exact numbers, but about 24,000 items against roughly 300 reviews a day, most already spoken for, is infeasible. A stratified random sample of the high-confidence output measures error rates per segment at an affordable cost and can reveal novel error patterns that confidence alone hides.",
+  "why_others_wrong": {
+   "D": "Low-confidence items say nothing about how accurate the auto-approved ones are.",
+   "A": "It exceeds reviewer capacity by a wide margin.",
+   "B": "Agreement between runs of the same model shares the same blind spots and is not validation against ground truth."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (stratified random sampling)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:stratified-sampling",
+   "distractor:over-resourced",
+   "distractor:valid-but-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-03",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Before reducing human review of high-confidence extractions, the team wants to be sure automation is safe. Select TWO actions that best support that decision.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep reviewing a stratified random sample of high-confidence extractions after automation starts, to track errors."
+   },
+   {
+    "key": "B",
+    "text": "Confirm that the model's self-reported document-level confidence averages above 0.9 across the validation sample."
+   },
+   {
+    "key": "C",
+    "text": "Label a random sample drawn from all documents and report the single overall accuracy figure with its confidence interval."
+   },
+   {
+    "key": "D",
+    "text": "Check once that the aggregate accuracy exceeds the target, then stop monitoring to save reviewer time."
+   },
+   {
+    "key": "E",
+    "text": "Compute accuracy by document type and by field on a labeled validation set before automating."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "E"
+  ],
+  "explanation": "Segment-level accuracy on labeled data shows where automation is safe, and continued stratified sampling of high-confidence output tracks drift and catches new error types after automation begins.",
+  "why_others_wrong": {
+   "B": "A high average self-reported confidence does not measure accuracy.",
+   "C": "Random labeling on all documents is sound practice, but reporting one overall figure still lets small weak segments hide behind the typed-form majority.",
+   "D": "A one-off aggregate check misses segment weaknesses and any later drift."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:segment-accuracy-before-automation",
+   "heuristic:stratified-sampling",
+   "distractor:confidence-proxy",
+   "distractor:valid-but-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-04",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Reviewers can handle 300 documents a day, but 1,100 extractions are flagged each day. Select TWO routing rules that make the best use of limited reviewer attention.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Prioritize extractions where the source documents contain ambiguous or contradictory values for the same field."
+   },
+   {
+    "key": "B",
+    "text": "Prioritize documents with the highest page counts, since longer documents are more likely to contain errors."
+   },
+   {
+    "key": "C",
+    "text": "Review flagged documents in arrival order until daily capacity is exhausted, then carry the rest over to tomorrow."
+   },
+   {
+    "key": "D",
+    "text": "Use calibrated field-level confidence scores (validated on labeled data) and route fields below their thresholds to review."
+   },
+   {
+    "key": "E",
+    "text": "Route only documents whose single uncalibrated document-level confidence is under 0.5, ignoring field-level scores entirely."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Calibrated field-level confidence points reviewers at the fields most likely to be wrong, and ambiguous or contradictory sources are where an automatic answer is least trustworthy. Together they spend limited capacity where it matters most.",
+  "why_others_wrong": {
+   "C": "Arrival order ignores risk, so capacity is spent on easy items while risky ones wait.",
+   "B": "Page count is a weak proxy that has not been validated against actual errors.",
+   "E": "An uncalibrated document-level score hides which fields are doubtful and its threshold is arbitrary."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (field-level confidence, routing)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:calibrated-field-confidence",
+   "distractor:confidence-proxy",
+   "distractor:arbitrary-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-05",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team auto-approves any extracted field with confidence of 0.9 or more. An audit found auto-approved tax_amount values were wrong 9% of the time, so the global threshold was raised to 0.95; tax_amount is still wrong about 9% of the time while invoice_date at 0.95 is correct 99.5% of the time. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send every document that contains a tax_amount field to permanent human review and leave the other thresholds unchanged."
+   },
+   {
+    "key": "B",
+    "text": "Raise the global threshold again to 0.99 for every field and re-audit the auto-approved output next month."
+   },
+   {
+    "key": "C",
+    "text": "Replace field-level scores with a single document-level vote across three extraction runs of the same model."
+   },
+   {
+    "key": "D",
+    "text": "Calibrate thresholds per field on a labeled validation set, with a stricter cutoff for tax_amount."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Fix ladder: rung 1 is a global threshold, already tried and shown too blunt. Rung 2 is per-field thresholds calibrated against a labeled validation set, since confidence means different things for different fields. Rung 3 is sending fields that cannot reach the target accuracy at any threshold to permanent human review, which is only warranted once calibration shows tax_amount cannot be made safe.",
+  "why_others_wrong": {
+   "B": "Another blunt global change either leaves tax_amount unsafe or sends many well-performing fields to review needlessly.",
+   "A": "Permanent review may end up right, but it is premature before calibration shows whether any threshold makes tax_amount reliable, and it is applied to whole documents rather than the one field.",
+   "C": "A document-level vote loses the field-level view and shares the model's blind spots."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (calibrate on labeled validation sets)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:calibrated-field-confidence",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-06",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The pipeline has shown stable 98% accuracy on sampled documents for months. A new vendor's invoice layout starts arriving, and its extractions still receive high confidence scores. How should the team detect any problem early?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep stratified random sampling of high-confidence extractions, with vendor or layout as a stratum."
+   },
+   {
+    "key": "B",
+    "text": "Recalibrate confidence using only the existing labeled set from before the new layout appeared in the pipeline."
+   },
+   {
+    "key": "C",
+    "text": "Raise the review threshold for every document type until the new layout is better understood by the team."
+   },
+   {
+    "key": "D",
+    "text": "Track the new layout's average confidence against the historical average and investigate if it drops noticeably."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Stratified sampling of high-confidence output, including new segments as their own strata, detects novel error patterns that confidence scores and the aggregate would hide. Labeled samples from the new layout can then drive recalibration.",
+  "why_others_wrong": {
+   "D": "The stem says confidence stays high on the new layout, so a confidence trend can look healthy while values are wrong; it is not a measurement of accuracy.",
+   "C": "A blanket threshold increase burdens reviewers on all types without measuring the new layout.",
+   "B": "The old labeled set contains none of the new layout, so it cannot reveal its problems."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (detect novel error patterns)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:stratified-sampling",
+   "distractor:confidence-proxy",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-07",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team samples 400 auto-approved invoices a month, stratified by document type (five types, sized in proportion to volume), and has measured 98.6% accuracy for months. Finance then reports wrong totals on euro invoices that use comma decimals. Those come from a single supplier, make up about 0.5% of volume, and sit inside the largest 'invoice' stratum, so the monthly sample holds about two of them. What is the most effective fix to the sampling design?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add supplier or layout as a stratum and oversample small strata so that each gets enough reviewed items to estimate its error rate."
+   },
+   {
+    "key": "B",
+    "text": "Lower the auto-approve confidence cutoff for all invoices so that more of them are routed to human review each month."
+   },
+   {
+    "key": "C",
+    "text": "Ask the model to audit its own approved invoices and list any whose number formats look unusual for review."
+   },
+   {
+    "key": "D",
+    "text": "Double the monthly sample to 800 invoices, still stratified by document type in proportion to volume."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The sampling exists but its strata are too coarse: the failing segment is too small to appear in a proportional sample, so the aggregate stays healthy. Defining strata that expose such segments, with oversampling so small ones have enough items, lets per-segment error rates be measured. Larger proportional samples still yield only a handful of items from a 0.5% segment.",
+  "why_others_wrong": {
+   "D": "Doubling a proportional sample yields about four items from the supplier, still too few to measure anything, and it doubles the review cost.",
+   "B": "A broader threshold cut sends a lot of reliable output to reviewers without measuring the failing segment, and the confidence on the failing invoices may be high anyway.",
+   "C": "The model's self-audit shares the blind spot that produced the error and is not validation against ground truth."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (stratified random sampling, detect novel error patterns)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:stratified-sampling",
+   "distractor:valid-but-not-first",
+   "distractor:confidence-proxy"
+  ],
+  "shuffled": true
+ }
+]
