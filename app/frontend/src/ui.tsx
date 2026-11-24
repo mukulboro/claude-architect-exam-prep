@@ -193,6 +193,21 @@ export function Drawer({ open, onClose, title, side = 'right', children, id }: {
   )
 }
 
+export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel }: {
+  open: boolean; title: string; children?: ReactNode; confirmLabel: string; cancelLabel?: string; onConfirm: () => void; onCancel: () => void
+}) {
+  return (
+    <Drawer open={open} onClose={onCancel} title={title} side="center">
+      {children}
+      <div className="mock-nav-actions">
+        <button type="button" className="btn btn-secondary" data-autofocus onClick={onCancel}>{cancelLabel}</button>
+        <span className="grow" />
+        <button type="button" className="btn btn-primary" onClick={onConfirm}>{confirmLabel}</button>
+      </div>
+    </Drawer>
+  )
+}
+
 export function useMedia(q: string) {
   const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
   useEffect(() => {

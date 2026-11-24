@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { api, get, put } from '../api'
 import { Load, useAsync } from '../util'
-import { Callout, Icon, PageHead, Segmented } from '../ui'
+import { Callout, ConfirmDialog, Icon, PageHead, Segmented } from '../ui'
 import { useTheme } from '../theme'
 import type { ThemeChoice } from '../theme'
 
@@ -23,18 +23,29 @@ export default function Settings() {
     a.click(); URL.revokeObjectURL(a.href)
     setMsg({ tone: 'success', text: 'Backup file downloaded.' })
   }
+  const [pending, setPending] = useState<unknown>(null)
+  const doImport = async () => {
+    const json = pending; setPending(null)
+    try {
+      await api('/import', { method: 'POST', body: json })
+      setMsg({ tone: 'success', text: 'Import complete.' })
+    } catch (e) { setMsg({ tone: 'danger', text: 'Import failed: ' + (e as Error).message }) }
+  }
   const imp = async (f: File | undefined) => {
     if (!f) return
     try {
       const json = JSON.parse(await f.text())
-      if (!window.confirm('Importing REPLACES all current progress with the contents of this file. Continue?')) return
-      await api('/import', { method: 'POST', body: json })
-      setMsg({ tone: 'success', text: 'Import complete.' })
+      setPending(json)
+      return
     } catch (e) { setMsg({ tone: 'danger', text: 'Import failed: ' + (e as Error).message }) }
     if (file.current) file.current.value = ''
   }
   return (
     <div>
+      <ConfirmDialog open={pending != null} title="Replace all progress?" confirmLabel="Replace progress" cancelLabel="Keep current progress"
+        onCancel={() => setPending(null)} onConfirm={doImport}>
+        <p>Importing REPLACES all current progress with the contents of this file.</p>
+      </ConfirmDialog>
       <PageHead title="Settings" />
       {msg && <div role="status"><Callout tone={msg.tone} icon={msg.tone === 'success' ? 'check' : 'alert'}>{msg.text}</Callout></div>}
       <div className="cols-2">

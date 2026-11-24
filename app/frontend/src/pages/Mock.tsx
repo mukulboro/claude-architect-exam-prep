@@ -5,7 +5,7 @@ import type { Breakdown, MockData, MockRow, MockState, Report } from '../types'
 import { usePrefs } from '../prefs'
 import { Load, Md, fmtClock, fmtMs, fmtPct, useAsync, useKeys } from '../util'
 import Options, { Explain, StyleBadges, keyToOption } from './Options'
-import { Callout, Chip, Drawer, EmptyState, ErrorState, Icon, PageHead, Progress, Segmented, Skeleton, useMedia } from '../ui'
+import { Callout, Chip, ConfirmDialog, Drawer, EmptyState, ErrorState, Icon, PageHead, Progress, Segmented, Skeleton, useMedia } from '../ui'
 
 
 export function MockHome() {
@@ -83,6 +83,7 @@ export function MockRun() {
   const [review, setReview] = useState(false)
   const [err, setErr] = useState('')
   const [finishing, setFinishing] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const stRef = useRef(st); stRef.current = st
   const remRef = useRef(0)
   const qStart = useRef(Date.now())
@@ -249,8 +250,18 @@ export function MockRun() {
           <div className="mock-nav-actions">
             <button type="button" className="btn btn-secondary" onClick={() => setReview(false)}><Icon name="left" size={18} />Back to the exam</button>
             <span className="grow" />
-            <button type="button" className="btn btn-primary btn-lg" disabled={finishing} onClick={() => { if (window.confirm('Finish the exam and see results? This cannot be undone.')) finish() }}>{finishing ? 'Finishing…' : 'Finish exam'}</button>
+            <button type="button" className="btn btn-primary btn-lg" disabled={finishing} onClick={() => setConfirmOpen(true)}>{finishing ? 'Finishing…' : 'Finish exam'}</button>
           </div>
+          <ConfirmDialog open={confirmOpen} title="Finish the exam?" confirmLabel="Finish exam" cancelLabel="Keep working"
+            onCancel={() => setConfirmOpen(false)} onConfirm={() => { setConfirmOpen(false); finish() }}>
+            <p>You will see your results right away. This cannot be undone.</p>
+            <div className="review-stats">
+              <div><b>{nAns}</b><span className="muted">answered</span></div>
+              <div><b>{unanswered.length}</b><span className="muted">not answered</span></div>
+              <div><b>{flagged.length}</b><span className="muted">flagged</span></div>
+            </div>
+            {unanswered.length > 0 && <p className="small muted">Unanswered questions count as wrong.</p>}
+          </ConfirmDialog>
         </section>
       ) : (
         <div className="mock-lay">
@@ -347,7 +358,7 @@ export function MockReport() {
             </div>
           </section>
           <div className="grid">
-            <section className="card" aria-labelledby="pd-h"><div className="card-title"><h2 id="pd-h">By domain</h2></div><BarTable rows={r.per_domain} label={x => `Domain ${x.domain}`} /></section>
+            <section className="card" aria-labelledby="pd-h"><div className="card-title"><h2 id="pd-h">By domain</h2></div><BarTable rows={r.per_domain} label={x => x.name ? `Domain ${x.domain}: ${x.name}` : `Domain ${x.domain}`} /></section>
             <section className="card" aria-labelledby="ps-h"><div className="card-title"><h2 id="ps-h">By scenario</h2></div><BarTable rows={r.per_scenario} label={x => x.name ?? scenName(String(x.scenario)) ?? String(x.scenario)} /></section>
           </div>
           {items.data && styleRows.some(x => x.total > 0) && (

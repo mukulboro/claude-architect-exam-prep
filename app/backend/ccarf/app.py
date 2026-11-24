@@ -314,6 +314,9 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         names = {s["id"]: s["name"] for s in rep["scenarios"]}
         for s in rep.get("per_scenario", []):
             s["name"] = names.get(s.get("scenario"), s.get("scenario"))
+        dn = {d["id"]: d.get("name") for d in syllabus().get("domains", [])}
+        for d in rep.get("per_domain", []):
+            d["name"] = dn.get(d.get("domain")) or f"Domain {d.get('domain')}"
         return rep
 
     @app.post("/api/mock/start")

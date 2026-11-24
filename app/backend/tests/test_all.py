@@ -244,6 +244,8 @@ def test_v2_mock_shapes_and_scale(env):
     rep = c.post(f"/api/mock/{mid}/finish", json={}).json()
     assert 0 <= rep["raw_pct"] <= 1 and all(0 <= d["pct"] <= 1 for d in rep["per_domain"] + rep["per_scenario"])
     assert rep["scenarios"] == m["scenarios"]
+    assert rep["per_domain"] and all(d["name"] == f"D{d['domain']}" for d in rep["per_domain"])
+    assert all(d["name"] for d in c.get(f"/api/mock/{mid}/report").json()["per_domain"])
     assert c.get(f"/api/mock/{mid}/report").json()["scenarios"] == m["scenarios"]
     assert c.get("/api/mocks").json()[0]["raw_pct"] == rep["raw_pct"]
     d = c.get("/api/dashboard").json()
