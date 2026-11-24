@@ -313,3 +313,52 @@ def test_missing_guide_and_official(env):
     (env[1] / "exam-guide.pdf").write_bytes(b"%PDF-1.4")
     assert c.get("/api/health").json()["guide_pdf"] is True
     assert c.get("/api/guide.pdf").status_code == 200
+
+
+# ---- timezone ----
+@pytest.fixture
+def tzclient(env, monkeypatch):
+    import ccarf.app as appmod
+    monkeypatch.setattr(appmod, "_TZ_OVERRIDE", None)
+    monkeypatch.setattr(appmod, "now_utc", lambda: datetime(2026, 1, 10, 18, 30, tzinfo=timezone.utc))  # 00:15 Jan 11 in Kathmandu
+    cl = client(env)
+    c = connect(str(env[0] / "app.db"))
+    aid = c.execute("INSERT INTO attempts(kind,started_at) VALUES('practice','2026-01-10T17:00:00.000Z')").lastrowid
+    for at in ("2026-01-10T17:00:00.000Z", "2026-01-10T18:20:00.000Z"):  # local Jan 10 22:45 and Jan 11 00:05 in NPT
+        c.execute("INSERT INTO answers(attempt_id,question_id,selected,correct,time_spent_ms,flagged,answered_at) VALUES(?,?,?,1,0,0,?)",
+                  (aid, "T-1", '["A"]', at))
+    c.commit(); c.close()
+    cl.put("/api/settings", json={"exam_date": "2026-01-20"})
+    return cl
+
+
+def test_tz_utc_vs_kathmandu(tzclient, monkeypatch):
+    monkeypatch.setenv("TZ", "UTC")
+    d = tzclient.get("/api/dashboard").json()
+    assert (d["streak_days"], d["today"]["questions_done"], d["days_to_exam"]) == (1, 2, 10)
+    monkeypatch.setenv("TZ", "Asia/Kathmandu")
+    d = tzclient.get("/api/dashboard").json()
+    assert (d["streak_days"], d["today"]["questions_done"], d["days_to_exam"]) == (2, 1, 9)
+
+
+def test_tz_invalid_env_falls_back(tzclient, monkeypatch):
+    import ccarf.app as appmod
+    monkeypatch.setenv("TZ", "Not/AZone")
+    assert appmod.effective_tz_name() == "UTC"
+    assert tzclient.get("/api/dashboard").json()["today"]["questions_done"] == 2
+
+
+def test_tz_setting_overrides_env(tzclient, monkeypatch):
+    monkeypatch.setenv("TZ", "UTC")
+    assert tzclient.get("/api/settings").json()["timezone"] is None
+    r = tzclient.put("/api/settings", json={"timezone": "Asia/Kathmandu"})
+    assert r.status_code == 200 and r.json()["timezone"] == "Asia/Kathmandu"
+    assert tzclient.get("/api/dashboard").json()["streak_days"] == 2
+    assert tzclient.put("/api/settings", json={"timezone": None}).json()["timezone"] is None
+    assert tzclient.get("/api/dashboard").json()["streak_days"] == 1
+
+
+@pytest.mark.parametrize("bad", ["Mars/Base", "", 5, "../etc/passwd"])
+def test_tz_setting_validation(tzclient, bad):
+    assert tzclient.put("/api/settings", json={"timezone": bad}).status_code == 400
+    assert tzclient.get("/api/settings").json()["timezone"] is None

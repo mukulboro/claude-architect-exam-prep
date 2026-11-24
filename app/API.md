@@ -14,7 +14,7 @@ questions(id pk, json, domain, task_statement, scenario, difficulty, type, sourc
 
 ## Endpoints (JSON). Question objects sent to the client NEVER contain answer_keys/explanation/why_others_wrong unless returned by POST /api/answers (practice) or a finished-mock report.
 - GET /api/health → {ok:true, questions:n, flashcards:n}
-- GET/PUT /api/settings {exam_date:"YYYY-MM-DD"|null}
+- GET/PUT /api/settings {exam_date:"YYYY-MM-DD"|null, timezone:"Asia/Kathmandu"|null (IANA; 400 if invalid; overrides env `TZ`, default UTC; all day boundaries — streak, today counts, plan date, days_to_exam, flashcard due — use this zone; stored timestamps stay UTC)}
 - GET /api/syllabus → domains with tasks each: {id,title,status,last_reviewed,question_count,accuracy|null,has_note}
 - GET /api/notes/{task} → {task,title,domain,markdown,status}; PUT /api/notes/{task}/status {status} (sets last_reviewed=now)
 - GET /api/questions?tag=<e.g. style:fix-ladder|style:tie-breaker|heuristic:...>&domain=&task=&scenario=&difficulty=&filter=all|unseen|missed|flagged|weak&limit=&shuffle=1 → {total, items:[stripped question]}  (`missed`=last answer wrong; `flagged`=flagged in last answer; `weak`=wrong OR confidence=1 OR correct with confidence<=2 recently)

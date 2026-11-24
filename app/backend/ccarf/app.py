@@ -2,7 +2,8 @@ import json
 import logging
 import os
 import random
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request
@@ -18,14 +19,60 @@ STRIP = ("answer_keys", "explanation", "explanation_simple", "why_others_wrong",
 NOTE_STATUSES = ("not_started", "studying", "solid")
 
 
+
 def strip(q: dict) -> dict:
     out = {k: v for k, v in q.items() if k not in STRIP}
     out["style"] = [t.split(":", 1)[1] for t in q.get("tags", []) if isinstance(t, str) and t.startswith("style:")]
     return out
 
 
+_TZ_OVERRIDE: str | None = None  # settings key `timezone`; wins over env TZ
+
+
+def _zone(name: str | None):
+    try:
+        return ZoneInfo(name) if name else None
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return None
+
+
+def valid_zone(name) -> bool:
+    return isinstance(name, str) and bool(name.strip()) and _zone(name.strip()) is not None
+
+
+def env_tz_name() -> str:
+    n = os.environ.get("TZ", "").strip() or "UTC"
+    if _zone(n) is None:
+        log.warning("invalid TZ %r, falling back to UTC", n)
+        return "UTC"
+    return n
+
+
+def effective_tz_name() -> str:
+    return _TZ_OVERRIDE if _TZ_OVERRIDE and valid_zone(_TZ_OVERRIDE) else env_tz_name()
+
+
+def get_tz():
+    return _zone(effective_tz_name()) or ZoneInfo("UTC")
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def local_date(iso: str | None) -> date | None:
+    """Stored UTC ISO timestamp -> local calendar date."""
+    dt = parse_iso(iso)
+    return dt.astimezone(get_tz()).date() if dt else None
+
+
 def today() -> date:
-    return datetime.now(timezone.utc).date()
+    return now_utc().astimezone(get_tz()).date()
+
+
+def day_start_iso(d: date) -> str:
+    """UTC ISO string of local midnight starting day `d` (comparable with stored timestamps)."""
+    return datetime.combine(d, time.min, tzinfo=get_tz()).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
 def create_app(data_dir: str | None = None, content_dir: str | None = None, static_dir: str | None = None) -> FastAPI:
@@ -52,6 +99,18 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             c.close()
 
     D = Depends(get_db)
+
+    def refresh_tz():
+        global _TZ_OVERRIDE
+        c = connect(db_path)
+        try:
+            r = c.execute("SELECT value FROM settings WHERE key='timezone'").fetchone()
+            v = json.loads(r["value"]) if r else None
+        finally:
+            c.close()
+        _TZ_OVERRIDE = v if valid_zone(v) else None
+
+    refresh_tz()
 
     # ---------- helpers ----------
     def scen_objs(ids):
@@ -86,7 +145,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         """Ordered {qid: reason}: wrong (latest) > correct w/ confidence<=2 > SR due for previously-wrong (1,3,7 d)."""
         rows = latest_answers(c)
         t1, t2, t3 = [], [], []
-        now = datetime.now(timezone.utc)
+        now = now_utc()
         for r in rows:
             conf = r["confidence"]
             if not r["correct"]:
@@ -114,7 +173,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
 
     def task_stats(c) -> dict:
         """per task: answered, accuracy (latest answer per question, recency-weighted 0.5**(age/14d))."""
-        now = datetime.now(timezone.utc)
+        now = now_utc()
         acc = {}
         for r in latest_answers(c):
             age = max(0.0, (now - (parse_iso(r["answered_at"]) or now)).total_seconds() / 86400)
@@ -126,7 +185,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         return {t: {"answered": n, "accuracy": round(s / w, 4) if w else None, "domain": d} for t, (s, w, n, d) in acc.items()}
 
     def domain_stats(c) -> dict:
-        now = datetime.now(timezone.utc)
+        now = now_utc()
         acc = {}
         for r in latest_answers(c):
             age = max(0.0, (now - (parse_iso(r["answered_at"]) or now)).total_seconds() / 86400)
@@ -145,8 +204,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         c.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(val)))
 
     def practice_attempt(c) -> int:
-        d = today().isoformat()
-        r = c.execute("SELECT id FROM attempts WHERE kind='practice' AND substr(started_at,1,10)=? ORDER BY id LIMIT 1", (d,)).fetchone()
+        d = day_start_iso(today())
+        r = c.execute("SELECT id FROM attempts WHERE kind='practice' AND started_at>=? ORDER BY id LIMIT 1", (d,)).fetchone()
         if r:
             return r["id"]
         return c.execute("INSERT INTO attempts(kind,started_at) VALUES('practice',?)", (now_iso(),)).lastrowid
@@ -169,7 +228,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
     @app.get("/api/settings")
     def get_settings(c=D):
         return {"exam_date": setting(c, "exam_date"), "readiness_target": setting(c, "readiness_target", 75),
-                "simple_mode": bool(setting(c, "simple_mode", False))}
+                "simple_mode": bool(setting(c, "simple_mode", False)), "timezone": setting(c, "timezone")}
 
     @app.put("/api/settings")
     def put_settings(body: dict = Body(...), c=D):
@@ -188,6 +247,15 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             if not isinstance(body["simple_mode"], bool):
                 raise HTTPException(422, "simple_mode must be boolean")
             set_setting(c, "simple_mode", body["simple_mode"])
+        if "timezone" in body:
+            global _TZ_OVERRIDE
+            v = body["timezone"]
+            if v is not None and not valid_zone(v):
+                raise HTTPException(400, "timezone must be a valid IANA zone name (e.g. Asia/Kathmandu) or null")
+            v = v.strip() if v else None
+            set_setting(c, "timezone", v)
+            _TZ_OVERRIDE = v
+            c.execute("DELETE FROM study_plan WHERE plan_date=?", (today().isoformat(),))
         return get_settings(c)
 
     # ---------- syllabus / notes ----------
@@ -469,7 +537,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         if not isinstance(g, int) or not 0 <= g <= 5:
             raise HTTPException(422, "grade must be int 0..5")
         ease, iv, reps, lapses = logic.sm2(r["ease"], r["interval_days"], r["repetitions"], r["lapses"], g)
-        due = (datetime.now(timezone.utc) + timedelta(days=iv)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        due = day_start_iso(today() + timedelta(days=iv)) if iv >= 1 else now_iso()  # due at local midnight
         c.execute("UPDATE flashcards SET ease=?,interval_days=?,repetitions=?,lapses=?,due_at=?,last_reviewed=? WHERE id=?",
                   (ease, iv, reps, lapses, due, now_iso(), fid))
         return {"id": fid, "ease": ease, "interval_days": iv, "repetitions": reps, "lapses": lapses, "due_at": due}
@@ -530,16 +598,16 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             return (s.get("accuracy") if s.get("accuracy") is not None else 0.5, -tasks[t]["weight"])
         weakest = [{"task": t, "title": tasks[t]["title"], "accuracy": ts.get(t, {}).get("accuracy"),
                     "answered": ts.get(t, {}).get("answered", 0)} for t in sorted(tasks, key=key)[:5]]
-        days = {r[0] for r in c.execute("SELECT DISTINCT substr(answered_at,1,10) FROM answers")}
+        days = {local_date(r[0]) for r in c.execute("SELECT DISTINCT answered_at FROM answers")}
         d, streak = today(), 0
-        if d.isoformat() not in days:
+        if d not in days:
             d -= timedelta(days=1)
-        while d.isoformat() in days:
+        while d in days:
             streak += 1
             d -= timedelta(days=1)
-        done_today = c.execute("SELECT COUNT(*) FROM answers WHERE substr(answered_at,1,10)=?", (today().isoformat(),)).fetchone()[0]
+        done_today = c.execute("SELECT COUNT(*) FROM answers WHERE answered_at>=?", (day_start_iso(today()),)).fetchone()[0]
         pl = get_plan(c)
-        hist = [{"id": r["id"], "date": (r["finished_at"] or r["started_at"])[:10], "raw_pct": jl(r["report"])["raw_pct"]}
+        hist = [{"id": r["id"], "date": local_date(r["finished_at"] or r["started_at"]).isoformat(), "raw_pct": jl(r["report"])["raw_pct"]}
                 for r in c.execute("SELECT * FROM mock_exams WHERE status='finished' ORDER BY id")]
         return {"days_to_exam": dl, "exam_date": ed, "readiness": logic.readiness(syl["domains"], ds, target), "domains": domains,
                 "weakest_tasks": weakest, "streak_days": streak,
@@ -628,6 +696,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             sets = [k for k in x if k != "id"]
             if sets:
                 c.execute(f"UPDATE flashcards SET {','.join(k + '=?' for k in sets)} WHERE id=?", [x[k] for k in sets] + [x["id"]])
+        c.commit()
+        refresh_tz()
         return {"ok": True, "counts": {t: len(cols[t]) for t in tables}}
 
     # ---------- static SPA ----------
