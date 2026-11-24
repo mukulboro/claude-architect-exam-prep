@@ -112,7 +112,7 @@ def test_readiness_thin_domains():
 # ---- loader / API ----
 def test_loader_idempotent_and_preserves_user_data(env):
     c = client(env)
-    assert c.get("/api/health").json() == {"ok": True, "questions": 200, "flashcards": 1}
+    assert c.get("/api/health").json() == {"ok": True, "questions": 200, "flashcards": 1, "guide_pdf": False}
     c.post("/api/answers", json={"question_id": "T-1", "selected": ["A"], "confidence": 3})
     c.post("/api/flashcards/F1/review", json={"grade": 5})
     assert c.post("/api/admin/reload").json()["questions"] == 200
@@ -263,3 +263,51 @@ def test_overlapping_requests_do_not_500(env):
     with ThreadPoolExecutor(max_workers=12) as ex:
         codes = list(ex.map(lambda u: c.get(u).status_code, urls))
     assert all(code in (200, 404) for code in codes), codes
+
+
+# ---- simple explanations merge / missing Anthropic material ----
+def test_explanations_simple_merge(env):
+    data, content = env
+    qs = bank()
+    qs[1]["explanation_simple"] = "from question file"
+    (content / "questions" / "D1" / "a.json").write_text(json.dumps(qs))
+    d = content / "explanations_simple"
+    d.mkdir()
+    (d / "1.1.json").write_text(json.dumps({"T-1": "simple one", "T-2": "side wins", "NOPE": "ghost", "T-3": 5}))
+    (d / "half.json").write_text('{"T-4": "tru')
+    (d / "list.json").write_text("[1]")
+    c = client(env)
+    c.post("/api/admin/reload")  # idempotent re-load
+    for qid, want in (("T-1", "simple one"), ("T-2", "side wins")):
+        r = c.post("/api/answers", json={"question_id": qid, "selected": ["A"]}).json()
+        assert r["explanation_simple"] == want
+    assert c.post("/api/answers", json={"question_id": "T-3", "selected": ["A"]}).json().get("explanation_simple") is None
+    assert c.get("/api/health").json()["questions"] == 200
+
+
+def test_explanations_simple_in_mock_report(env):
+    data, content = env
+    d = content / "explanations_simple"
+    d.mkdir()
+    (d / "x.json").write_text(json.dumps({f"T-{i}": f"s{i}" for i in range(1, 201)}))
+    c = client(env)
+    m = c.post("/api/mock/start", json={}).json()
+    ans = {q["id"]: ["E"] for q in m["items"]}
+    c.put(f"/api/mock/{m['mock_id']}/state", json={"answers": ans, "flags": [], "times": {}, "confidence": {}, "current": 0, "remaining_ms": 1})
+    c.post(f"/api/mock/{m['mock_id']}/finish")
+    rep = c.get(f"/api/mock/{m['mock_id']}/report").json()
+    assert "s" in json.dumps(rep) and '"explanation_simple": "s' in json.dumps(rep)
+
+
+def test_missing_guide_and_official(env):
+    c = client(env)  # fixture has no exam-guide.pdf and no official.json
+    r = c.get("/api/guide.pdf")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "guide_missing" and "content/exam-guide.pdf" in r.json()["hint"]
+    h = c.get("/api/health").json()
+    assert h["guide_pdf"] is False and h["questions"] > 0
+    assert c.post("/api/mock/start", json={}).status_code == 200
+    assert c.get("/api/dashboard").status_code == 200
+    (env[1] / "exam-guide.pdf").write_bytes(b"%PDF-1.4")
+    assert c.get("/api/health").json()["guide_pdf"] is True
+    assert c.get("/api/guide.pdf").status_code == 200

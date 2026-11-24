@@ -32,6 +32,16 @@ def load_content(content_dir: str, db_path: str) -> dict:
     root = Path(content_dir)
     c = connect(db_path)
     counts = {"questions": 0, "skipped_questions": 0, "flashcards": 0}
+    simple = {}
+    sdir = root / "explanations_simple"
+    if sdir.is_dir():
+        for f in sorted(sdir.glob("*.json")):
+            d = read_json(f)
+            if not isinstance(d, dict):
+                if d is not None:
+                    log.warning("skip %s: not a JSON object", f)
+                continue
+            simple.update({k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str) and v.strip()})
     qdir = root / "questions"
     if qdir.is_dir():
         for f in sorted(qdir.rglob("*.json")):
@@ -43,6 +53,8 @@ def load_content(content_dir: str, db_path: str) -> dict:
                     counts["skipped_questions"] += 1
                     log.warning("invalid question in %s: %s", f.name, q.get("id") if isinstance(q, dict) else q)
                     continue
+                if q["id"] in simple:
+                    q["explanation_simple"] = simple[q["id"]]
                 q.setdefault("select_count", len(q["answer_keys"]))
                 q.setdefault("type", "multi" if len(q["answer_keys"]) > 1 else "single")
                 q.setdefault("tags", [])

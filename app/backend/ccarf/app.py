@@ -159,7 +159,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
     @app.get("/api/health")
     def health(c=D):
         return {"ok": True, "questions": c.execute("SELECT COUNT(*) FROM questions").fetchone()[0],
-                "flashcards": c.execute("SELECT COUNT(*) FROM flashcards").fetchone()[0]}
+                "flashcards": c.execute("SELECT COUNT(*) FROM flashcards").fetchone()[0],
+                "guide_pdf": (content / "exam-guide.pdf").is_file()}
 
     @app.post("/api/admin/reload")
     def reload_content():
@@ -504,7 +505,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
     def guide():
         p = content / "exam-guide.pdf"
         if not p.is_file():
-            raise HTTPException(404, "guide not found")
+            return JSONResponse({"detail": "guide_missing", "hint": "Download the official exam guide from the Anthropic Partner Academy and save it as content/exam-guide.pdf"}, status_code=404)
         return FileResponse(p, media_type="application/pdf")
 
     # ---------- dashboard / plan ----------

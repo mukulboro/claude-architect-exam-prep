@@ -56,3 +56,5 @@ Practice UI: filters (domain, task, scenario, difficulty, missed, flagged, weak,
   - Loader: tolerate missing `notes_simple/`, `glossary.json`, and missing `explanation_simple`.
 - **Tags** returned on stripped questions: `style` list (derived from tags `style:*`) so UI can filter/badge tie-breakers, fix-ladders, root-cause-elsewhere.
 - **Settings**: add `simple_mode` (bool, default false) to GET/PUT /api/settings so the preference persists.
+- **Simple explanations side files**: `content/explanations_simple/<task>.json` = `{question_id: "text"}`, merged into each question's `explanation_simple` at load (side file wins; missing dir/files, malformed files, unknown ids are tolerated and skipped).
+- **Missing Anthropic material** (`content/exam-guide.pdf`, `content/questions/official.json` are not shipped): `GET /api/guide.pdf` → 404 `{"detail":"guide_missing","hint":"Download the official exam guide from the Anthropic Partner Academy and save it as content/exam-guide.pdf"}`; `GET /api/health` adds `guide_pdf: bool`. Everything else works with original questions only.
