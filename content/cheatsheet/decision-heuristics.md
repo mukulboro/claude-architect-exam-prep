@@ -1,9 +1,9 @@
 # CCAR-F Decision Heuristics, Distractor Taxonomy, and Elimination Toolkit
 
-Sources: `content/syllabus.md` (task statements, abbreviated TS) and the official guide samples (Q1-Q12, guide pp. 27-34). "Official" = from the guide; "Original" = invented illustration, not exam content.
+Sources: the official exam guide's task statements (abbreviated TS) and its public sample questions (summarised, not reproduced). "Official" = from the guide; "Original" = invented illustration, not exam content.
 
 
-> **Caveats (advisor #2):** (1) H3 "proportionate first step" applies to *first-step/lowest-effort* stems only; for "most reliable/production-ready" stems match safeguard strength to risk (deterministic enforcement, independent reviewer, per-file+integration passes are correct though not cheapest). (2) The distractor types are *tendencies* ("usually wrong because…"), derived from a few samples; each has exceptions when the stem's cause matches it (e.g., a classifier or bigger model can be right if the stem says prompt fixes were already tried and failed). (3) Where guide and docs differ, see `research/exam-key-rules.md`.
+> **Caveats:** (1) H3 "proportionate first step" applies to *first-step/lowest-effort* stems only; for "most reliable/production-ready" stems match safeguard strength to risk (deterministic enforcement, independent reviewer, per-file+integration passes are correct though not cheapest). (2) The distractor types are *tendencies* ("usually wrong because…"), derived from a few samples; each has exceptions when the stem's cause matches it (e.g., a classifier or bigger model can be right if the stem says prompt fixes were already tried and failed). (3) Where guide and docs differ, see the *Guide vs docs* page.
 
 
 ---

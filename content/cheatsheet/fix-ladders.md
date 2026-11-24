@@ -1,6 +1,6 @@
 # Fix ladders & tie-breakers (exam style: "that fix didn't work — now what?")
 
-Why this page: past candidates report ~35–40 items are straightforward; ~20–25 have **two defensible options** where the *constraint* decides, and some stems say **the obvious fix was already tried and failed**. Practice thinking in ORDERED rungs: if rung 1 is already in the stem, the answer is rung 2 (not rung 1 again, and not a jump to the most expensive rung). Ladders below are original syntheses of the guide's task statements.
+Why this page: some candidates report items with **two defensible options** where the *constraint* decides, and stems that say **the obvious fix was already tried and failed**. Practice thinking in ORDERED rungs: if rung 1 is already in the stem, the answer is rung 2 (not rung 1 again, and not a jump to the most expensive rung). Ladders below are original syntheses of the guide's task statements.
 
 | Problem | Rung 1 (cheap, addresses cause) | Rung 2 (if stem says rung 1 done & still failing) | Rung 3 (heavier / structural) |
 |---|---|---|---|

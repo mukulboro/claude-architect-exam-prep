@@ -5,10 +5,10 @@ Compiled 2026-11-23. About 17 searches/fetches. Evidence is thin: mostly first-p
 ## Sources
 | URL | Date | Type | Credibility |
 |---|---|---|---|
-| https://itone.substack.com/p/lessons-from-the-anthropic-architect | 2026-07-13 | First-hand, passed "not by a large margin" (Candidate A) | Medium-High (candid, detailed, no selling) |
+| substack.com (candidate write-up) | 2026-07-13 | First-hand, passed "not by a large margin" (Candidate A) | Medium-High (candid, detailed, no selling) |
 | https://dev.to/ahmdhsn-dev/how-i-scored-9101000-on-ccaf-claude-certification-and-open-sourced-my-last-cheat-sheet-5ae1 | exam 2026-07-15, post 07-28 | First-hand, 910/1000 | Medium (also promotes a mock exam vendor and his own repo) |
-| https://dev.to/suraj_khaitan_f893c243958/i-passed-the-claude-certified-architect-foundations-cca-f-exam-my-journey-lessons-and-98j | Apr 26 (year not shown; probably 2026) | First-hand, passed, score not stated | Medium. Its domain weights differ from the guide. |
-| https://www.udacity.com/blog/the-claude-certified-architect-exam-explained-by-someone-who-passed-it/ | updated 2026-07-02 | First-hand on a corporate blog (Candidate C) | Medium (promotional context) |
+| dev.to (candidate write-up) | Apr 26 (year not shown; probably 2026) | First-hand, passed, score not stated | Medium. Its domain weights differ from the guide. |
+| udacity.com/blog (corporate blog write-up) | updated 2026-07-02 | First-hand on a corporate blog (Candidate C) | Medium (promotional context) |
 | https://dev.to/mcrolly/how-to-prepare-for-the-claude-certified-architect-exam-a-technical-roadmap-2jgi | 2026-03-18 | Secondary compilation, relays an unverified Reddit r/ClaudeAI "985/1000" tip | Low-Medium. The comments contain vendor spam. |
 | https://dev.to/jk27101/the-5-things-the-claude-certified-architect-exam-actually-tests-and-the-gotchas-4n8i | posted Jun 8, edited Sep 9 (2026) | Study-site blog; the author claims no exam sitting | Low (not a candidate account) |
 | https://hackernoon.com/i-scored-a-perfect-996-on-anthropics-claude-certified-architect-professional-exam | 2026-07-31 | First-hand, but the **Professional** exam (63 items, $175, 7 domains) | Medium. Different exam; used only for general context. |

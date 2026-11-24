@@ -1,6 +1,6 @@
 # CCAR-F Research Summary (Phase 1 synthesis)
 
-Inputs: `content/syllabus.md` (official guide), `research/decision-heuristics.md` (24 heuristics, 18 distractor types), `research/docs-map*.md` (live docs, verified 2026-11-23), `research/experiences.md` (thin: ~5 usable accounts; no first-hand Reddit/HN/X), `research/docs-spotcheck.md` (independent second check: 14 confirmed / 5 partial / 0 refuted / 1 unverifiable; errata folded into docs-map.md).
+Inputs: the official exam guide, `research/decision-heuristics.md` (24 heuristics, 18 distractor types), `research/docs-map*.md` (live docs, verified 2026-11-23), `research/experiences.md` (thin: ~5 usable accounts; no first-hand Reddit/HN/X), `research/docs-spotcheck.md` (independent second check: 14 confirmed / 5 partial / 0 refuted / 1 unverifiable; errata folded into docs-map.md).
 
 ## Read this first — three things that change how you study
 1. **The exam follows the GUIDE's vocabulary, not necessarily today's docs.** Docs have drifted: subagent tool `Task` → `Agent` (alias kept); `.claude/commands/` merged into skills; forced `tool_choice` (`any`/`tool`) now 400s on the newest models and with manual extended thinking; `allowed-tools` in skills *pre-approves* rather than restricts; Grep/Glob not default tools on some platforms; Edit non-unique fix per docs = more context/`replace_all` (guide says Read+Write fallback). **When an option matches the guide's wording, pick it.** Know the drift only so you aren't thrown if a stem uses either name.
@@ -54,7 +54,5 @@ Common rules: every miss → write which *heuristic* you violated + which distra
 
 ## Open items
 - Experiences evidence is thin → don't over-weight any claim there. 
-- Spot-check errata folded into `docs-map.md` (done).
-- Advisor checkpoint 2 pending.
 
-- Tie-break/key rules: see `research/exam-key-rules.md`.
+- Guide vs current docs: see the *Guide vs docs* page.

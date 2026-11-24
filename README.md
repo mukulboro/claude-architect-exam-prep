@@ -49,10 +49,10 @@ Set your exam date in **Settings** and the dashboard/study plan adapt to it.
 
 1. **Ground truth** = the official exam guide's 30 task statements + current official docs (Agent SDK, Claude Code, Claude API, MCP, Message Batches). Docs were fetched live and a second, independent researcher re-checked the riskiest facts. See `research/docs-map.md` and `research/docs-spotcheck.md`.
 2. **The exam is graded against the guide's wording**, which sometimes differs from current docs (e.g. the subagent tool `Task` vs `Agent`, forced `tool_choice` on newest models). Answer keys follow the guide; explanations carry a docs caveat. Rules: `research/exam-key-rules.md`.
-3. **Questions** were written per domain by separate agents, then: linted (`scripts/bank.py lint`), option order shuffled by script, key positions rebalanced, **blind-validated** by independent agents that never saw the keys (key agreement 100%), and 96 high-risk items were audited against the verified docs.
+3. **Questions** were written per domain by separate agents, then: linted (`scripts/bank.py lint`), option order shuffled by script, key positions rebalanced, **blind-validated** by independent agents that never saw the keys (307/307 key agreement; the validators also flagged 14 items where a second option was "weaker but defensible" and 3 with invented-flag distractors — see `validation/report.md`), and 96 high-risk items were audited against the verified docs. After balancing, the correct option is the longest in about 27% of single-answer items (25% is chance); `uv run python scripts/bank.py stats` prints the numbers.
 4. **Known limitations — read these.**
    - Validation was done by AI models of the same family that wrote the questions. Agreement shows keys are *unambiguous*, not that they match the real exam.
-   - Real exam items are reported by past candidates to be harder: ~20–25 of 60 involve two defensible options where a constraint decides. The bank includes tie-breaker and "fix applied, still failed" items to practise this, but it will not perfectly reproduce that difficulty. **Do not treat a high practice score as a guaranteed pass.**
+   - **The bank is probably easier than the real exam.** Some candidates report dense items with several plausible options where a stated constraint decides which is best. The bank includes tie-breaker and "fix applied, still failed" items to practise this, but it will not reproduce that difficulty faithfully. **100% blind agreement with the keys means the questions are unambiguous, not that they are hard. Do not read a high practice score (even 80%+) as a guaranteed pass.**
    - The simulated "scaled score" is `100 + 900 × raw%` — an approximation. The real scaling is unpublished. Aim for ≥ 75% on timed mocks as a safety margin.
    - Evidence about the real exam from candidate write-ups is thin (see `research/experiences.md`).
 
@@ -110,4 +110,4 @@ Commit style: `type(scope): message` with `feat | fix | hotfix | chore | exp`.
 
 ## Disclaimer & license
 
-Unofficial study material; no guarantee of passing. "Claude" and "Anthropic" are trademarks of Anthropic. Code is MIT-licensed ([LICENSE](LICENSE)); study content is provided for personal exam preparation.
+Unofficial study material; no guarantee of passing. "Claude" and "Anthropic" are trademarks of Anthropic. Everything in this repository is released under the MIT license ([LICENSE](LICENSE)). The study notes paraphrase the public exam guide's objectives and reference its sample questions in summary only; the guide itself is not included.
