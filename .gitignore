@@ -24,7 +24,8 @@ data/
 content/exam-guide.pdf
 exam guide.pdf
 content/questions/official.json
-content/syllabus.md   # near-verbatim condensation of the guide's objectives; kept local only
+# Near-verbatim condensation of the guide's objectives; kept local only
+content/syllabus.md
 scripts/local/
 
 # Derived validation artifacts (regenerate with scripts/bank.py strip + validators)
