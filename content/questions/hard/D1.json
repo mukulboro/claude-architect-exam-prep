@@ -1,0 +1,1583 @@
+[
+ {
+  "id": "H-D1-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent has a working PreToolUse gate that blocks process_refund until get_customer returns a verified ID, and audits find no unverified refunds. A new complaint: customers who raise several problems in one message, such as 'my blender arrived broken, I was charged twice, and I need to change the address on my other order', contact support again within two days. In 40 reviewed transcripts the agent resolved the first problem correctly and then ended; no tool call was ever made for the second or third. Handoffs to humans in these transcripts were complete, and every amount and date the agent repeated was correct. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse gate on escalate_to_human that requires get_customer and lookup_order to have succeeded for every order mentioned before a handoff is allowed."
+   },
+   {
+    "key": "B",
+    "text": "Have the agent split each message into distinct issues, investigate them in parallel with shared customer context, and resolve them together in one reply."
+   },
+   {
+    "key": "C",
+    "text": "Extend the escalate_to_human payload with a per-issue list recording each issue raised, its status, and the action the agent took before handing off."
+   },
+   {
+    "key": "D",
+    "text": "Keep a persistent case-facts block of customer ID, order IDs, amounts and dates outside the summarized history, so the agent keeps them across a long chat."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The transcripts show the agent fixing the first problem correctly and never touching the others: no tool call is made for the second or third issue. That is a multi-concern handling failure, and the fix is to break the message into distinct issues, work them in parallel with shared context, and resolve them together. The stem rules out the more specific options: the existing gate already works, handoffs were complete, and facts were recalled correctly. A reader who leans toward deterministic controls will reach for the gate, but no ordering rule is being broken; the agent simply stops early.",
+  "why_others_wrong": {
+   "A": "Prerequisite gates enforce the order of tool calls. Nothing is called out of order here; the agent never starts on the later issues, and a gate on escalation does not make it address them.",
+   "C": "A per-issue handoff list helps specialists who receive multi-issue cases. The stem says handoffs were complete; the failure is that most of these issues never reached either the agent's tools or a human.",
+   "D": "A case-facts block keeps details from being lost in long conversations. Every amount and date the agent repeated was correct, so memory is not the problem."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x5.1",
+   "heuristic:multi-concern-decomposition",
+   "source-basis:guide",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When a customer reports a damaged item, the agent may offer a replacement, and policy asks it to call check_stock first. A PreToolUse gate already blocks create_replacement unless check_stock returned in-stock for that SKU, and no out-of-stock replacement has ever been created. In 4% of damaged-item chats, though, the agent's message says 'I can send you a replacement right away' before calling check_stock, and when stock turns out to be zero it apologizes and offers a refund. Customers rate these chats only slightly lower, nothing financial is affected, and the team has one day to ship a change. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Extend the PreToolUse gate so that create_replacement also requires a check_stock result less than ten minutes old for the same SKU and the same order."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on check_stock that converts the warehouse's numeric availability codes into plain in-stock and out-of-stock labels for the model."
+   },
+   {
+    "key": "C",
+    "text": "Add explicit escalation criteria with few-shot examples so that damaged-item cases without available stock are handed to a human specialist."
+   },
+   {
+    "key": "D",
+    "text": "Add an instruction and two few-shot examples to the system prompt showing the agent calling check_stock before it mentions a replacement to the customer."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The gate on create_replacement already works: no out-of-stock replacement has been created. The failure is earlier, in what the agent says. It promises a replacement in a text message, and no tool call happens at that point that a hook could intercept. The stakes are low (nothing financial, a small ratings dip) and there is a one-day deadline, which favors prompt guidance with examples, the proportionate fix for a non-critical ordering preference. The tightened gate is the trap: it is more deterministic, but it guards a call that is already safe and cannot see the text promise.",
+  "why_others_wrong": {
+   "A": "Tightening a gate fits when the guarded call still goes through wrongly. No out-of-stock replacement has been created; the problem is a text promise that no gate can intercept.",
+   "B": "Normalizing codes helps when the model misreads tool output. The agent reacts correctly once check_stock returns; the problem is that it speaks before calling it.",
+   "C": "Escalation fits cases the agent cannot resolve within policy. Out-of-stock cases have a clear in-policy path (offer a refund), which the agent already follows."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4",
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x4.2",
+   "heuristic:proportionate-first-step",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When one of several issues in a conversation needs a human, the agent calls escalate_to_human. Its schema requires customer_id, order_id, amount and recommended_action, and a QA review of 50 multi-issue escalations found every field filled correctly, every escalation decision correct, and every non-escalated issue already resolved by the agent. Specialists work only from the queue record. They report phoning customers on these cases to ask which problems are still open, because the record describes only the escalated issue. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a required issues array to the escalate_to_human schema, where each entry holds the issue, its status, and the action the agent already took on it."
+   },
+   {
+    "key": "B",
+    "text": "Add a PreToolUse hook on escalate_to_human that rejects any call whose customer_id, order_id or amount does not match the values verified earlier in the session."
+   },
+   {
+    "key": "C",
+    "text": "Keep a case-facts block holding customer_id, order_ids, amounts and stated issues outside the summarized history, and refresh it after every tool call."
+   },
+   {
+    "key": "D",
+    "text": "Add escalation criteria with few-shot examples that define which issue types go to a human and which the agent resolves itself in multi-issue cases."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "QA found the handoff fields accurate, the decisions correct, and the other issues already resolved. The only gap is what specialists cannot see: the status of the other issues, since the record describes one issue and they never see the transcript. Adding a per-issue status list to the handoff gives them exactly that. Every option here is a specific, structured mechanism, so specificity does not pick the answer; the QA evidence rules out field validation (fields already correct), memory (the agent's facts are right) and criteria (decisions are right).",
+  "why_others_wrong": {
+   "B": "Validating handoff fields against verified values guards against wrong IDs or amounts. QA found every field correct, so the hook would never fire.",
+   "C": "A case-facts block keeps the agent from losing details. The agent's work was correct; the missing information is in what the specialist receives.",
+   "D": "Clear criteria with examples fix wrong escalation decisions. QA found every escalation decision correct."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x5.2",
+   "heuristic:structured-handoff",
+   "source-basis:guide",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "lookup_order comes from a carrier's MCP server that your team does not own; the carrier has declined to change its response format. When their backend times out, the tool returns a normal-looking result: {\"status\": \"ERR\", \"eta\": null, \"msg\": \"upstream timeout\"}. In 3% of shipping chats the agent told customers their status was 'ERR'. A system-prompt note and two few-shot examples about ERR cut this to 1.1%; the remaining failures all occur in conversations with five or more lookups. Repeating the call a few seconds later succeeds 97% of the time. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have lookup_order return failures as MCP errors with isError set, plus metadata such as an error category and whether the call is retryable, instead of a normal payload."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite the lookup_order tool description to document every status value it can return, including ERR, with an example payload for each and guidance on reading it."
+   },
+   {
+    "key": "C",
+    "text": "Add escalation criteria and few-shot examples telling the agent to hand the case to a human with a structured summary whenever shipping data cannot be retrieved."
+   },
+   {
+    "key": "D",
+    "text": "Add a PostToolUse hook on lookup_order that detects the ERR payload and replaces it with an explicit message that the timeout is transient and can be retried."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The ERR payload is an error disguised as a success, and the stem rules out each other layer. The server cannot change, guidance has plateaued (prompt plus few-shot still fails in long conversations), and retries almost always succeed, so a human is not needed. A PostToolUse hook rewrites the result deterministically before the model reads it, turning it into an explicit transient error the agent can retry or explain. Returning a proper error from the tool is the textbook 2.2 design, but only the server's owner can do it.",
+  "why_others_wrong": {
+   "A": "Proper MCP errors with retry metadata are the best design when you own the server. The carrier owns it and has declined to change the format.",
+   "B": "Documenting outputs is the right first fix when the model misreads a tool. Equivalent guidance (prompt note plus few-shot) is already in place and has plateaued in long conversations.",
+   "C": "Escalation fits failures the agent cannot resolve. Repeating the call succeeds 97% of the time, so the agent can resolve these cases itself."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.5x2.2",
+   "heuristic:posttooluse-normalization",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A security review finds that get_customer returns each saved card's full number in payment_methods[].pan, and lookup_order returns the same field in its payment block. process_refund's confirmation already shows only the last four digits. The new requirement, from the PCI assessor: full card numbers must never reach the model. The agent still needs the last four digits to confirm which card a refund goes to. Neither lookup API offers a masked variant, and the review found no problem with refund destinations or with what human specialists receive. Select TWO changes that together meet the requirement.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PostToolUse hook on get_customer that replaces each payment_methods[].pan value with its last four digits before the result reaches the model."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on process_refund that replaces card numbers in its confirmation with their last four digits before the result reaches the model."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook on lookup_order that replaces the pan value in its payment block with its last four digits before the result reaches the model."
+   },
+   {
+    "key": "D",
+    "text": "Add a PostToolUse hook on escalate_to_human that masks card numbers in the handoff payload before the record reaches human specialists."
+   },
+   {
+    "key": "E",
+    "text": "Add a PreToolUse hook on process_refund that denies any refund to a payment method not on file for the verified customer and returns the reason."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "The requirement concerns what reaches the model, and the stem names exactly two tools that return the full number: get_customer and lookup_order. A PostToolUse hook transforms a tool's result before the model sees it, so masking on each of those two tools keeps the full number out of context while leaving the last four digits the agent needs. The other three hooks are real controls but aim elsewhere: process_refund already returns only four digits, the human handoff is not what the assessor flagged, and the refund-destination check addresses a problem the review did not find. A skimmer sees several masking hooks and picks the ones on the most obvious tools instead of the two the stem identifies.",
+  "why_others_wrong": {
+   "B": "Masking a tool result is right when that tool returns a full number. process_refund's confirmation already shows only the last four digits, so this hook would change nothing the model sees.",
+   "D": "Masking handoffs protects what human specialists see, and would be right if the assessor's rule covered them. The requirement is about the model, and the review found no problem with what specialists receive.",
+   "E": "A destination check on refunds is a good financial control. The review found no problem with refund destinations, and the check does nothing to keep card numbers out of the model's context."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.5x5.1",
+   "heuristic:posttooluse-normalization",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-06",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your manual agent loop branches on stop_reason, appends the assistant content unchanged, sends the same tools array on every request, and logs show no API errors. Each tool function raises a typed exception on failure, for example RefundPending('refund already pending for this order') or CardExpired('card on file expired, choose another payment method'). The loop's exception handler logs it and ends the conversation with a generic apology. Over a week 410 conversations ended this way, and a human resolved each one later with a single reply. What change best addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Continue the loop while stop_reason is tool_use and stop when it is end_turn, treating the stop_reason value as the loop's only completion signal."
+   },
+   {
+    "key": "B",
+    "text": "Catch each tool exception and return it as a tool_result with is_error set and the error text, then continue the loop with the next request."
+   },
+   {
+    "key": "C",
+    "text": "Append the assistant's content unchanged, then one user message holding a tool_result for every tool_use block, with the tool_result blocks first."
+   },
+   {
+    "key": "D",
+    "text": "Send the same tools array on every request in the conversation, so that the model can call any tool again on its next turn after a result."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Every option is a core agent-loop rule, so knowing the rules alone does not pick one. The stem says the loop already branches on stop_reason, appends history correctly and resends the tools. The missing rule is what happens on failure: the error never reaches the model, and the conversation ends. Returning the exception as an is_error tool_result keeps the loop going and lets the model explain the pending refund or ask for another card, which is what the human did in one reply.",
+  "why_others_wrong": {
+   "A": "Loop control on stop_reason is fundamental, and the stem says the loop already does it. Conversations end because of the exception handler, not the stop logic.",
+   "C": "Correct history appending is required for the model to reason over results, and logs show no API errors, so it is already correct. The failures never produce a tool_result at all.",
+   "D": "Resending the tools array keeps tools available across turns, and the stem says the loop already does this."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "exam-guide: Task Statement 1.1"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.1x5.3",
+   "heuristic:structured-errors",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support coordinator spawns a billing subagent for proration disputes. The spawn prompt already includes the full case-facts block (customer ID, plan, amounts, the dates the customer stated) and then a nine-step procedure: fetch the invoice, compute the daily rate as the monthly price divided by 30, and so on. Amounts are correct for monthly plans, but the business now sells annual, quarterly and usage-based plans plus mid-cycle add-ons, and every new plan type breaks a different step. In a test, the same subagent given the policy document, the case facts, the goal and acceptance criteria instead of the procedure computed all 12 plan types correctly. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include the case-facts block with every stated date and amount in the spawn prompt, ahead of the instructions the subagent receives."
+   },
+   {
+    "key": "B",
+    "text": "Add a PreToolUse gate that blocks the subagent's refund calculation until get_plan and lookup_order have both returned for the account."
+   },
+   {
+    "key": "C",
+    "text": "Replace the spawn prompt's procedure with the goal, the governing policy section and the criteria a correct proration result must meet."
+   },
+   {
+    "key": "D",
+    "text": "Define the billing subagent's AgentDefinition tools as get_plan, lookup_order and get_invoice only, with no write or refund tools."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The subagent already receives the case facts, so context passing is not the problem. The hard-coded procedure breaks whenever a new plan type appears, and the test shows that the same subagent, given the goal, the policy and the acceptance criteria, handles all 12 types. Coordinator prompts should state goals and quality criteria rather than step-by-step procedures, so the subagent can adapt. The gate and tool-scoping options are specific and deterministic, but the subagent's tool calls and data are fine; its instructions are wrong for most plan types.",
+  "why_others_wrong": {
+   "A": "Passing case facts explicitly is the fix when a subagent lacks context, and this prompt already includes the full block. The errors come from the hard-coded procedure.",
+   "B": "A prerequisite gate fixes calls made out of order. The subagent fetches the plan and order correctly; it then applies a formula that fits only monthly plans.",
+   "D": "Least-privilege tool scoping is good practice and limits side effects, but it does nothing about a procedure that computes the wrong amount."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x5.1",
+   "heuristic:goals-over-procedures",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-08",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Enterprise billing disputes run for several days, with one named agent session per case. A typical session holds about two hours of contract-clause analysis, invoice reconciliation and around 40 lookup_order results. Overnight your order system emits status-change events; on an average case 1 or 2 of the 40 orders change. When the supervisor resumes the next morning, the agent sometimes reports a settled refund as 'pending', citing yesterday's lookup. The supervisor works one resolution path per case, and reviewers confirm the agent's recall of amounts and dates is otherwise accurate. What is the best way to continue these cases?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Start a new session each morning seeded with a structured summary of the case's conclusions and open questions, then gather current order data in that session."
+   },
+   {
+    "key": "B",
+    "text": "Keep a persistent case-facts block of order IDs, amounts and statuses outside the summarized history, and refresh it whenever the agent runs lookup_order."
+   },
+   {
+    "key": "C",
+    "text": "Fork the session with fork_session each morning so that the new day's work runs in a branch while the previous day's history stays unchanged."
+   },
+   {
+    "key": "D",
+    "text": "Resume the named session and open with a message listing the orders whose status changed overnight, so that the agent re-checks only those orders."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Almost all of the session is still valid (two hours of analysis, 38 of 40 lookups), and the event feed already knows which orders changed. That calls for resuming, so the analysis is kept, and stating exactly what changed so the agent re-checks those orders instead of trusting stale results. A fresh session is the textbook move when most context is stale, and fork is for divergent approaches; neither fits this case. The case-facts block solves lost facts, but recall is fine; the facts are simply out of date.",
+  "why_others_wrong": {
+   "A": "Fresh plus summary is right when most stored tool results are stale. Here roughly 95% of the session is valid, so this discards detailed analysis to fix one or two statuses.",
+   "B": "A case-facts block protects facts from being lost to summarization. Reviewers say recall is accurate; the problem is that the agent was never told some facts changed overnight.",
+   "C": "Forking suits exploring divergent approaches from a shared baseline. The supervisor follows one path per case, and the fork would carry the same stale statuses with no notice of what changed."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.7x5.1",
+   "heuristic:resume-vs-fresh",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-09",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support coordinator sends every ticket to both specialist subagents, billing and shipping, and merges their findings into one reply. The specialists already run in parallel from one coordinator response, and replies are accurate. A cost review shows 70% of tickets concern only one domain, yet each ticket pays for both specialists and waits for the slower one. Last quarter a pilot keyword router in code sent 18% of tickets to the wrong specialist, because customers describe billing problems in delivery terms ('my package charge'). What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Route tickets in code with a maintained keyword table that maps billing and shipping terms to the matching specialist before the coordinator runs."
+   },
+   {
+    "key": "B",
+    "text": "Have the coordinator analyze each ticket and invoke only the specialists the ticket needs, rather than routing every ticket through both of them."
+   },
+   {
+    "key": "C",
+    "text": "Emit both specialists' Task calls in a single coordinator response so that they run in parallel and the ticket waits only for the slower one."
+   },
+   {
+    "key": "D",
+    "text": "Merge the two specialists into one subagent that holds all billing and shipping tools, so every ticket needs only a single subagent run."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Replies are accurate and parallel spawning is in place; the waste is running both specialists for the 70% of tickets that need one. Choosing subagents by what each request needs is the coordinator's job, and the evidence favors the model's reading over code: customers describe billing problems in shipping terms, and the keyword pilot misrouted 18%. The deterministic router is the tempting option, but the pilot has already shown it fails. Merging the specialists trades the cost problem for an over-provisioned agent with blurred roles.",
+  "why_others_wrong": {
+   "A": "Deterministic routing suits inputs whose category is unambiguous. The pilot misrouted 18% because customers describe billing problems in delivery terms.",
+   "C": "Parallel Task calls are the right way to cut latency for independent subagents, and the stem says they already run in parallel. Cost and waiting time come from calling a specialist that is not needed.",
+   "D": "Fewer agents means fewer spawns, but one agent holding both tool sets loses the focused roles and tool scoping, and it reverses a separation that is working."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.2x2.3",
+   "heuristic:coordinator-owns-routing",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-10",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your manual loop continues while stop_reason is tool_use and treats any other value as the final reply. Last month escalate_to_human gained a required structured handoff, and since then about 6% of escalations never reach the queue. In each failure, the response contains one tool_use block, stop_reason is max_tokens, and the block's JSON input stops partway through. No API errors appear, the tool never executed, and requests use max_tokens of 512. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "When a response holds several tool_use blocks, execute each one and return all of their tool_results together in a single user message."
+   },
+   {
+    "key": "B",
+    "text": "When a tool raises during execution, return a tool_result with is_error set and the error text, so the model can adjust on its next turn."
+   },
+   {
+    "key": "C",
+    "text": "When stop_reason is max_tokens, re-send the same request with a higher max_tokens value so that the response can complete."
+   },
+   {
+    "key": "D",
+    "text": "When stop_reason is pause_turn, append the assistant response to the messages and send the request again so the model can continue its turn."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "All four options are loop-handling rules for different stop conditions or edge cases. The stem rules out three: each failing response has one tool_use block, the tool never executed so there is no execution error, and stop_reason is max_tokens rather than pause_turn. What remains is a response cut off at 512 tokens inside the tool_use input, which the loop treated as final because it was not tool_use. The documented handling is to retry with a higher max_tokens when the response was truncated. The trap is choosing the other stop_reason rule, pause_turn, because it also means 'the turn is not finished'.",
+  "why_others_wrong": {
+   "A": "Returning all results together is the rule for parallel tool calls. Each failing response has exactly one tool_use block.",
+   "B": "An is_error result lets the model recover from a tool that ran and failed. Here the tool never executed, because the call was cut off.",
+   "D": "Continuing after pause_turn is right when a server-side tool loop paused its turn. The logs show stop_reason max_tokens with a truncated input, so appending and re-sending would continue from a broken tool_use block."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.1x1.4",
+   "heuristic:stop-reason-loop-control",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-11",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A report on 'heat-pump adoption barriers' covers cost and installer shortages but omits grid capacity and building codes. The coordinator log shows four subtasks, one per dimension. The grid and codes search subagents hit their time limit and returned status partial with a structured note of what they did not cover, carrying 9 and 14 sourced findings. The synthesis prompt contains only the two result sets marked complete. Re-running searches costs about 40% of a run, and the sources the partial runs found are the most relevant available. Where should the fix go?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator pass partial results to synthesis with their findings and coverage notes, rather than only the results marked complete."
+   },
+   {
+    "key": "B",
+    "text": "Have the search subagents return partial results with structured context: what was covered, what was not, and the reason the search stopped early."
+   },
+   {
+    "key": "C",
+    "text": "Have the coordinator enumerate the topic's major dimensions before decomposing, and assign each dimension at least one subtask with distinct scope."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator check each synthesis draft for gaps and re-delegate targeted searches for missing dimensions before the report is finalized."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "This looks like a narrow-decomposition case, but the log shows the coordinator planned all four dimensions, and the subagents already reported partial results with structured coverage notes. The 23 findings never reached synthesis because the coordinator's aggregation dropped anything not marked complete. Aggregation belongs to the coordinator, so the fix is to pass partial results through with their coverage notes. The refinement loop would eventually fill the gap, but by paying about 40% of a run to re-find sources already in hand.",
+  "why_others_wrong": {
+   "B": "Structured partial results are the right error-propagation practice, and the subagents already return them, notes included. The coordinator discarded them after they arrived.",
+   "C": "Enumerating dimensions fixes a plan that omits them. This plan already had one subtask per dimension.",
+   "D": "A gap-check loop is a good refinement step, but here the missing findings already exist. Re-delegating repeats work the stem says costs about 40% of a run, while the dropped results are the best sources available."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.2x5.3",
+   "heuristic:root-cause-tracing",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-12",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your search subagent fetches and reads each candidate page, then returns a ranked list of 25 URLs with one-line relevance notes. The coordinator passes that list to the document-analysis subagent, which fetches all 25 pages again before extracting claims. Fetching is now 46% of run cost, and 4 pages changed between the two fetches, so some quotes no longer match the search notes. Fetched pages average 3k tokens after cleanup, the subtopics assigned to the search subagents do not overlap, and analysis sometimes has to follow a link to a source that is not on the list. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Restrict the analysis subagent's AgentDefinition tools to Read and Grep, so it works only from material the coordinator places in its prompt or workspace."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on the fetch tool that strips navigation and boilerplate, returning only the main page text with its URL before the model sees it."
+   },
+   {
+    "key": "C",
+    "text": "Have search return extracted page text with URL and retrieval date as structured records that the coordinator then passes in the analysis prompt."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator partition the topic into non-overlapping scopes and state in each search subagent's prompt which neighboring areas belong to others."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The search subagent already has the page content, but the handoff carries only URLs, so analysis has to fetch everything again; pages change in between, which explains the mismatched quotes. Subagents share nothing except what the coordinator passes, so the handoff should carry the content as structured records (text, URL, retrieval date) that preserve attribution. Analysis keeps its fetch tool for the occasional new link. The stem rules out page bloat (pages are already about 3k tokens) and scope overlap (subtopics do not overlap), and it says analysis needs to follow new links.",
+  "why_others_wrong": {
+   "A": "Least privilege is right when a subagent has tools its role does not need. The stem says analysis must sometimes follow links that are not on the list.",
+   "B": "Trimming boilerplate fixes oversized tool results. Pages already average 3k tokens after cleanup; the cost comes from fetching each page twice.",
+   "D": "Non-overlapping scopes fix duplicate work between sibling subagents. The stem says the search subtopics do not overlap; the repeat fetching happens across the search-to-analysis handoff."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x2.3",
+   "heuristic:explicit-context",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research coordinator has two subagents with detailed, distinct AgentDefinition descriptions: web-search ('general web and news sources; not for patents or legal filings') and patent-search ('licensed patent database: prior art, freedom to operate, IP risk'). Yet 80% of IP subtasks go to web-search. The coordinator's prompt contains a fixed procedure: '1. Always run web-search first for background. 2. Use other subagents only if web-search finds nothing relevant.' Web search nearly always finds something. A test with the procedure replaced by goals and quality criteria routed 95% of IP subtasks correctly. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Replace the coordinator's fixed procedure with the research goal and quality criteria, such as which sources count as primary evidence."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite both AgentDefinition descriptions to state each subagent's source, the question types it handles, and when it should not be used."
+   },
+   {
+    "key": "C",
+    "text": "Add a routing function in code that sends any subtask matching a maintained list of IP terms to patent-search before the coordinator decides."
+   },
+   {
+    "key": "D",
+    "text": "Scope the patent database tool so that only patent-search holds it, keeping each subagent's tool set limited to what its role requires."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The descriptions are already detailed and distinct, so subagent selection has the information it needs; the coordinator's own procedure overrides it by always calling web-search first and stopping when that finds anything. A goals-and-criteria prompt lets the coordinator pick the right source per subtask, and the test confirms it (95% correct). Rewriting the descriptions is the stock fix for misrouting, but it is already done here. The keyword router is deterministic, but it would sit alongside a procedure that still runs web-search first.",
+  "why_others_wrong": {
+   "B": "Sharper descriptions are the first fix when descriptions are vague. These are already detailed and distinct; the procedure keeps the coordinator from relying on them.",
+   "C": "A code router is predictable for clear-cut categories, but IP questions come in many phrasings, and the router would conflict with a procedure that still calls web-search first. The test shows the prompt change alone fixes routing.",
+   "D": "Least-privilege scoping is good practice, but it does not affect which subagent the coordinator chooses."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x2.1",
+   "heuristic:goals-over-procedures",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-14",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "For 'lithium-ion battery economics' the coordinator partitions the topic into non-overlapping scopes (cell costs, mining supply, pricing), states each scope's boundaries in the subagent prompts, and emits the three Task calls in one response. Results arrive within budget, with almost no duplicate sources and clean claim-source records. The synthesis draft notes: 'several sources reference recycling and second-life markets as major cost factors; none of the retrieved material covers them.' The coordinator then sends the draft straight to report generation. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator partition the topic into non-overlapping scopes and state in each subagent prompt what that subagent covers and what it does not."
+   },
+   {
+    "key": "B",
+    "text": "Have the coordinator emit the independent search subagents' Task calls together in one response, so that the subagents run in parallel."
+   },
+   {
+    "key": "C",
+    "text": "Have search subagents return claim records that keep each claim's content separate from its source URL, date and title for synthesis."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator review each synthesis draft for gaps, re-delegate targeted searches for what is missing, and re-synthesize before reporting."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The first pass worked: scopes did not overlap, ran in parallel, and were well attributed. The gap only became visible from the findings themselves, which point to recycling, a dimension no one could have planned for. Synthesis flagged it explicitly, and the coordinator ignored the flag. The missing step is the iterative refinement loop: check the draft for gaps, re-delegate targeted queries, and re-synthesize. The other options are the stock fixes for overlap, latency and attribution, and the stem says all three are already in place.",
+  "why_others_wrong": {
+   "A": "Non-overlapping partitioning fixes duplicated or overlapping work, and the stem says the coordinator already does it with stated boundaries.",
+   "B": "Parallel Task calls fix sequential latency, and the coordinator already emits all three calls in one response.",
+   "C": "Claim-source records preserve attribution, and the stem says the records are already clean. The problem is coverage, not provenance."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.2x1.6",
+   "heuristic:iterative-refinement",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-15",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After a 30-turn conversation refining a research brief, your coordinator spawns each subagent with the full 120k-token transcript, followed by the earlier subagent outputs, which are concise structured summaries of about 2k tokens in total. Subagent runs take three times longer and cost four times as much, and the search subagent often ignores the date limit the user set in turn 6. The coordinator's own replies always respect the date limit. What is the best change to the spawning prompts?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the date limit and other key constraints into a block at the very top of each prompt."
+   },
+   {
+    "key": "B",
+    "text": "Have each subagent return a concise structured summary of its findings rather than raw output."
+   },
+   {
+    "key": "C",
+    "text": "Keep a case-facts block of the user's constraints in the coordinator, outside summarized history."
+   },
+   {
+    "key": "D",
+    "text": "Replace the transcript in each spawn prompt with a structured brief of the user's constraints."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Subagents need explicit context, but this coordinator passes the whole transcript, so every spawn carries 120k tokens of mostly irrelevant text with a key constraint buried in the middle. A structured brief of the constraints gives each subagent what it needs, which fixes cost, latency and the ignored date limit together. Edge placement would help with the date limit but leaves the 120k-token payload. Subagent outputs are already small, and the coordinator itself remembers the constraint.",
+  "why_others_wrong": {
+   "A": "Putting key facts at the start of long inputs addresses lost-in-the-middle, and it may fix the date limit. Every spawn still carries 120k tokens, so cost and latency do not change.",
+   "B": "Concise returns keep later prompts small, and the earlier outputs already total about 2k tokens. The bulk is the transcript.",
+   "C": "A case-facts block prevents the coordinator from forgetting facts. The coordinator already respects the date limit; subagents cannot see its context."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x5.4",
+   "heuristic:explicit-context",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-16",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You added a fact-check subagent whose AgentDefinition lists tools ['Read', 'WebFetch'] and whose description is 'Verifies claims against current web sources; use for any claim needing confirmation'. The coordinator's allowedTools include 'Task', 'WebSearch' and 'WebFetch'. Logs show the coordinator delegating every unverified claim to this subagent as intended. The subagent's results say 'I can fetch URLs you give me but cannot search for sources', so verification succeeds only when a claim arrives with a URL. What is the right change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the fact-check subagent's description to state clearly when the coordinator should delegate to it and when not."
+   },
+   {
+    "key": "B",
+    "text": "Include 'Task' in the coordinator's allowedTools so that it can invoke the subagents defined in its configuration."
+   },
+   {
+    "key": "C",
+    "text": "Add 'WebSearch' to the tools list in the fact-check subagent's AgentDefinition, alongside the Read and WebFetch tools it already lists."
+   },
+   {
+    "key": "D",
+    "text": "Give the synthesis subagent a scoped verify_fact tool for simple checks, keeping complex verification on the coordinator path."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Delegation works: the coordinator has Task and routes every claim to the fact-checker. The failure is inside the subagent, whose AgentDefinition lists only Read and WebFetch; a subagent with an explicit tools list gets just those tools, whatever the coordinator holds. Adding WebSearch to that list gives the subagent the capability its role needs. The other options are the canonical fixes for a coordinator that cannot delegate, routing that picks the wrong subagent, and round-trip latency, none of which the logs show.",
+  "why_others_wrong": {
+   "A": "Sharper descriptions fix a coordinator that picks the wrong subagent. The logs show the coordinator delegating to this subagent exactly as intended.",
+   "B": "Missing Task in allowedTools stops a coordinator from delegating. The stem lists Task, and the logs show delegation working.",
+   "D": "A scoped verify_fact tool cuts round trips when synthesis needs frequent simple checks. Here the dedicated fact-checker is already in use; it just cannot search."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x2.3",
+   "heuristic:least-privilege",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-17",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Every month your system produces a regulatory digest covering the same six jurisdictions, each with the same four checks, and compliance requires all 24 jurisdiction-check pairs in every digest. The compliance charter limits the system to those six jurisdictions: findings that cite outside rules must be recorded verbatim but not investigated, and each check already records them. Today one adaptive coordinator plans each digest from scratch, and it has skipped at least one required pair in 5 of the last 12 digests. Which design should you use?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the 24-step chain, then an adaptive stage whose subtasks are generated from the cross-references those steps flagged."
+   },
+   {
+    "key": "B",
+    "text": "Run a fixed prompt chain of the 24 jurisdiction-check steps in the same order every month, followed by an assembly step."
+   },
+   {
+    "key": "C",
+    "text": "Keep the adaptive coordinator and give it the 24 pairs as explicit coverage criteria in a goals-and-criteria prompt."
+   },
+   {
+    "key": "D",
+    "text": "Keep the adaptive coordinator and add an independent reviewer instance that checks each digest against the 24 pairs."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The work is a fixed, fully known grid, and the charter forbids investigating anything outside it, so nothing calls for adaptive planning. Prompt chaining fits predictable, multi-part work and makes coverage structural: every pair runs every month. The hybrid option is a good design when follow-ups of unknown scope are wanted, but the charter rules them out. Keeping the adaptive planner, with criteria or a reviewer added, still leaves coverage to a planner that skipped pairs in 5 of 12 digests.",
+  "why_others_wrong": {
+   "A": "A chain plus an adaptive follow-up stage fits when flagged references should be investigated. The charter says they must be recorded but not investigated, and each check already records them.",
+   "C": "Goals and criteria suit open-ended work, but coverage would still depend on the planner that skipped required pairs in 5 of 12 digests.",
+   "D": "An independent reviewer catches gaps in finished output, but only after the digest is built. With skips in 5 of 12 digests, rework would be routine; a chain prevents the skips."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.6x4.6",
+   "heuristic:chaining-vs-adaptive",
+   "source-basis:guide",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-18",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research system answers 'why did regional grid outages triple in 2025?' with a fixed pipeline: retrieve 48 documents, run a focused extraction pass per document, then a cross-document integration pass. Reviewers rate per-document coverage as thorough. But 11 of the documents cite a regulator's maintenance-deferral report that the pipeline never retrieved, and the final report does not mention deferred maintenance; the reviewers say that thread explains most of the outages. The retrieval step only ever runs once, at the start. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Let the coordinator generate new subtasks from intermediate findings, such as retrieving and analyzing sources that several documents cite."
+   },
+   {
+    "key": "B",
+    "text": "Run a focused pass per document, followed by a separate cross-document integration pass that compares findings and writes the report."
+   },
+   {
+    "key": "C",
+    "text": "Place the most important findings at the start of the synthesis input, with explicit section headers for each source document."
+   },
+   {
+    "key": "D",
+    "text": "Add an independent reviewer instance that reads the final report against the source documents and flags unsupported or missing claims."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "This is an open-ended causal question, and the key evidence surfaced only during analysis: 11 documents point to a report nobody retrieved. A fixed pipeline cannot act on that because retrieval runs once at the start. Adaptive decomposition, in which the coordinator creates subtasks from findings, lets the system follow the thread. Per-document plus integration passes are the right fix for depth problems, but the stem says per-document coverage is thorough and those passes are already in place.",
+  "why_others_wrong": {
+   "B": "Per-document and integration passes fix shallow, uneven treatment of a known set of inputs. They are already in place and coverage is rated thorough; the problem is a source outside the set.",
+   "C": "Edge placement helps when key material gets lost in a long input. The missing report was never in the input.",
+   "D": "An independent reviewer might notice the gap, but only after the report is written, and it cannot retrieve the missing source. The plan has to adapt during the run."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.6x4.6",
+   "heuristic:chaining-vs-adaptive",
+   "source-basis:guide",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-19",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research coordinator runs on the Agent SDK with max_turns=25, a deliberate cap that has stopped two runaway loops. Your wrapper takes the text of the last AssistantMessage as the report and marks the job complete. On broad topics, 8% of reports end with lines like 'Next I will analyze the remaining regional sources'. All of those runs used exactly 25 turns, their ResultMessage subtype is error_max_turns, their cost was within budget, every turn ran a distinct needed search, and context stayed under 50%. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Branch on the ResultMessage subtype, reporting error_max_turns runs as incomplete and resuming those sessions by their session_id."
+   },
+   {
+    "key": "B",
+    "text": "Set max_budget_usd alongside max_turns, so that a run reaching the spend ceiling also stops, ending with the error_max_budget_usd subtype."
+   },
+   {
+    "key": "C",
+    "text": "Set the coordinator's effort option higher, so that it reasons more deeply per turn and plans broad topics in fewer turns."
+   },
+   {
+    "key": "D",
+    "text": "Give discovery to subagents defined with AgentDefinition, so that the coordinator receives short summaries and its context stays lean."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Every option is a real Agent SDK control, so naming an official mechanism does not identify the answer. The stem rules out three causes: cost is within budget, every turn did necessary work (deeper reasoning will not remove necessary searches), and context is under 50%. What remains is that the SDK reports these runs as unfinished (error_max_turns), and the wrapper ignores it. Branching on the subtype reports truncation honestly, and the session ID lets the run resume and finish.",
+  "why_others_wrong": {
+   "B": "A spend ceiling is a good safety net for runaway cost. These runs stayed within budget, and a wrapper that ignores subtypes would mislabel a budget stop as a finished report too.",
+   "C": "Higher effort can improve planning per turn, but the stem says each turn ran a distinct, needed search, so the work cannot be compressed into fewer turns.",
+   "D": "Delegating discovery protects the coordinator's context. Context stayed under 50%, so it is not what ended these runs."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.1x5.3",
+   "heuristic:stop-reason-loop-control",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-20",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Report generation runs only if a code check confirms that every claim in the synthesis output has a non-empty source field. Synthesis emits through a tool whose JSON schema requires source on every claim and constrains it to the URL format. Claims are paraphrased statements, not quotations. Last month two published reports cited well-formed URLs that no subagent had retrieved. Every report already passes through an independent reviewer instance, which missed both because the invented URLs looked plausible. Policy: every published claim must trace to a document the system retrieved; the coordinator logs every retrieved URL and stores each document's text. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make the pre-publication check confirm each claim's source URL is in the coordinator's log of retrieved URLs."
+   },
+   {
+    "key": "B",
+    "text": "Make the synthesis tool's JSON schema require source on every claim and constrain its value to the URL format."
+   },
+   {
+    "key": "C",
+    "text": "Require an independent reviewer instance to approve each report against its sources before publication is allowed."
+   },
+   {
+    "key": "D",
+    "text": "Make the pre-publication check confirm each claim's statement text appears in the stored content of a retrieved document."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The schema and the independent reviewer are already in place, and both let well-formed invented URLs through. The policy is relational: every source must be a document the system retrieved, and the coordinator logs exactly that set. Checking each claim's source against the log enforces the rule as written and is cheap. A text-match check looks equally rigorous, but the stem says claims are paraphrases, so exact matching against stored documents would reject valid claims. The trap is picking whichever control sounds strongest instead of the one that matches the stated rule and data.",
+  "why_others_wrong": {
+   "B": "Required, format-constrained fields stop missing or malformed sources, and this schema already does both. The invented URLs were well-formed.",
+   "C": "An independent reviewer catches subtle issues and is already in place; it missed both invented URLs because they looked plausible. A rule with an exact definition is better checked against the log.",
+   "D": "Matching statement text against stored documents would be right if claims were verbatim quotations. The stem says they are paraphrases, so valid claims would fail while the provenance question stays unanswered."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x4.3",
+   "heuristic:programmatic-over-prompt",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-21",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your search subagent uses an MCP fetch tool, run by another team, that returns whole pages; on news sites about 85% of each result is navigation menus, cookie banners and related-article lists. Runs now hit automatic compaction after 6 to 8 fetches, and quotes extracted from earlier pages are lost in the summary. A review of 40 runs found the subagent's quote selection accurate and its scope correct. The subagent already writes each extracted quote to a notes file as it goes, yet runs still slow down sharply after the first compaction. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add summarization instructions to the project CLAUDE.md telling compaction to preserve every extracted quote and source URL when older history is condensed."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on the fetch tool that strips boilerplate and returns only the article body, URL and date before the result reaches the subagent."
+   },
+   {
+    "key": "C",
+    "text": "Have the subagent write extracted quotes and URLs to a scratchpad file as it works, so findings survive any later context compaction intact."
+   },
+   {
+    "key": "D",
+    "text": "Give the subagent explicit goals and quality criteria for extraction: which claims need verbatim quotes and what counts as a relevant passage."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The subagent's judgment is fine: quote selection and scope were accurate in all 40 runs. The problem is volume, since 85% of every result is boilerplate that fills context and forces lossy compaction. Trimming tool output to the relevant fields before it enters context is the fix, and since another team runs the server, a PostToolUse hook is the deterministic place to do it. Compaction instructions and a scratchpad are good practices for compaction you cannot avoid, but here it is avoidable, and the scratchpad is already in use.",
+  "why_others_wrong": {
+   "A": "Telling compaction what to keep helps when long sessions must compact. The cause here is avoidable bloat, and compaction would still run every few fetches.",
+   "C": "A scratchpad file preserves findings across compaction, and the stem says the subagent already keeps one. Runs still slow down because context keeps filling with boilerplate.",
+   "D": "Clear goals and criteria improve extraction judgment. The review found that judgment already accurate."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.5x5.1",
+   "heuristic:posttooluse-normalization",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-22",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A report on 'causes of the 2025 regional water shortages' was judged incomplete: it covers climate and infrastructure in depth but says nothing on agricultural demand or water-rights policy. The run's logs include the coordinator's plan, every subagent prompt and result, and the synthesis draft. Select TWO observations that identify a coordinator decision as the root cause.",
+  "options": [
+   {
+    "key": "A",
+    "text": "The coordinator spawned the three search subagents in one response, and all three ran in parallel."
+   },
+   {
+    "key": "B",
+    "text": "The coordinator's plan has three subtasks: rainfall trends, reservoir levels and pipeline losses."
+   },
+   {
+    "key": "C",
+    "text": "The synthesis draft contains no section on agricultural demand or on water-rights policy."
+   },
+   {
+    "key": "D",
+    "text": "The pipeline-losses search subagent returned six sources, none of them on water-rights policy."
+   },
+   {
+    "key": "E",
+    "text": "After synthesis noted no demand-side sources, the coordinator went to report generation."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Two of these observations are decisions by the coordinator that explain two whole missing dimensions. A plan with only supply-side subtasks guarantees that agricultural demand and water rights are never searched. Moving on to report generation after synthesis flagged missing demand-side sources skips the refinement step that would have caught it. The other three are not coordinator decisions: parallel spawning is correct practice, the empty draft sections are the symptom the report was judged on, and a subagent that returns nothing on an unassigned topic did its job. The trap is picking the observations that mention the gap, which include symptoms.",
+  "why_others_wrong": {
+   "A": "Spawning independent subagents in one response is correct practice for latency. It says nothing about which topics were covered.",
+   "C": "The missing sections are the symptom the question starts from. They would be a root cause only if they showed a decision, and the draft reflects what the plan gathered.",
+   "D": "A subagent returning nothing outside its assignment is expected behavior. It would point to a subagent fault only if water-rights policy had been in its task, and the plan shows it was not."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.2x1.6",
+   "heuristic:root-cause-tracing",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-23",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your developer tool answers one engineer's follow-up questions about a repository analysis. Each follow-up now starts a fresh session seeded with a two-page summary of the original analysis. Answers are correct but forget earlier follow-ups: after agreeing on a module rename in follow-up 2, follow-up 3 uses the old name. Each follow-up also re-reads about 30 files the analysis had already read. The repository has not changed since the analysis, the engineer pursues one line of questions, and the tool stores the session_id returned by each run. What should the tool do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Fork from the analysis session with fork_session for each follow-up, so the original analysis history is never modified."
+   },
+   {
+    "key": "B",
+    "text": "Start each follow-up as a fresh session seeded with a structured summary, so outdated tool results are not carried forward."
+   },
+   {
+    "key": "C",
+    "text": "Fork the analysis session once with fork_session, then explore the engineer's alternative design in that branch."
+   },
+   {
+    "key": "D",
+    "text": "Resume the session_id returned by the latest run for each follow-up, so each question continues one conversation."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Nothing is stale (the repository is unchanged), and the engineer pursues one line of questions, so the context from earlier turns is exactly what each follow-up needs. Resuming the latest session ID keeps the analysis, the file reads and the earlier follow-ups, which fixes both the forgotten rename and the re-reads. Fresh sessions with a summary, the current design, are right when context is stale, which it is not here. Forking is for divergent branches, and forking every follow-up from the analysis would lose earlier follow-ups the same way.",
+  "why_others_wrong": {
+   "A": "Forking protects an original session while you try alternatives. Forking each follow-up from the analysis means none of them sees the earlier follow-ups, the same symptom as now.",
+   "B": "Fresh sessions with a summary suit stale context, and they are what the tool does now. They cause the forgotten follow-ups and the repeated file reads.",
+   "C": "A one-time fork suits comparing alternative designs from a shared baseline. The engineer follows a single line of questions, so there is nothing to branch."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.7x1.1",
+   "heuristic:resume-vs-fresh",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-24",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your agent uses another team's MCP code-search tool, which searches a cross-repository index that built-in tools cannot reach. It returns paths relative to the build root (//services/billing/api.ts), while Read expects workspace paths; the owning team will not change the format. A system-prompt note with three worked examples got correct conversion up to 88%. The remaining failures are nested packages and generated targets, where the workspace directory is not just the text after '//' (//gen/proto/user.pb.ts lives under services/user/generated/). That mapping comes from build config the other team edits weekly. What is the best next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook on Read that denies any path starting with // and returns a message telling the agent how to convert it."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook on code-search that attaches additionalContext reminding the model how to convert // build-root paths."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook on code-search that rewrites each // path to its workspace path using the current build config's mapping."
+   },
+   {
+    "key": "D",
+    "text": "Add few-shot examples to the system prompt covering nested packages and generated targets, the path forms that still fail."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Two stem facts decide this. The conversion for the failing 12% is not a pattern the model can learn from text: nested packages and generated targets map through build config, and that config changes weekly. The tool's output format is fixed by another team, so the reliable place to fix it is between the tool and the model. A PostToolUse hook on code-search can read the current build config and rewrite every returned path to the workspace path Read expects, so the model never sees build-root paths at all. That is the guide's use of PostToolUse: normalize tool results deterministically before the model processes them. The trap is the instinct to keep extending the prompt fix that got to 88%: more examples cover today's mapping but go stale on the next weekly config change, and the model still has to guess for targets the examples don't show.",
+  "why_others_wrong": {
+   "A": "Denying bad paths before Read is the right enforcement when a call must never run in a given form. Here it only bounces the problem back: the model still has to do the conversion it already gets wrong, and every bounce costs a failed call.",
+   "B": "additionalContext suits giving the model a hint it can apply with judgment. The failing paths can't be converted by judgment at all, because the mapping lives in build config the model never sees.",
+   "D": "More few-shot examples are the usual next step when a prompt fix partly works. Here the mapping comes from build config edited weekly, so the examples go stale, and generated targets without an example still fail."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.5x2.1",
+   "style:tie-breaker",
+   "heuristic:posttooluse-normalization"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-25",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A coordinator migrates logging in the payments service to a new structured logger with four parallel subagents. Each owns a disjoint list of source files, so no two subagents edit the same source file. Each must also register its new log events in the shared file config/log_events.yaml, and 30% of runs end with Edit failures on that file's stale anchors or with one subagent's registrations lost after a fallback to Read plus Write. The run must stay parallel to fit its 15-minute window, and all changes must land in one working tree. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Partition the work by file ownership, so that each subagent receives a disjoint list of files and handles every concern in them."
+   },
+   {
+    "key": "B",
+    "text": "Have each subagent write its registrations to its own fragment file, and merge the fragments into log_events.yaml after all subagents finish."
+   },
+   {
+    "key": "C",
+    "text": "Give each parallel subagent its own git worktree, so that its file edits are isolated from the other subagents during the run."
+   },
+   {
+    "key": "D",
+    "text": "Run the four subagents one after another in the shared working tree, so that each sees the previous subagent's registrations."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Source files are already partitioned; the one remaining conflict is a shared file that every subagent must change. Giving each subagent its own fragment file removes the concurrent writes, and a single merge step after they finish produces log_events.yaml once. The run stays parallel and all changes land in one working tree. The other options are sound but miss: file partitioning is already in place, worktrees split the tree, and sequential runs break the 15-minute window. The trap is picking partitioning because it is the textbook parallel-edit answer.",
+  "why_others_wrong": {
+   "A": "Partitioning by file ownership removes conflicts between subagents' source files, and it is already in place. The remaining conflict is one file every subagent must change.",
+   "C": "Worktrees isolate parallel branches and would be right if separate branches were acceptable. All changes must land in one tree, so four branches editing the same YAML would conflict at merge.",
+   "D": "Running subagents sequentially removes the conflict and would be right without a time limit. The run must stay parallel to fit its 15-minute window, so serial execution is ruled out."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.2x1.7",
+   "heuristic:coordinator-owns-aggregation",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-26",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your developer-productivity platform runs several recurring jobs, and you are choosing a decomposition strategy for each one. Select TWO jobs for which a fixed prompt chain (the same sequence of focused steps on every run) fits better than adaptive decomposition.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Finding why p95 latency on the checkout API doubled after last week's deploy, when no one yet knows which service is responsible."
+   },
+   {
+    "key": "B",
+    "text": "Adding tests to a legacy module nobody on the team has worked in, where the riskiest code paths have to be found before planning."
+   },
+   {
+    "key": "C",
+    "text": "Generating sprint release notes from merged PRs: summarize each PR, group by component, then format into the team's template."
+   },
+   {
+    "key": "D",
+    "text": "Reviewing each dependency-upgrade PR for the same three checks: changelog breaking changes, license change, affected call sites."
+   },
+   {
+    "key": "E",
+    "text": "Estimating the work to replace the ORM across the codebase, where blockers found in one package change what to check in others."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Prompt chaining fits work whose steps are known in advance and do not depend on what earlier steps find; adaptive decomposition fits work where intermediate findings decide the next subtasks. Release notes and the dependency-upgrade review run the same steps every time, so a fixed chain gives consistent, auditable output. Each of the other jobs contains a signal that the plan must come from discoveries: an unknown responsible service, risky paths that must be found first, and blockers that change what to check next.",
+  "why_others_wrong": {
+   "A": "The cause is unknown, and each finding (which service, which change) decides what to investigate next, the defining case for adaptive decomposition.",
+   "B": "The riskiest paths must be found before a plan exists, so the job is map, prioritize, then adapt: the guide's own example of adaptive decomposition.",
+   "E": "Blockers found in one package change the checks needed in others, so later subtasks depend on earlier findings and a fixed chain would miss them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.6x4.6",
+   "heuristic:chaining-vs-adaptive",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-27",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your coding agent already delegates codebase discovery to an exploration subagent, whose context stays isolated from the main agent. For a rounding bug in invoice totals the subagent correctly found three functions and one config value, but its final message was 30k tokens: a two-line answer followed by the full text of the 14 files it opened. After four such delegations the main agent's context is near its limit. The subagent's prompt says only: 'Find where invoice totals are computed.' What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delegate the discovery to a subagent with its own context, whose prompt states the question it must answer for the main agent."
+   },
+   {
+    "key": "B",
+    "text": "State a return format in the subagent's prompt: a short structured answer with file paths, functions and line references."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook that truncates each subagent result to its first 2,000 tokens before it is added to the main agent's context."
+   },
+   {
+    "key": "D",
+    "text": "Run /compact in the main session after each delegation, so the main agent's history is condensed before its next step."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Delegation is already working: discovery runs in isolation, and the answer was correct. The bloat is the subagent's final message, which repeats every file it opened because its prompt never says what to return. A subagent's only output is its final message, so specifying a concise structured return format fixes the problem where it starts. Truncating results is deterministic but blind: it would keep the two-line answer here, and next time it could cut the answer off. Compaction is lossy and treats the symptom.",
+  "why_others_wrong": {
+   "A": "Delegating discovery to an isolated subagent is the fix for a main context flooded by exploration, and it is already in place. The remaining bloat is in what the subagent returns.",
+   "C": "A hook can cap result size deterministically, but it cuts without knowing what matters. An answer that comes after the file dumps, or runs long, would be truncated.",
+   "D": "Compaction frees space in long sessions but summarizes with loss, and the next delegation would bring in another 30k tokens."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.3x5.4",
+   "heuristic:explicit-context",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-28",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Team rule: a migration under db/migrations/ must never be edited once it has been applied, because production checksums would break; unapplied migrations are edited constantly during development. The deploy pipeline records applied migrations in db/migrations/applied.txt. The rule is stated in the project CLAUDE.md, and its three violations this quarter were all edits to applied files made while Claude was working in db/migrations/ with the rule loaded. Developers rejected an earlier proposal to lock the whole folder. What is the most reliable fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook to the project .claude/settings.json that blocks Edit, Write and Bash changes to any migration listed in applied.txt."
+   },
+   {
+    "key": "B",
+    "text": "Add a .claude/rules/ file with paths: db/migrations/** that states the rule and the checksum risk, so it loads whenever Claude works on migrations."
+   },
+   {
+    "key": "C",
+    "text": "Add a permissions deny rule for Edit and Write on db/migrations/** to the project .claude/settings.json, committed so it applies for every developer."
+   },
+   {
+    "key": "D",
+    "text": "Add a project skill, /new-migration, that scaffolds a new migration for each schema change, and reference it from the project CLAUDE.md."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The violations happened with the rule loaded, so the problem is not missing or mis-scoped guidance; a rule that breaks production needs enforcement. It depends on state: the same path is editable before it is applied and forbidden after, as recorded in applied.txt. A PreToolUse hook can read that file at call time and block only applied migrations, across Edit, Write and Bash. The static deny rule is the close call: it is deterministic, but a glob cannot distinguish applied from unapplied files, which amounts to the folder lock developers already rejected.",
+  "why_others_wrong": {
+   "B": "Path-scoped rules load conventions for the files they match. The stem says the rule was already loaded during every violation; it needs enforcement, not better targeting.",
+   "C": "Deny rules enforce static path policies well. This one blocks unapplied migrations too, which developers edit constantly and have already refused to lock.",
+   "D": "A skill packages the correct workflow for on-demand use. Nothing stops Claude from editing an applied file directly, which is how all three violations happened."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/hooks",
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/settings"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x3.3",
+   "heuristic:programmatic-over-prompt",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-29",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Yesterday a developer spent two hours in a Claude Code session named 'auth-redesign', mapping the auth module and agreeing on a token-rotation design. Overnight a teammate's merge touched exactly two files in that module; a diff confirms nothing else changed. Since then the developer has started two short, unrelated sessions in the same project folder. Today they want to implement the agreed design in a single line of work, without re-exploring the module. What should they do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run claude --resume auth-redesign --fork-session, then implement the design in the new branch it creates."
+   },
+   {
+    "key": "B",
+    "text": "Run claude -n auth-redesign-2 to start a new session, and seed it with a summary of yesterday's findings."
+   },
+   {
+    "key": "C",
+    "text": "Run claude --continue, then tell Claude which two files changed so that it re-reads just those."
+   },
+   {
+    "key": "D",
+    "text": "Run claude --resume auth-redesign, then tell Claude which two files changed so it re-reads those."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Nearly all of yesterday's context is valid, and the developer knows exactly which two files changed, so resuming the named session and naming the changed files keeps the two hours of mapping and limits re-reading to what is stale. Every option uses a real flag, so precision is not the clue. --continue opens the most recent session in the folder, which is now one of the unrelated sessions. Forking suits divergent approaches, not a single line of work. A fresh session with a summary suits stale context and would drop detail here.",
+  "why_others_wrong": {
+   "A": "--fork-session suits trying an alternative while preserving the original. The developer is continuing one line of work, so a branch adds nothing, and Claude still needs to be told which files changed.",
+   "B": "A fresh named session seeded with a summary is right when most earlier context is stale. Only two files changed, so this throws away detailed, still-valid mapping.",
+   "C": "--continue picks the most recent session in the folder. The developer has since started two unrelated sessions, so it would open one of those."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.7x3.4",
+   "heuristic:resume-vs-fresh",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-30",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI workflow runs claude -p to review a PR. After a maintainer approves the review, sometimes hours later, a second job asks for fix suggestions for the issues found. Step 2 runs claude -p --continue. The runner executes several PR jobs at the same time in the same workspace directory, and 1 in 15 runs returns fixes for another PR's issues. The review step reads about 200 files, budget rules forbid step 2 from re-reading the repository, and step 1's issue list is already parsed reliably from its JSON output. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Capture session_id from step 1's --output-format json result, store it with the PR, and run step 2 with --resume set to that ID."
+   },
+   {
+    "key": "B",
+    "text": "Run step 1 with --json-schema so that its issue list comes back as validated structured output that later jobs can consume reliably."
+   },
+   {
+    "key": "C",
+    "text": "Run step 2 as a fresh claude -p call whose prompt includes step 1's issue list, so it does not depend on any stored session."
+   },
+   {
+    "key": "D",
+    "text": "Have an independent instance review step 2's suggestions against the PR's diff before they are posted, flagging any that do not apply."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Continue picks the most recent session in the directory, and with several PR jobs in one workspace, that is sometimes another PR's review. Step 2 needs that particular session, and it needs the file context from it because the budget forbids re-reading the repository. Capturing the session ID from step 1's JSON output and resuming it explicitly meets both requirements. A fresh call with the issue list is often the more robust pattern, but here it would have to re-read the files the budget forbids.",
+  "why_others_wrong": {
+   "B": "Schema-validated output is the right way to make CI results machine-readable. The stem says the issue list already parses reliably; the failure is that step 2 loads the wrong session.",
+   "C": "Passing captured results into a fresh session is often more robust than resuming. Fixes need the file context the review gathered, and the budget forbids step 2 from re-reading about 200 files.",
+   "D": "An independent reviewer is a good check on generated output. It would catch wrong-PR suggestions after they are generated but not stop step 2 from loading another PR's session in 1 of 15 runs."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.7x3.6",
+   "heuristic:resume-by-id",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-31",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Invoices that still fail validation after two retries, each feeding the specific validator error back to the model, go to a human review queue. Each queue item contains the document ID and a one-line message naming the failing field. Reviewers spend about 9 minutes per item, mostly paging through the 6- to 30-page source to find where that value appears; in 70% of items only one field is at issue. Queue volume is within staffing. Reviewers tried opening the extraction transcripts and found them slower than re-reading the invoice. What change most reduces review time?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give each queue item the full extraction transcript, including both retry attempts and the validator's response to each one."
+   },
+   {
+    "key": "B",
+    "text": "Give each retry the specific validator error and the source excerpt for the failing field, so more invoices pass before reaching review."
+   },
+   {
+    "key": "C",
+    "text": "Extend the extraction schema so each field carries its source page and quoted excerpt, and show those for the failing field in the queue item."
+   },
+   {
+    "key": "D",
+    "text": "Give each queue item a structured record of each failing field with its extracted value, the validator error, and the field's name."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Reviewers lose their time locating the value in a long document, and the queue item names the field but not where to look. Capturing the source page and excerpt at extraction time lets the queue item send the reviewer straight to the right place. The structured record is a strong handoff but repeats what the item already says. The transcript is already rejected as slower, and the retries already include the specific error. The trap is picking the structured-record handoff, which sounds like the textbook answer but adds no location.",
+  "why_others_wrong": {
+   "A": "The transcript contains the information, but reviewers already found it slower than re-reading the invoice. A handoff needs to be distilled for the reviewer.",
+   "B": "Specific error feedback on retry is good practice and already in place. Adding the excerpt might let a few more invoices pass, but it does not speed up the reviews that remain.",
+   "D": "A per-field record with value and error would be right if reviewers lacked the field name or the error. The queue item already names the field, and the slow step is locating it in the source, which the record does not address."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4",
+   "exam-guide: Task Statement 5.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.4x5.5",
+   "heuristic:structured-handoff",
+   "source-basis:guide",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D1-32",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction agent must start by calling extract_invoice (whose input schema is the invoice record), then call lookup_vendor, choose among the candidate vendors it returns based on the invoice details, and finally call save_record. You set tool_choice to force extract_invoice on every request in the loop, which continues while stop_reason is tool_use. Runs never finish: extract_invoice is called again and again with nearly identical, schema-valid input until the iteration guard stops the run, and lookup_vendor is never called. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to any, so that the model must call one of the tools on every request but can choose which one fits the document."
+   },
+   {
+    "key": "B",
+    "text": "Take the invoice record from the forced extract_invoice call's input as the result, and run the vendor lookup and the save in application code."
+   },
+   {
+    "key": "C",
+    "text": "Force extract_invoice on the first request only, then send follow-up requests with tool_choice auto so the model can continue and finish."
+   },
+   {
+    "key": "D",
+    "text": "Validate each extract_invoice input and send the specific errors back as a tool_result, so the model can correct the record on its next attempt."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Forcing a specific tool means every response must call that tool, so with the force applied on every request the model can neither move on to lookup_vendor nor end its turn. A forced tool_choice should guarantee that the first step happens; later steps run in follow-up requests without the force, where the model can choose a vendor, save, and stop with end_turn. Each distractor is a textbook pattern for a nearby case: any for unknown document types, reading the forced call's input for pure extraction, and validation-retry for bad records.",
+  "why_others_wrong": {
+   "A": "Any is right when the model must call some tool but you do not know which, for example several extraction schemas. It still forbids a text-only reply, so the run could never end with end_turn.",
+   "B": "Reading the record from the forced call's input is the standard pattern for pure extraction. This workflow needs the model to choose among candidate vendors, a judgment that application code would lose.",
+   "D": "Validation with specific error feedback fixes bad records. The stem says the inputs are already schema-valid; the repetition comes from the forced tool_choice."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 1.1"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:1.1x4.3",
+   "heuristic:tool-choice-strength",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ }
+]

@@ -9,7 +9,7 @@ import Options, { Explain, RO, StyleBadges, keyToOption } from './Options'
 
 interface QState { sel: string[]; conf: number | null; flagged: boolean; res?: AnswerResult; ro: Record<string, RO | undefined> }
 const FILTERS: [string, string][] = [['all', 'All questions'], ['unseen', 'Not seen yet'], ['missed', 'Ones I missed'], ['flagged', 'Flagged by me'], ['weak', 'My weak spots']]
-const STYLE_TAGS: [string, string][] = [['style:tie-breaker', 'Tie-breaker'], ['style:fix-ladder', 'Fix-ladder'], ['style:root-cause-elsewhere', 'Root cause elsewhere']]
+const STYLE_TAGS: [string, string][] = [['style:tie-breaker', 'Tie-breaker'], ['style:fix-ladder', 'Fix-ladder'], ['style:root-cause-elsewhere', 'Root cause elsewhere'], ['bank:hard', 'Hard-mode bank']]
 
 export default function Practice() {
   const [sp] = useSearchParams()

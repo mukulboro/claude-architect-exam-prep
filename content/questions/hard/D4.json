@@ -1,0 +1,1234 @@
+[
+ {
+  "id": "H-D4-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your customer support agent (built on the Agent SDK) ends each conversation by writing a case summary with a needs_follow_up boolean, and a QA team works every flagged case the next morning. The summary prompt says only: \"Set needs_follow_up when the case might need further attention.\" QA reports that 58% of flagged cases need nothing. In those cases the summary itself correctly records the facts, for example \"process_refund REF-88123 completed, $42.10\" or \"customer mentioned order 5531, delivered and closed in March,\" and the flag is still set. When three QA leads independently labeled the same 50 flagged cases, they agreed on 49, and their notes describe the same rule: flag only an open commitment, such as a promised callback or a refund that did not complete. QA policy requires working every flagged case, whatever its priority. What change should you make?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep a persistent case-facts block of order IDs, amounts, and refund statuses outside the conversation history and pass it to the summary step."
+   },
+   {
+    "key": "B",
+    "text": "Add three or four few-shot summaries of borderline cases to the prompt, each showing the flag decision and a sentence explaining why it was made."
+   },
+   {
+    "key": "C",
+    "text": "Add flag and skip conditions to the summary prompt: flag a case that leaves an unfulfilled promise or incomplete action, and skip what is resolved."
+   },
+   {
+    "key": "D",
+    "text": "Have a separate Claude instance re-read each flagged summary and its transcript, then clear the flag when it finds nothing still outstanding."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The summaries already record the facts correctly (refund completed, order closed), so nothing is being lost or misread. The prompt offers only \"might need further attention,\" and three QA leads converge on an unwritten rule (flag only an open commitment), which means the criterion exists in people's heads and not in the prompt. The false positives are whole categories (completed refunds, passing mentions of closed orders), not borderline calls. Writing the leads' rule into the prompt as flag and skip conditions fixes exactly that gap. A skimmer may reach for few-shot examples or a second instance, both good practices: examples help when a stated rule is applied unevenly at the edges, and a reviewer helps when the generator shares its own blind spot, but a reviewer given the same vague notion of \"further attention\" would rubber-stamp or re-flag by the same standard.",
+  "why_others_wrong": {
+   "A": "A persistent case-facts block is the fix when long conversations lose amounts, IDs, or statuses. The summaries quote the refund ID, amount, and closed status correctly, so the facts are not being lost.",
+   "B": "Few-shot summaries of borderline cases are right once a criterion exists and the model applies it unevenly. Here no criterion exists at all and the noise is entire categories such as completed refunds, so examples would have to teach the rule by inference.",
+   "D": "An independent re-check is right when the generator's own context biases it. This failure is a missing definition, not shared reasoning; a second instance with the same vague notion of outstanding work adds a second call per case without supplying the rule QA leads already agree on."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.1"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.1x5.1",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:explicit-criteria",
+   "distractor:wrong-failure-type",
+   "distractor:stock-phrase-option"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team's project command .claude/commands/changelog.md asks Claude Code to classify each merged commit as feature, fix, refactor, or chore and write one changelog line per commit. Every developer gets the same command from the repo, and each run starts a fresh session. Last release you rewrote each category definition with a paragraph of edge-case rules, and every label returned is one of the four values. Yet boundary commits still flip: a commit that renames a public API parameter and adds a deprecation shim was labeled feature on Monday and refactor on Thursday. The team agrees on the right label for each such commit, and reviewers spend an hour each release correcting them. What change most directly addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send each label to an independent Claude instance that sees only the commit and relabels it, with reviewers checking only the disagreements."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite the category definitions as explicit include and exclude criteria for each label, naming renames, shims, and deprecations directly."
+   },
+   {
+    "key": "C",
+    "text": "Return each label through a JSON schema whose category field is an enum of the four values, so every output is machine-checkable."
+   },
+   {
+    "key": "D",
+    "text": "Add three worked boundary commits to the command, each showing the agreed category and a sentence on why it beats the nearest alternative."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The decisive facts are that every output is already one of the four values, that definitions were already rewritten with a paragraph of edge-case rules, and that the same boundary commit got different labels on different days even though the team agrees on the right one. So the model has criteria but applies them unevenly at the boundary, which is what worked examples with reasons fix: three boundary commits, each showing the agreed label and why it beats the nearest alternative, give it something to generalize from. Rewriting criteria again repeats the step that did not stop the flips. A skimmer may pick the criteria rewrite or the enum as the canonical fixes, but the first is already in place and the enum constrains values that were never wrong.",
+  "why_others_wrong": {
+   "A": "An independent relabeling instance is right when the generator's own reasoning biases its review. Here the instability is run-to-run, and a second instance with the same definitions and no boundary examples would flip just as often, leaving reviewers more disagreements to settle.",
+   "B": "Explicit include and exclude criteria are the right fix for vague instructions. The definitions were already rewritten with a paragraph of edge-case rules last release, and the boundary commits still flip, so prose criteria are the step already tried.",
+   "C": "An enum guarantees the label is one of four values. Every returned label already is, and the failure is picking the wrong valid value for a boundary commit, which a schema cannot judge."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.1x4.2",
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:few-shot-ambiguous-cases",
+   "distractor:already-in-place",
+   "distractor:stock-phrase-option"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-03",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your multi-agent research system, the synthesis subagent drafts each report with a claim-to-source mapping (URL and date per claim). The coordinator then passes the draft and mapping to a separate verification subagent, started fresh with no access to the synthesis session, and asks it: \"Verify that every claim is supported by its cited source.\" A human audit of 30 reports found that 9% of claims cite a real, relevant source that does not actually state the claim. The audit also found that every claim has a mapping entry, no two sources conflict, all search calls in the coordinator log returned results, and each cited passage was included verbatim in the synthesis subagent's prompt. The verification subagent has no search or fetch tools, and its context holds only the draft and the mapping. Reports average two pages, and every unsupported claim cites a single source. The verification subagent answered \"All claims verified\" on 29 of the 30 reports. Which change best addresses the audit finding?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Require every finding to carry a claim-to-source mapping with URL and date, preserved unchanged through synthesis into the final report."
+   },
+   {
+    "key": "B",
+    "text": "Verify each report in per-section passes, then run an integration pass that checks claims combining findings across the report's sections."
+   },
+   {
+    "key": "C",
+    "text": "Give the verification subagent the full text of each cited passage with the draft and mapping, and have it compare claims with that wording."
+   },
+   {
+    "key": "D",
+    "text": "Run verification in a separate subagent instance that receives the draft and mapping without the synthesis session's reasoning context."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The verification step is already independent: a fresh subagent with no synthesis reasoning. What it lacks is the evidence: its context holds only the draft and a mapping of URLs and dates, so it can judge only whether a citation looks plausible, and a real, relevant source always does. That explains \"All claims verified\" on 29 of 30 reports despite 9% of claims not being stated by their source. Handing it the cited passages lets it compare each claim with the source's wording, which is the check the audit performed. A skimmer picks a separate verifier because independence is the canonical review fix, but it is already in place; the mapping is also already in place, and per-section passes address attention dilution that two-page reports with single-source claims do not show.",
+  "why_others_wrong": {
+   "A": "A claim-to-source mapping preserves provenance and is right when sources or dates get lost between agents. Every claim already has a mapping entry with URL and date, and the failure is that nothing checks the claim against the passage text.",
+   "B": "Per-section passes plus an integration pass are right for large reports and claims that combine findings across sections. These reports are two pages and every unsupported claim cites a single source, so there is no cross-section reasoning to verify.",
+   "D": "A separate verification instance is right when a generator reviews its own work. The stem says verification already runs in a fresh subagent with no synthesis context; independence is not what is missing, the source text is."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.6x5.6",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:independent-review",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-04",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You built an internal dependency-audit agent with the Agent SDK. It explores a repository with Read, Grep, and Glob, then should finish by calling a record_findings tool that feeds a dashboard; the tool's description already says to call it when the audit is done, record_findings has strict: true, and every call to it parses cleanly. In 7% of runs the loop ends with stop_reason end_turn and a prose summary instead of the call. These failures occur at every repository size, including three-turn runs, and context use in failed runs stays under 15%. The number of exploration turns needed varies widely by repository. What change makes the dashboard receive structured findings from every run?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Force tool_choice to record_findings on the first request, then continue the exploration loop with tool_choice auto in later turns."
+   },
+   {
+    "key": "B",
+    "text": "Run the exploration in a subagent that returns its notes, then have the main agent produce the findings with record_findings in a fresh request."
+   },
+   {
+    "key": "C",
+    "text": "After end_turn, send one follow-up request with tool_choice forced to record_findings and read the findings from that call's input."
+   },
+   {
+    "key": "D",
+    "text": "Add a validation step that checks each record_findings input against the dashboard's rules and re-prompts with the specific errors."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Calls to record_findings always parse and the description already asks for the call, so neither schema strictness nor wording is the gap: the model sometimes ends its turn in prose, regardless of repository size or context use. The only mechanism that guarantees a tool call is tool_choice, and because exploration length varies, forcing it on the first request would stop exploration before it starts. Sending one follow-up request after end_turn with tool_choice forced to record_findings guarantees the call exactly where the loop would otherwise end. A skimmer may choose forcing on the first request, a real fix for a different failure (a call that must happen first), or may reach for isolation or validation. Docs caveat: forced tool_choice can be rejected with extended thinking or on some newer models; the exam tests the semantics.",
+  "why_others_wrong": {
+   "A": "Forcing tool_choice on the first request is right when the structured call must be the first action. Here the agent must explore first, with a number of turns that varies by repository, so forcing record_findings immediately would end the run before any findings exist.",
+   "B": "Isolating exploration in a subagent is right when verbose discovery bloats the main context. Failed runs use under 15% of context and fail even in three-turn runs, and the fresh main-agent request can still end its turn in prose, so no call is guaranteed.",
+   "D": "Validate-and-re-prompt is right when a call arrives with a bad value. Every record_findings call parses cleanly; the failure is that no call is made, so there is no input to validate."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.3x1.1",
+   "style:fix-ladder",
+   "heuristic:force-tool-as-needed",
+   "distractor:already-in-place",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-05",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI review job (claude -p with --json-schema) posts findings on human-written pull requests in four categories. Developers dismiss 71% of performance findings and under 10% of the others. The performance section of the prompt says only \"Flag inefficient code.\" Dismissal reasons are consistent: \"runs once at startup,\" \"micro-optimization,\" \"not on a request path.\" No dismissal mentions formatting, and findings arrive with location, severity, and a concrete fix. The noise rate is the same on one-file PRs as on twenty-file PRs. Developers say the N+1 query findings in that category have caught real production issues, and dismissal rates in the other three categories have not moved. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the performance section as report criteria (N+1 queries, unbounded request-path work) and skip criteria (cold-path micro-optimizations)."
+   },
+   {
+    "key": "B",
+    "text": "Add three or four few-shot performance findings on borderline code, such as startup loops, each showing the verdict and the reason for it."
+   },
+   {
+    "key": "C",
+    "text": "Add an independent review instance, with no access to the first pass's reasoning, that re-checks each performance finding before it is posted."
+   },
+   {
+    "key": "D",
+    "text": "Disable the performance category in the review prompt until its criteria are rewritten and pass a labeled evaluation, keeping the others."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The performance section says only \"Flag inefficient code,\" and the dismissal reasons form whole categories (runs once at startup, micro-optimization, not on a request path) with a rate of 71% against under 10% elsewhere. That is a missing criterion for what counts as reportable, not uneven application of an existing one, and it is independent of PR size. Writing report criteria (N+1 queries, unbounded work on request data) and skip criteria (startup code, micro-optimizations) removes the noise while keeping the N+1 findings developers value. A skimmer may pick few-shot examples, which are right once criteria exist but cases at the edge are inconsistent, or the independent reviewer, which re-checks findings by the same vague standard. Disabling the category would discard findings that have caught real incidents.",
+  "why_others_wrong": {
+   "B": "Few-shot examples of borderline cases are the best lever when criteria exist but edge cases are judged inconsistently. The dismissal reasons here are consistent whole categories, which points to a missing definition of what to report, not unstable boundary calls.",
+   "C": "An independent review instance catches errors a generator shares with its own reasoning. These dismissals are about what the team considers reportable; a second instance holding the same vague \"inefficient code\" instruction would apply the same standard and cost a second pass per finding.",
+   "D": "Temporarily disabling a noisy category is right when its noise is eroding trust in the others. Dismissal rates in the other three categories have not moved and the N+1 findings in this one have caught production issues, so removing the whole category gives up real value."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.1",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.1x4.6",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:explicit-criteria",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-06",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer runs claude -p with --json-schema; every finding has required location, issue, severity, and suggested_fix fields, and the job has never failed to parse. Pull requests are usually one to three files. Developers rarely dispute whether a finding is real. Their complaint is the fixes: about a third read like \"consider improving error handling here,\" while fixes for the same kind of issue on other PRs give the exact replacement lines. The prompt already says \"make each suggested fix specific and actionable: give the exact replacement lines or the exact command to run,\" and the vague fixes are non-empty strings that pass every check you run. Which change most directly makes the fixes consistently actionable?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a fix_type enum to the --json-schema (replacement_lines or command) so every finding declares which form its suggested_fix takes."
+   },
+   {
+    "key": "B",
+    "text": "State in the prompt that an actionable fix means the exact replacement lines or the exact command to run, naming both forms."
+   },
+   {
+    "key": "C",
+    "text": "Validate each finding after the run and re-prompt with the specific validation errors, so incomplete findings are corrected before posting."
+   },
+   {
+    "key": "D",
+    "text": "Add three example findings to the prompt showing the location format and a concrete replacement-code fix, including one ambiguous case."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The schema already requires suggested_fix and the job never fails to parse, the prompt already defines an actionable fix as exact replacement lines or an exact command, and developers do not dispute the findings. The remaining failure is that the model's output for the same kind of issue varies in specificity, and the vague strings pass every check. That is the case for a few examples in the prompt that show the exact format and a concrete fix, including one ambiguous case, because instructions alone have already failed to make this consistent. A skimmer may pick a schema addition, a clearer sentence, or validation with retry; each is right for a different failure (missing field, unclear instruction, a detectable error), none of which the stem shows.",
+  "why_others_wrong": {
+   "A": "An enum in the schema is the right tool when a value must come from a fixed set. A vague string such as \"consider improving error handling here\" can sit under either label and still pass, so the schema cannot see the quality of the content.",
+   "B": "Spelling out what an actionable fix is would help if the prompt were unclear. The prompt already says to give the exact replacement lines or the exact command, and a third of fixes still read as vague, so restating the instruction is the step already tried.",
+   "C": "Validation with re-prompting is right when code can detect the error. The vague fixes are non-empty strings that pass every check you run, so there is no specific error to feed back, and writing a reliable vagueness detector is a harder problem than showing the format."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.2",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.2x4.4",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:few-shot-format",
+   "distractor:already-in-place",
+   "distractor:stock-phrase-option"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-07",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer returns findings through --json-schema, and a bot posts each one as an inline comment on the line it names; the schema already types line as an integer. About 6% of findings name a line outside the PR's changed hunks, so the hosting platform rejects the inline comment and the finding is lost. In spot checks, each such finding describes a real issue whose correct line sits a few lines away inside a changed hunk of the same diff. The misses occur at the same rate on one-file PRs as on large ones. Branch protection requires every inline review thread to be resolved before merge, and general PR comments are not covered by that rule. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Validate each finding's line against the diff's hunk ranges in code and re-prompt with the specific range error for that finding."
+   },
+   {
+    "key": "B",
+    "text": "Make line nullable in the schema, and post any finding with a null line as a general PR comment instead of an inline one."
+   },
+   {
+    "key": "C",
+    "text": "Validate each finding's line against the diff's hunk ranges in code and post out-of-range findings as general PR comments naming the file and line."
+   },
+   {
+    "key": "D",
+    "text": "Add an enum of the PR's valid changed line numbers to the schema at run time, and have the model choose each finding's line from it."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The schema types line as an integer and parsing succeeds, so the error is semantic: a valid integer that falls outside this PR's changed hunks. Spot checks show the correct line sits a few lines away inside a hunk of the same diff, so the information is in the source and the error is detectable in code. That is the case for validating against the hunk ranges and re-prompting with the specific error so the model re-anchors the finding inline. Posting as a general comment saves the finding but gives up the inline placement, and making line nullable discards a recoverable value. The per-PR enum looks like a structural fix, but a flat list of numbers carries no file association and no diff context to choose the right line.",
+  "why_others_wrong": {
+   "B": "Nullable fields prevent fabrication when the source lacks a value. The correct line is in the diff a few lines away, so nulling it throws away recoverable information and moves every such finding off the inline thread.",
+   "C": "A deterministic fallback to general comments is right when the correct line cannot be recovered. Here it can, and general comments are exempt from the inline-thread merge rule, so recoverable findings would lose their placement and stop blocking merge.",
+   "D": "Enums are right for a small fixed set of values. A run-time enum of every changed line is a large per-PR schema, a flat list of numbers does not say which file a number belongs to, and it gives the model no diff context to choose the right line."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.4",
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.3x4.4",
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:semantic-validation-retry",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-08",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly CI job triages about 1,200 failing tests. Today it runs claude -p once per test with Read and Grep enabled, and in every run Claude's only tool call is a Read of the test file named in the stack trace before it classifies the failure. All logs land at 22:00 together. The triage team reads results at 06:00 the day after next, 32 hours later. The shared instructions are about 300 tokens; nearly all of each request is the unique log and test source. You are asked to cut the job's cost roughly in half. Which plan meets both the cost goal and the deadline?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run one batch that asks Claude which file each test needs, then a second batch carrying those files, both keyed by custom_id."
+   },
+   {
+    "key": "B",
+    "text": "Run one batch with Read and Grep enabled in each request, so Claude fetches the named test file itself, keyed by custom_id."
+   },
+   {
+    "key": "C",
+    "text": "Keep claude -p synchronous with Read and Grep, and add prompt caching on the 300-token triage instructions shared by every run."
+   },
+   {
+    "key": "D",
+    "text": "Put the stack trace and the named test file's source in each request, then submit all 1,200 as one Message Batches job keyed by custom_id."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Two stem facts decide it: results are read 32 hours after logs land, so nobody is waiting and the 24-hour batch window fits; and the 50% saving needed to halve cost is the Batches discount. The obstacle is that each run needs a Read tool call, and a batch request cannot run a tool mid-request and continue. Because the only tool call is a Read of the file named in the stack trace, the fix is to put that file in the request up front, making each request self-contained. A skimmer may pick a batch plan that still relies on tools, which fails the same constraint, or a synchronous plan that cannot halve cost: caching a 300-token prefix saves almost nothing when each request is mostly unique logs and source.",
+  "why_others_wrong": {
+   "A": "Two sequential batches would work around the missing tool loop and are right when the file set cannot be known in advance. Each batch can take up to 24 hours with no latency SLA, so the pair can take 48 hours against a 32-hour deadline, and the file is derivable from the stack trace anyway.",
+   "B": "Batching is right for the cost goal, but Read and Grep are tools that need a multi-turn loop, and a batch request cannot execute a tool call mid-request and return the result. Enabling them would leave every request unable to finish its classification.",
+   "C": "Prompt caching pays off for large shared prefixes. The shared instructions are about 300 tokens and nearly all of each request is unique log and test source, so it cannot approach a 50% cut, and the synchronous Read round trip stays."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "exam-guide: Task Statement 4.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.5x1.1",
+   "style:tie-breaker",
+   "heuristic:batch-non-blocking",
+   "distractor:true-premise-wrong-conclusion",
+   "distractor:stock-phrase-option"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-09",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your weekly CI job sends 2,000 module-documentation requests to the Message Batches API, each with a custom_id derived from the module name. This week 1,950 succeeded, and all 1,950 outputs passed your documentation linter. Of the 50 failures, 38 returned a prompt-too-long error (each is one generated source file of roughly 2.5 times the context window) and 12 returned an internal server error. The same 12 modules succeeded last week with the same prompt. The documentation is read at next Friday's review. Select TWO actions to take.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Split each of the 38 oversized modules into chunks, submit the chunks as new requests with their own custom_ids, and merge the results."
+   },
+   {
+    "key": "B",
+    "text": "Resubmit the 38 oversized requests with a shorter instruction prompt that asks only for a one-paragraph summary of each module."
+   },
+   {
+    "key": "C",
+    "text": "Resubmit the 38 oversized requests unchanged in a new batch, reusing their custom_ids to join results back to their modules."
+   },
+   {
+    "key": "D",
+    "text": "Resubmit the 12 server-error requests unchanged in a new batch, reusing their custom_ids to join results back to their modules."
+   },
+   {
+    "key": "E",
+    "text": "Send the 12 server-error requests through the synchronous Messages API now, joining their results to modules by name."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Each failure group has a different cause, and the stem gives the evidence for both. The 12 server errors hit modules that succeeded last week with the same prompt, so they are transient and can go back unchanged in a new batch, joined by custom_id. The 38 prompt-too-long failures are caused by inputs about 2.5 times the context window, so they fail on any resubmission until each module is chunked into requests that fit and the results merged. The traps are sound practices matched to the wrong group: unchanged resubmission is right for the transient 12 but not the oversized 38, a shorter instruction does not shrink a source file that alone exceeds the window, and synchronous calls give up the discount with a week of slack.",
+  "why_others_wrong": {
+   "B": "Shortening instructions helps when the instructions themselves push a request over the limit. Each of the 38 source files alone is about 2.5 times the context window, so a shorter instruction cannot make them fit.",
+   "C": "Unchanged resubmission keyed by custom_id is right for transient failures. A prompt-too-long error is caused by the input itself, so the same 38 requests would fail the same way again.",
+   "E": "Synchronous calls are right when someone is waiting for the result. The review is a week away, so this gives up the batch discount for no benefit."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "exam-guide: Task Statement 4.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.5x4.4",
+   "style:fix-ladder",
+   "heuristic:resubmit-failures-only",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI pipeline already uses a separate Claude instance to review each patch that a generator session writes, with explicit report/skip criteria; its findings are rarely dismissed. To save tokens, the reviewer's prompt also includes the generator's final message, which explains its design choices and lists the edge cases it says it handled. Over two months the reviewer approved 96% of patches, and post-merge bugs were mostly in edge cases the generator claimed to handle. A typical review log line reads: \"Empty cart: handled (per author notes).\" Each review already runs in a new instance created for that patch, and patches touch one or two files. What change should you make?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Start a fresh reviewer instance for every patch, so no review carries over context from earlier patches or their reviews."
+   },
+   {
+    "key": "B",
+    "text": "Give the reviewer only the diff, the task specification, and the review criteria, and stop passing it the generator's explanation."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples to the reviewer prompt of past edge-case bugs, each showing the code, the failure, and the finding it warranted."
+   },
+   {
+    "key": "D",
+    "text": "Run a per-file review pass on each changed file, then an integration pass over the per-file findings, instead of one review of the whole patch."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The log line is the evidence: the reviewer marks edge cases as handled \"per author notes,\" so it accepted the generator's claim and did not check the code. A separate instance only helps if it does not share the generator's reasoning; passing the generator's explanation in re-creates the self-review problem through the prompt. Giving the reviewer the diff, the task specification, and the review criteria restores independence. A fresh instance per patch is already in place and does not help, because the anchoring arrives through the prompt. A skimmer may choose per-file plus integration passes or few-shot examples, each a good fix for different failures (diluted attention on large reviews, a reviewer that misjudges code) that this one does not show.",
+  "why_others_wrong": {
+   "A": "Fresh instances per task are the right way to stop context carrying over between reviews. Each review already starts in a new instance; the generator's notes enter through the prompt, which a fresh instance still receives.",
+   "C": "Few-shot examples of past bugs help a reviewer recognize defect patterns it misjudges. The log shows the reviewer did not judge these cases at all; it accepted the generator's claim, so examples do not reach the cause.",
+   "D": "Per-file local passes plus an integration pass are right for large multi-file reviews with shallow or contradictory feedback. These patches touch one or two files, and the bugs come from edge cases the reviewer accepted on the author's word, so splitting the review does not change what it believes."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.6x1.3",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:independent-review",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-11",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI job runs claude -p with --output-format json and --json-schema, and a downstream script routes each finding by its severity field, read from structured_output. The schema declares severity as a plain string. This month the script crashed three times on new spellings (\"med\", \"High-ish\", \"sev2\"), and that was after you had added few-shot examples that all use critical, high, medium, or low. Your security policy defines exactly those four levels and every finding must map to one of them; there is no other level to route to. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Map known spellings to the four levels in the downstream script, so med is read as medium, and treat anything unmapped as an error."
+   },
+   {
+    "key": "B",
+    "text": "Declare severity as an enum of the four levels plus other, with a severity_detail string, so unexpected levels are captured with an explanation."
+   },
+   {
+    "key": "C",
+    "text": "Return findings through a record_findings tool with strict: true and the same schema, instead of --json-schema output."
+   },
+   {
+    "key": "D",
+    "text": "Declare severity in the --json-schema as an enum of critical, high, medium, and low, so structured_output can hold only those values."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The script crashed on new spellings (\"med\", \"High-ish\", \"sev2\") even after few-shot examples, so the problem is a free-text field where only four values are valid. Policy defines exactly those four levels and every finding must map to one of them, with no other level to route to. An enum of critical, high, medium, and low in the --json-schema makes any other value impossible in structured_output. A skimmer may pick enum plus other, the textbook fix for open categories, but that would let an unroutable value back in. Tool use with strict: true is an equivalent structural route but replaces the job's output mechanism for no gain here, and spelling maps or re-prompting only chase variants after they appear.",
+  "why_others_wrong": {
+   "A": "A normalization map is right for known, bounded variants of a value. The spellings keep being new (\"High-ish\", \"sev2\"), so the map is always one release behind and unmapped values still crash or fail the finding.",
+   "B": "An enum with other plus a detail string is right when the category set is open and unexpected values must be kept. Policy defines exactly four levels and there is no other level to route to, so an other value would reach the router with nowhere to go.",
+   "C": "A strict tool is right when the model must emit schema-valid input in a tool-use flow, and strict: true guarantees conformance to the schema. This schema still types severity as a plain string, so \"sev2\" is schema-valid; moving to a tool with the same schema changes the mechanism and leaves the unconstrained field."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.2x4.3",
+   "style:tie-breaker",
+   "heuristic:schema-for-structure",
+   "distractor:already-in-place",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-12",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer posts comments in four categories. A developer survey shows people now resolve review threads without reading them, including security findings, after weeks of noisy documentation comments: 80% of documentation comments are dismissed, versus about 10% for security, bugs, and performance. You already know why: a detected_pattern analysis of 900 dismissals shows most are docstring-style nits. Every prompt change in this repo must pass a labeled evaluation before shipping, which has taken about two sprints each time. What should you do now?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Disable the documentation category in the review prompt until rewritten criteria pass evaluation, keeping the other three running."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite the documentation category as explicit report and skip criteria with severity examples, and send it through the labeled evaluation."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples of useful and dismissed documentation comments to the review prompt, each with a sentence explaining the difference."
+   },
+   {
+    "key": "D",
+    "text": "Add a detected_pattern field to each documentation finding so dismissals can be grouped by pattern and the noisy patterns identified."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Two stem facts decide this: noise in one category is now making developers ignore accurate security findings, and any prompt change takes about two sprints to pass evaluation. The cause is already known from the detected_pattern analysis. The immediate step is to turn the noisy category off, which stops the trust erosion today, while the criteria rewrite goes through evaluation. The trap is the criteria rewrite itself, which is the right long-term fix but leaves the noise running for two sprints; few-shot examples have the same delay.",
+  "why_others_wrong": {
+   "B": "Rewriting the category with explicit criteria is the right long-term fix, and it should happen. Alone it leaves the noisy category running for the two sprints the evaluation takes, while developers keep ignoring security findings.",
+   "C": "Few-shot examples help a category whose criteria are applied inconsistently. They are a prompt change too, so they face the same two-sprint evaluation and do nothing about trust in the meantime.",
+   "D": "A detected_pattern field is how you find which patterns cause dismissals. That analysis has already been done on 900 dismissals, so the diagnosis is complete."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.1",
+   "exam-guide: Task Statement 4.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.1x4.4",
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:disable-noisy-category",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-13",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your claims-extraction tool uses a strict schema with damage_type (water, fire, theft, collision, other) and a damage_type_detail string that the model fills whenever it chooses other; triage staff read the detail without opening documents. Routing rules can key only on damage_type, so every other claim lands in a general queue where adjusters re-route it by hand. In a sample of 200 other claims across three seasons, 91% have a detail of hail, wind, or flood, and every document clearly describes its damage. The product team has no plans to add or retire coverage types. What schema change best reduces manual re-routing?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add hail, wind, and flood to the damage_type enum, so these damage types get their own routable values."
+   },
+   {
+    "key": "B",
+    "text": "Add a damage_type_detail string that the model fills with the specific damage whenever it chooses other."
+   },
+   {
+    "key": "C",
+    "text": "Add an unclear value to the damage_type enum, so claims whose damage cannot be determined are kept apart from other."
+   },
+   {
+    "key": "D",
+    "text": "Make damage_type nullable, so the model returns null rather than a forced category when it cannot place a claim."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The sample shows the other bucket is not open-ended: 91% of it is three damage types that recur every season, and coverage types are not changing. The detail string already tells triage what the damage was; the remaining cost is routing, which can key only on damage_type. Adding hail, wind, and flood as enum values lets routing handle them directly, while other plus detail still covers the rare remainder. The trap is the detail string, the textbook fix for an opaque other bucket, which the stem says is already in place. Unclear and nullable are the right designs when the source is vague or missing the value, and every sampled document describes its damage clearly.",
+  "why_others_wrong": {
+   "C": "An unclear value is the right addition when sources are too vague to classify. Every sampled document describes the damage clearly, so unclear would stay empty and other would stay opaque.",
+   "D": "Nullable fields prevent fabrication when the source lacks the information. These documents state the damage; the problem is that the enum cannot express it, not that it is missing.",
+   "B": "Enum plus other plus a detail string is the right design for an open, shifting category. The detail string is already in place and triage reads it; the remaining cost is that routing cannot key on free text, and 91% of other claims are three stable types."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use",
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.3x5.5",
+   "style:tie-breaker",
+   "distractor:wrong-failure-type",
+   "heuristic:enum-for-recurring-values",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-14",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline defines extract_invoice, extract_purchase_order, and extract_delivery_note tools, each with a description that states which documents it covers and which it does not, and calls the API with tool_choice auto because the document type is unknown until Claude reads the file. The tool definitions come from a shared registry owned by a platform team that ships changes quarterly; your next window is nine weeks away, while the parser and the calling code are yours. On supported documents the model picks the right tool 99.8% of the time. About 2% of responses are prose instead of a tool call, and your parser rejects them. Nearly all are credit notes or customs forms, which none of the three schemas describes, and the prose names the document type correctly. Credit notes and customs forms are handled by another team's system; this pipeline only needs to record that one arrived and pass it on. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a report_unsupported_document tool with document_kind and reason fields to the registry, and keep tool_choice set to auto for detection."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to any, so every response is a call to one of the three extraction tools and the parser always receives structured input."
+   },
+   {
+    "key": "C",
+    "text": "Force a classify_document tool on the first request, then call the matching extraction tool in a follow-up turn based on its output."
+   },
+   {
+    "key": "D",
+    "text": "Have the parser accept a response with no tool call as an unsupported document: record the file with the prose and forward it to the other team."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The prose responses are correct: the documents are types no schema covers, and the model names them accurately; tool selection on supported documents is already 99.8%. The pipeline only needs to record that such a document arrived and pass it on, and the stem says tool definitions belong to a platform team with a nine-week wait while the parser is yours. So the working change is in the parser: treat a no-tool-call response as an unsupported-document record, keep the prose, and forward the file. A skimmer may pick the escape-hatch tool or a classification step, both good designs when you own the tools, but each adds a tool definition you cannot ship now. tool_choice any would force credit notes into the wrong schema. Docs caveat: any and forced tool_choice are rejected on some newer models and with extended thinking; the exam tests the semantics.",
+  "why_others_wrong": {
+   "A": "An explicit unsupported-document tool is the cleanest design when you own the tool set, since it gives the model a structured way to say no. The definitions are owned by a platform team on a quarterly release with nine weeks to go, so the pipeline cannot add it now.",
+   "B": "tool_choice any is right when a tool call must happen and the schemas cover the input. With three schemas and documents none of them fit, credit notes and customs forms would be extracted as invoices or delivery notes, producing wrong records.",
+   "C": "A forced classify_document step is right when type detection is unreliable. Detection is not the problem (the prose names the type correctly), and it too is a new tool definition that the registry release schedule blocks."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.3x2.1",
+   "style:root-cause-elsewhere",
+   "heuristic:force-tool-as-needed",
+   "distractor:already-in-place",
+   "distractor:stock-phrase-option",
+   "heuristic:boring-option"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-15",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your nightly Message Batches job extracts 8,000 invoices, each request keyed by a custom_id equal to the invoice ID, and results feed a weekly reconciliation. A validator compares stated_total with the sum of the extracted line items, and 3% fail. In every failure checked, the printed invoice is internally consistent: the missing line items sit on a continuation page of the same PDF, and the gap equals their sum exactly. The two-person review team already has a four-day backlog. How should you handle the failures?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add calculated_total and a conflict_detected flag to the schema, and route invoices whose printed figures disagree to review."
+   },
+   {
+    "key": "B",
+    "text": "Make stated_total nullable, so invoices where the total cannot be confirmed are stored without a fabricated value."
+   },
+   {
+    "key": "C",
+    "text": "Send a follow-up batch of only the failed custom_ids, each with the invoice, its failed extraction, and the exact sum gap."
+   },
+   {
+    "key": "D",
+    "text": "Route each failed invoice to the human review queue with the validator's message attached, so a person corrects the line items."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Three facts decide this: the missing items are present in the source (on a continuation page), the validator can state the exact gap, and reviewers are already four days behind. Information that exists in the document plus a specific, checkable error is the case where retry with error feedback works. Because the job is batch-based and results are weekly, the retry can go out as a follow-up batch containing only the failed custom_ids. The trap is the conflict_detected design, which is right when the printed document contradicts itself; here the invoice is consistent and the extraction missed a page. Human review is the right place for cases a retry cannot fix, which these are not.",
+  "why_others_wrong": {
+   "A": "calculated_total with conflict_detected is right when the source document's own figures disagree. Here the invoice is internally consistent; the extraction skipped page two, which a retry with the gap can fix.",
+   "B": "Nullable fields prevent fabrication when the source lacks a value. The totals are printed and correct, so nulling them discards good data and hides the extraction miss.",
+   "D": "Human review is right for cases that remain unresolved after retry or lack the information entirely. These are retry-resolvable, and the review team already has a four-day backlog."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.4",
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.4x4.5",
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:retry-when-info-present",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-16",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline extracts meter readings from photographed utility forms. It already retries failed range checks with the image, the failed output, and the specific error, which fixed most failures. For 4% of forms the reading still fails after three attempts, and the retry log shows a different value each time (for example 48213, 48218, 46213). On every one of these forms, two of the five digits are smudged beyond recognition in the photo; forms in the same handwriting with clean photos extract correctly. Your regulator forbids billing on estimated readings for these meters. What is the best handling for these forms?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Allow a null reading with an estimated reading_status and fill an estimated_value from last month's reading for billing."
+   },
+   {
+    "key": "B",
+    "text": "Send each failing form to an independent Claude instance that reads the photo without the first extraction's reasoning and returns its own value."
+   },
+   {
+    "key": "C",
+    "text": "Allow a null reading with an illegible reading_status, stop retrying once that status is set, and send those forms to human review."
+   },
+   {
+    "key": "D",
+    "text": "Feed the retry the specific range error plus the previous attempts' values, so the model can see which readings were already rejected."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The decisive evidence is that the digits are physically unreadable, while the same handwriting on clean photos extracts fine. The information is absent from this source, so every attempt is a guess, which is why the retries produce a different value each time. The right design records the value as unavailable with an explicit illegible status, stops retrying, and sends the form to a person who can check the meter. The estimated-reading option shares the key's null-plus-status design but feeds billing an estimate the regulator forbids. Another trap is the independent instance, the right fix when a generator's reasoning hides its errors; a fresh reader faces the same smudged pixels and will also guess.",
+  "why_others_wrong": {
+   "A": "Estimated reads with an explicit flag are a common, honest way to bill when a meter cannot be read. The regulator forbids billing on estimates for these meters, so the reading must come from a person checking the meter.",
+   "B": "An independent instance is right when the first pass's reasoning is the problem. The problem here is the photo: a fresh reader sees the same smudged digits and will also guess.",
+   "D": "Retry with specific error feedback works when the source holds the answer, and it is already in place. Showing earlier guesses cannot recover digits the photo does not contain."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.4",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.4x5.5",
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:retry-useless-when-absent",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-17",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To save tokens, your extraction retry sends Claude only the failed JSON and the validator's specific errors, such as \"ship_date must be ISO 8601\" and \"tax_amount must not equal subtotal.\" Initial extractions use tool use with a strict schema and include the full document, and no retry output has ever failed to parse. Date-format errors now pass on retry, but an audit finds that 30% of corrected tax_amount values appear nowhere in the source document, although every audited document prints its tax amount clearly. What change most directly fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Include the original document in each retry along with the failed extraction and the specific validation errors for that record."
+   },
+   {
+    "key": "B",
+    "text": "Make tax_amount nullable, so the model can return null rather than an invented figure when it cannot determine the correct amount."
+   },
+   {
+    "key": "C",
+    "text": "Route every record whose retry changed tax_amount to human review, so a person confirms the corrected figure against the document."
+   },
+   {
+    "key": "D",
+    "text": "Include the validator's rule definitions and the extraction schema in each retry, with the failed JSON and the specific errors."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The audit separates two kinds of corrections: date formats can be fixed from the failed JSON alone, but a wrong tax amount can only be fixed by reading the document, which the retry no longer includes. Asked to correct a value it cannot see, the model produces a number that satisfies the validator rather than one from the source. Retry with error feedback needs the original document, the failed extraction, and the specific error. Adding rule definitions to the retry looks similar but supplies rules the model already follows, not the document it lacks. Another trap is the nullable field, the right defence when information is absent from the source; here every document prints its tax amount. Human review would catch the errors but at high cost for a cause that is one missing input.",
+  "why_others_wrong": {
+   "B": "Nullable fields prevent fabrication when the source lacks the value. Every audited document prints its tax amount, so null would throw away information a proper retry can recover.",
+   "C": "Human review is right for errors automation cannot resolve. These errors come from omitting the document from the retry, so restoring it fixes the cause; reviewing every changed amount treats the symptom.",
+   "D": "Giving the model the rules it violated helps when it misunderstands what the validator wants. The date fixes show it understands the rules; the tax errors come from not seeing the document, which rule text does not supply."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.4",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.3x4.4",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:retry-needs-source",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-18",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer contract requires final extracted data no later than 62 hours after a document is uploaded. Uploads accumulate and are submitted to the Message Batches API at a fixed interval, so a document can wait up to one full interval before submission. Your plan for the worst case: the first batch takes its full 24 hours; validation of its results takes 2 hours; failures then go into exactly one follow-up batch, which also takes its full 24 hours. Assume every document might fail the first time. What is the longest submission interval that guarantees the contract for every document?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Every 14 hours"
+   },
+   {
+    "key": "B",
+    "text": "Every 12 hours"
+   },
+   {
+    "key": "C",
+    "text": "Every 38 hours"
+   },
+   {
+    "key": "D",
+    "text": "Every 36 hours"
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Add up the worst-case path for a document uploaded just after a submission: one full interval of waiting, 24 hours in the first batch, 2 hours of validation, and 24 hours in the follow-up batch. That is interval + 50 hours, which must be at most 62, so the interval can be at most 12 hours. Planning must assume the full 24-hour window per batch because the Batches API has no latency SLA. The traps are intervals that count only part of the path: 14 hours leaves out the 2-hour validation step, 36 hours counts the first batch and the validation but not the follow-up batch, and 38 hours counts only the first batch.",
+  "why_others_wrong": {
+   "A": "14 + 24 + 24 = 62 looks exactly on target, but it leaves out the 2-hour validation step, so the worst case is 64 hours.",
+   "C": "38 + 24 = 62 fits only if no document needs validation or the follow-up batch. The stem says to assume every document might, so the worst case is 38 + 50 = 88 hours.",
+   "D": "36 + 24 + 2 = 62 fits only if no document needs the follow-up batch. The stem says to assume every document might fail first time, so the worst case is 36 + 50 = 86 hours."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "exam-guide: Task Statement 4.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.5x4.4",
+   "style:tie-breaker",
+   "heuristic:batch-sla-math"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-19",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You ran 80,000 product-sheet extractions as one Message Batches job with custom_ids equal to the sheet IDs. The validator rejected 17,600 results, almost all because, on sheets that list both, the model took the shipping-carton dimensions instead of the product dimensions; the prompt never says which to use. The other 62,400 pass every check. This extraction runs again every month on about 80,000 new sheets, the budget is why it runs on batches, and results are due next week. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resubmit the 17,600 failed custom_ids in a new batch, each request carrying its sheet, its failed output, and the validation error."
+   },
+   {
+    "key": "B",
+    "text": "Resubmit the 17,600 failed custom_ids in a new batch, with the prompt amended to take product dimensions over carton dimensions."
+   },
+   {
+    "key": "C",
+    "text": "Retry the 17,600 failed sheets on the synchronous API, with the prompt amended to take product dimensions over carton dimensions."
+   },
+   {
+    "key": "D",
+    "text": "Route the 17,600 failed sheets to the human review queue, with the validator's message attached to each sheet."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The failure is systematic: the prompt never says which dimensions to use, so every monthly run will fail the same way until the prompt changes. Amending the prompt and resubmitting only the failed custom_ids as a batch repairs this run at the batch price and prevents the next. The trap is the follow-up batch with error feedback, the right pattern for one-off extraction errors, which would likely fix these 17,600 but leaves the cause in place for next month. The synchronous retry has the right prompt change but pays full price on a budget-driven job with a week to spare, and human review spends people on a prompt-level error.",
+  "why_others_wrong": {
+   "A": "A follow-up batch with specific error feedback is the right fix for one-off errors when the information is in the source. It would likely repair these sheets, but the prompt stays ambiguous, so next month's 80,000 sheets would fail the same way.",
+   "C": "Synchronous calls are right when results are needed quickly. Results are due next week on a job that runs on batches for budget reasons, so this pays full price for no benefit.",
+   "D": "Human review is right for cases automation cannot resolve. This error has a single cause in the prompt, and 17,600 manual corrections every month would be the price of not fixing it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "exam-guide: Task Statement 4.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.5x4.4",
+   "style:tie-breaker",
+   "heuristic:resubmit-failures-only",
+   "distractor:fixes-today-not-tomorrow"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-20",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You extract 60 obligation fields from master agreements of about 150 pages (roughly 110k tokens), each in a single request well within the context window. The extraction instructions already appear both before and after the agreement text, and an independent verification instance already checks every extracted value against the source; it catches wrong values but reports nothing about fields that were never extracted. Audits show fields from the opening and closing sections are almost always found, while fields in middle sections are missed 14% of the time, whether or not the clause uses defined terms. Which redesign best addresses the misses?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Extract each section in its own pass, then run an integration pass that reconciles fields and cross-references across sections."
+   },
+   {
+    "key": "B",
+    "text": "Place the extraction instructions and a summary of key definitions at both the start and end of the prompt, around the agreement text."
+   },
+   {
+    "key": "C",
+    "text": "Have the independent verification instance also review each extraction for completeness against the full agreement before acceptance."
+   },
+   {
+    "key": "D",
+    "text": "Run a forced extract_definitions call first, then include the resulting definitions block in the main extraction request for context."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The pattern of misses (found at the edges, missed in the middle of one long input) is attention spread across a long document, and the stem rules out the other levers: instructions are already at both edges, defined terms make no difference, and verification already works for values. Splitting the agreement into per-section passes gives each section full attention, and an integration pass reconciles fields that span sections, the same local-plus-integration pattern used for large multi-file reviews. The trap is extending the independent verifier to completeness: it would read the same 110k-token document in one pass and face the same middle-section dilution.",
+  "why_others_wrong": {
+   "B": "Placing key instructions at the edges of a long prompt helps the model keep the task in view. The instructions are already at both edges, and the missed facts are in the middle of the document, which this does not change.",
+   "C": "An independent verifier is the right check for wrong values, and it already works for that. Asking it to find omissions makes it read the same long document in one pass, with the same middle-section blind spot.",
+   "D": "Extracting definitions first helps when clauses depend on terms defined elsewhere. Misses occur whether or not a clause uses defined terms, so definitions are not the cause."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.6x5.4",
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:multi-pass",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-21",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline extracts policy limits from insurance certificates. A second, separate request then audits the result: it receives only the certificate and the extracted values, with the prompt \"Act as a strict auditor and check each value against the document.\" Last quarter you added two worked examples of the per-occurrence versus aggregate column distinction to the extraction prompt, which cut wrong limits from 9% to 4%. Human sampling still finds 4% wrong, usually a per-occurrence limit taken from the aggregate column, while the audit agrees with the extraction 99.6% of the time. The certificates' figures are internally consistent, and errors are spread evenly across carriers and formats. What should you change so the audit catches these errors?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add the column definitions and two worked per-occurrence versus aggregate examples to the audit request, with the certificate and extracted values."
+   },
+   {
+    "key": "B",
+    "text": "Add more worked examples of the per-occurrence versus aggregate distinction to the extraction prompt, covering each certificate format it sees."
+   },
+   {
+    "key": "C",
+    "text": "Add a conflict_detected flag to the schema, set when the certificate's figures for the same limit disagree, and route flagged ones to review."
+   },
+   {
+    "key": "D",
+    "text": "Run the audit as a separate request that receives only the certificate and the extracted values, with no access to the extraction conversation."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The audit already runs as a fresh request without the extraction conversation, so independence is in place. It still agrees with the extraction 99.6% of the time, and the errors are specifically per-occurrence versus aggregate column mix-ups. The extraction prompt got worked examples of that distinction and improved from 9% to 4%, but the audit prompt says only \"check each value against the document,\" so it lacks the knowledge that would flag a limit read from the wrong column. Giving the audit request the column definitions and two worked examples fixes that. A skimmer may pick the separate-request option because independence is the canonical review fix, but it is already how the audit runs; more extraction examples would help extraction rather than make the audit catch errors, and the figures are consistent so conflict detection has nothing to flag.",
+  "why_others_wrong": {
+   "B": "More examples in the extraction prompt are right when extraction still misreads formats. They already cut errors from 9% to 4%, and the question is why the audit lets the remaining ones through; the audit prompt still has no definition of the columns it checks.",
+   "C": "A conflict_detected flag is right when a source states the same figure two ways. The stem says the certificates' figures are internally consistent, so there is nothing for the flag to catch; the error is a misreading, not a source conflict.",
+   "D": "A separate audit request without extraction history is right when the same session reviews its own output. The stem already runs the audit that way, and it still agrees 99.6% of the time, so independence alone does not supply the missing column knowledge."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.6",
+   "exam-guide: Task Statement 5.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.6x5.5",
+   "source-basis:guide",
+   "style:root-cause-elsewhere",
+   "heuristic:independent-review",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-22",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline extracts adverse_events from patient support call transcripts using the instruction \"Extract all adverse events mentioned.\" Pharmacovigilance reviewers reject 45% of extracted events. Their rejection notes fall into three groups: negated mentions (\"no rash this time\"), hypothetical mentions (\"the leaflet says it can cause dizziness\"), and events experienced by a family member. The reviewers' written intake policy defines reportable events, and the prompt contains no part of it. No rejection note mentions seriousness. Transcripts are clear, and reviewers agree on every rejection. What change should you make first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add seriousness criteria from the policy (serious versus non-serious) to the prompt, with one transcript example for each level."
+   },
+   {
+    "key": "B",
+    "text": "Add three or four few-shot transcript excerpts of borderline mentions, each showing the extraction decision and a sentence on why."
+   },
+   {
+    "key": "C",
+    "text": "Send each extracted event to an independent Claude instance that re-reads the transcript, without the first pass's reasoning, to confirm it."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the instruction as include criteria (events the patient reports having) and exclude criteria (negated, hypothetical, third-party)."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The instruction asks for every mention, so the model is doing what it was told: negated, hypothetical, and third-party mentions are all mentions. The rejections fall into three clear categories, the policy that defines them exists, and the prompt contains none of it. Turning that policy into explicit include and exclude criteria addresses the cause directly. Few-shot examples are the right lever when criteria exist but borderline cases are applied inconsistently; here the criteria are missing and the rejected cases are not borderline. Seriousness criteria look similar but grade events rather than decide which to extract, and an independent verifier would check against the same \"all mentioned\" instruction.",
+  "why_others_wrong": {
+   "A": "Seriousness criteria with an example per level fix inconsistent severity labels. No rejection note mentions seriousness; reviewers reject events that should not have been extracted at all.",
+   "B": "Few-shot examples of borderline cases help when criteria exist and the model applies them unevenly. The prompt contains no criteria, and the rejections are clear categories reviewers agree on, not borderline calls.",
+   "C": "An independent verifier is right when a generator's own reasoning hides its errors. These events are correct extractions under the current instruction, so a verifier given the same instruction would confirm them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.1"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.1x4.2",
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:explicit-criteria",
+   "distractor:wrong-failure-type"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-23",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your expense-extraction tool assigns each line a gl_category from a strict enum, and the prompt contains the finance team's full category definitions, including the rule that software is coded by the department that uses it. The using department appears only in free-text line descriptions such as \"Figma seats - marketing\" or \"AWS for analytics dashboard,\" and these lines are coded differently from one run to the next, though finance agrees on the right answer for each. Clear-cut lines are consistent across runs. What should you add?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add one worked example per GL category on clear-cut lines, each with the category it was coded to and a sentence on why it applies."
+   },
+   {
+    "key": "B",
+    "text": "Restate the usage rule as explicit criteria in the category definitions, naming software, cloud, and SaaS lines directly."
+   },
+   {
+    "key": "C",
+    "text": "Add three or four boundary lines as examples, each with the correct category and a sentence on why the usage rule decides it."
+   },
+   {
+    "key": "D",
+    "text": "Validate each category in code against the usage rule and re-prompt with the specific rule violation whenever a line breaks it."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The prompt already contains the finance team's full definitions, including the software-by-using-department rule, and the schema is a strict enum, so the model has the criteria and the structure. Clear-cut lines are consistent across runs, while lines where the department appears only in free text (\"Figma seats - marketing\", \"AWS for analytics dashboard\") flip. That is judgment at the boundary of an existing rule, which three or four boundary examples with the correct category and a reason showing why the usage rule decides it let the model generalize from. A skimmer may choose restated criteria, which repeat what the prompt already says, or code validation, which cannot tell what the right department is. Examples of clear-cut lines also include reasoning but teach nothing about the cases that flip.",
+  "why_others_wrong": {
+   "A": "Worked examples with reasons are the right lever for ambiguous cases, but these target clear-cut lines. Clear-cut lines are already consistent across runs, so the added examples cover cases that do not flip and leave the department-in-free-text boundary untouched.",
+   "B": "Restating the rule as explicit criteria is right for vague instructions. The prompt already contains the full definitions, including the rule that software is coded by its using department, so another statement of the rule is the step already in place.",
+   "D": "Code validation with specific re-prompts is right when a rule can be checked mechanically. The using department exists only in free-text descriptions, so code cannot tell whether a coding broke the rule, and a re-prompt would not carry the judgment that is inconsistent."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.2",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.2x4.4",
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:few-shot-ambiguous-cases",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D4-24",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your contract extraction uses a forced extract_contract tool with a nullable effective_date. It returns null on 11% of contracts. In every one of these, the date is present but appears in a signature-block table, in a footnote (\"effective as of the last signature below\"), or in a recital paragraph; the prompt's only example shows a date in a header line. Many contracts also print an unrelated \"date printed\" near the header, which the model sometimes returns as effective_date, and a few contracts genuinely have no effective date. Select TWO changes that best fix the date errors.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add one example of a contract with no effective date anywhere, showing a null effective_date as the correct output."
+   },
+   {
+    "key": "B",
+    "text": "Add a conflict_detected flag set when two different dates appear in the contract, and route flagged contracts to human review."
+   },
+   {
+    "key": "C",
+    "text": "Validate that effective_date is not null and re-prompt with the specific error, asking the model to search the contract again."
+   },
+   {
+    "key": "D",
+    "text": "Cover each failing layout (signature-block table, footnote, recital) with one example that shows where the effective date was found."
+   },
+   {
+    "key": "E",
+    "text": "Include an example with both a printed date and an effective date, explaining briefly why the effective date is the one extracted."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "The nulls are 11% false: in each case the date is present, in a signature-block table, a footnote, or a recital, while the only example shows a header line. So the model has never seen the layouts it fails on, and it also sometimes returns the unrelated \"date printed\" near the header. One example per failing layout, each showing where the effective date was found, extends coverage to the missing structures. An example with both a printed date and an effective date, with a brief reason, teaches which one to extract. A skimmer may pick more header-line examples, which stack up the case already covered, or a null example and a conflict flag, each right for other failures: genuinely absent dates are already handled by the nullable field, and the stem shows no conflicting dates among those misses.",
+  "why_others_wrong": {
+   "A": "An example showing null for a genuinely absent date is right to keep the model from inventing one. A few contracts do lack the date, but the null field already handles them; the 11% are contracts where the date exists and the model returned null.",
+   "B": "A conflict_detected flag with human review is right for contracts that state two inconsistent effective dates. The failing contracts contain one date in an unfamiliar place, and the printed-date confusion is about which date to extract, not about contradiction.",
+   "C": "Validate and re-prompt is right when a retry can recover information that is present. Here some contracts genuinely have no effective date, so demanding non-null forces fabrication there, and retrying without examples of the missing layouts repeats the same extraction."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 4.2",
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:4.2x4.4",
+   "source-basis:guide",
+   "style:fix-ladder",
+   "heuristic:few-shot-varied-structure",
+   "distractor:wrong-failure-type",
+   "distractor:stock-phrase-option"
+  ],
+  "shuffled": true
+ }
+]
