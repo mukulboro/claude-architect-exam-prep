@@ -362,3 +362,25 @@ def test_tz_setting_overrides_env(tzclient, monkeypatch):
 def test_tz_setting_validation(tzclient, bad):
     assert tzclient.put("/api/settings", json={"timezone": bad}).status_code == 400
     assert tzclient.get("/api/settings").json()["timezone"] is None
+
+
+def test_hard_mock_uses_only_hard_bank_and_standard_excludes_it(env):
+    data, content = env
+    hard = []
+    for q in bank(per_domain=20):
+        q = dict(q, id="H-" + q["id"], tags=["bank:hard"])
+        hard.append(q)
+    (content / "questions" / "hard").mkdir()
+    (content / "questions" / "hard" / "h.json").write_text(json.dumps(hard))
+    c = client(env)
+    std = c.post("/api/mock/start", json={}).json()
+    assert std["mode"] == "standard" and not any(q["id"].startswith("H-") for q in std["items"])
+    hm = c.post("/api/mock/start", json={"mode": "hard"}).json()
+    assert hm["mode"] == "hard" and len(hm["items"]) == 60 and all(q["id"].startswith("H-") for q in hm["items"])
+    assert {r["mode"] for r in c.get("/api/mocks").json()} == {"standard", "hard"}
+    assert c.get("/api/questions").json()["total"] == 200  # hard bank hidden from plain practice
+    assert c.get("/api/questions?tag=bank:hard").json()["total"] == 100
+
+
+def test_hard_mock_without_hard_bank_is_409(env):
+    assert client(env).post("/api/mock/start", json={"mode": "hard"}).status_code == 409

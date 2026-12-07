@@ -1,0 +1,1195 @@
+[
+ {
+  "id": "H-D3-01",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A monorepo has six teams. The web team's conventions (component structure, test naming, story files, lint overrides) apply to every file under packages/web/ and nowhere else. The other five teams have asked that the root CLAUDE.md stay short because it loads in all their sessions. The web team revises its conventions almost weekly, and CODEOWNERS requires a platform-team approval for any change under the root .claude/ directory, while packages/web/ is owned by the web team. Where should the web conventions live?",
+  "options": [
+   {
+    "key": "A",
+    "text": "In docs/web-conventions.md, imported with @docs/web-conventions.md from the root CLAUDE.md to keep the root file modular."
+   },
+   {
+    "key": "B",
+    "text": "In .claude/rules/web.md with paths: [\"packages/web/**\"], which loads only when Claude touches files matching that glob."
+   },
+   {
+    "key": "C",
+    "text": "In packages/web/CLAUDE.md, which Claude Code loads once Claude works on files inside the packages/web/ directory."
+   },
+   {
+    "key": "D",
+    "text": "In a project skill at .claude/skills/web-conventions/SKILL.md, whose full content loads only when the skill is invoked."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Three stem facts decide this: the conventions cover one directory tree completely, the root CLAUDE.md must stay lean for five other teams, and anything under the root .claude/ needs platform approval while the web team edits weekly and owns packages/web/. A subdirectory CLAUDE.md is directory-bound (it loads when Claude works on files there), so it reaches exactly the web files and lives in a directory the web team can change on its own. A path-scoped rule would scope the content just as well; what rules it out here is ownership, since every weekly edit would wait on another team's review. The import and the skill are both real practices for other needs, but one loads in every session and the other only on request.",
+  "why_others_wrong": {
+   "A": "@imports keep a long CLAUDE.md organized, but imported files load together with the file that imports them. The web conventions would land in every team's session, which the other five teams asked to avoid.",
+   "B": "Path-scoped rules are the best choice when conventions follow a file pattern, especially files scattered across directories. Here the files sit in one directory the web team owns, and .claude/ changes need platform approval, which would gate a weekly edit cycle on another team.",
+   "D": "A project skill is right for an on-demand procedure. These conventions must shape every edit in packages/web/ without anyone remembering to invoke something, so on-demand loading leaves most edits uncovered."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.1x3.3",
+   "style:tie-breaker",
+   "heuristic:H12",
+   "distractor:wrong-scope-location"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your repo's README says to use pnpm, and CI installs with pnpm. In Claude Code sessions, about a third of generated changes use npm instead: npm install commands, a new package-lock.json, and README steps written with npm run. It happens across most developers, not one person. /memory on three affected machines shows the project CLAUDE.md (build and test commands only) and user files with no package-manager instruction. Nobody minds npm being typed by hand; the problem is what Claude produces. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add the pnpm rule to the committed project CLAUDE.md, so every clone of the repository loads it at launch."
+   },
+   {
+    "key": "B",
+    "text": "Move any npm instruction out of the affected developers' ~/.claude/CLAUDE.md files and into the projects where npm applies."
+   },
+   {
+    "key": "C",
+    "text": "Add a PreToolUse hook to the project's .claude/settings.json that blocks Bash commands starting with npm install."
+   },
+   {
+    "key": "D",
+    "text": "Add the package-manager rule to .claude/rules/packages.md with paths: [\"**/package.json\"] in its frontmatter."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The evidence says the convention lives only in the README and CI config, and /memory shows nothing Claude loads mentions it: the project CLAUDE.md lists build and test commands only, and no user file has a package-manager line. The behavior is spread across most developers, so the gap is a missing team convention, not one person's conflicting file. A line in the committed project CLAUDE.md is the right weight for a genuine repo-wide convention: every session loads it at launch and it shapes commands, lockfiles and docs alike. The hook is the tempting deterministic answer, but it covers only one Bash command while most of the wrong output arrives through file edits.",
+  "why_others_wrong": {
+   "B": "Relocating a personal instruction is the fix when a user-level file contradicts the project, which was the cause in a different case. /memory on three affected machines shows no package-manager instruction in any user file, so there is nothing to move.",
+   "C": "A blocking hook is the right tool when a command must never run. Most of the damage here is not a command: package-lock.json files and npm-style README text are written through file edits the Bash hook never sees, and the root cause is that the convention is written nowhere Claude reads.",
+   "D": "Path-scoped rules suit conventions tied to particular files. The package manager is a repo-wide convention that shows up in README edits, scripts and lockfiles, and the rule would load only after Claude happens to touch a package.json."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.1x1.5",
+   "style:tie-breaker",
+   "heuristic:H12",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team explores a legacy billing codebase with Claude Code. The committed project CLAUDE.md says tests run through make test-fast, never pytest directly, and /memory on every engineer's machine lists that file. Even so, roughly one session in five still runs pytest directly, which starts the 20-minute integration suite against the shared staging database and has twice locked it for other teams. The team has agreed that Claude must never run pytest directly; engineers who need it for debugging run it themselves in a terminal. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Restate the default near the top of the project CLAUDE.md with a short example of the right command, and commit it."
+   },
+   {
+    "key": "B",
+    "text": "Add a PreToolUse hook to the committed .claude/settings.json that blocks any Bash command which runs pytest directly."
+   },
+   {
+    "key": "C",
+    "text": "Create a project skill, .claude/skills/run-tests/SKILL.md, with context: fork, so test runs execute in an isolated subagent."
+   },
+   {
+    "key": "D",
+    "text": "Put the default in each engineer's ~/.claude/CLAUDE.md, so it loads at the start of each of their sessions."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The stem rules out a missing or unshared instruction: the project CLAUDE.md states the rule and /memory shows it loaded everywhere. What remains is that guidance is followed most of the time but not always, and the stem raises the stakes to 'must never' because a direct run locks a shared database. A rule that must hold every time needs deterministic enforcement, so a PreToolUse hook in committed settings that blocks direct pytest is the fit; it does not affect engineers running pytest themselves in a terminal. Rewording or duplicating the instruction is the right first step in other cases, but here the instruction is already clear and present.",
+  "why_others_wrong": {
+   "A": "Clarifying a CLAUDE.md instruction is the right fix when the instruction is missing or vague. The rule is already present, loaded on every machine and unambiguous, yet one session in five ignores it; guidance is probabilistic, and the team now requires 'never'.",
+   "C": "A forked skill keeps a verbose procedure's output out of the main conversation. It runs only when invoked and does not stop Claude choosing pytest elsewhere, so the shared database can still be locked.",
+   "D": "User-level CLAUDE.md is for personal preferences. The same instruction already loads from the project file and is still ignored in some sessions, so a second copy of guidance adds no guarantee."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.1x1.5",
+   "heuristic:H1",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-04",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A repository's root CLAUDE.md has reached 430 lines and Claude Code warns about its size at startup. It holds 150 lines of Terraform conventions for .tf files that live in terraform/ and in services/*/infra/; a 120-line quarterly security-audit procedure that reads much of the codebase and prints long output; and 160 lines of coding standards that apply to every task. The team wants less always-loaded context with no behavior lost for anyone who clones the repo. Select TWO changes.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the audit procedure into a project skill at .claude/skills/security-audit/SKILL.md with context: fork."
+   },
+   {
+    "key": "B",
+    "text": "Move the audit procedure into .claude/rules/audit.md with paths: [\"src/**\"] in its frontmatter."
+   },
+   {
+    "key": "C",
+    "text": "Split the coding standards into docs/standards/*.md files and pull them in with @imports from CLAUDE.md."
+   },
+   {
+    "key": "D",
+    "text": "Move the Terraform conventions into terraform/CLAUDE.md, which loads once Claude works on files there."
+   },
+   {
+    "key": "E",
+    "text": "Move the Terraform conventions into .claude/rules/terraform.md with paths: [\"**/*.tf\"] in its frontmatter."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "E"
+  ],
+  "explanation": "Each block needs a different home. The Terraform conventions follow a file type spread over terraform/ and services/*/infra/, so a path-scoped rule with **/*.tf loads them only when .tf files are touched, wherever they are; a directory CLAUDE.md would miss services/*/infra/. The audit is a rare, verbose, on-demand procedure, which is what a project skill with context: fork is for; a src/** rule would instead load it into nearly every session. The universal standards should stay always loaded, so splitting them into imports only reorganizes text.",
+  "why_others_wrong": {
+   "B": "Path-scoped rules are right for conventions tied to files. The audit is an on-demand procedure, and a src/** rule would load it into almost every coding session, which keeps most of its context cost.",
+   "C": "@imports make a long CLAUDE.md modular, but imported files load with the importing file, so context cost is unchanged. The standards apply to every task and should stay loaded anyway.",
+   "D": "A subdirectory CLAUDE.md is right for conventions confined to one directory. The stem puts .tf files under services/*/infra/ as well, and a file in terraform/ never loads for those."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.1x3.3",
+   "heuristic:H11",
+   "distractor:wrong-scope-location"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-05",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The project CLAUDE.md is 340 lines, and 110 of them are conventions for editing the release manifests in release/channels/*.yaml: version pinning, rollout percentages and the order of channel promotions. Those files change only during a release, which happens about twice a month, and any of the 12 engineers can be release captain. Past captains often forgot to run the team's slash commands mid-release. The team wants these lines out of everyday context but applied whenever a manifest is edited. Where should they go?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Into .claude/rules/release.md with paths: [\"release/channels/*.yaml\"], loaded on manifest edits."
+   },
+   {
+    "key": "B",
+    "text": "Into a committed .claude/skills/release/SKILL.md, whose full content loads when someone invokes /release."
+   },
+   {
+    "key": "C",
+    "text": "Into docs/release.md, pulled in by an @docs/release.md import line in the project CLAUDE.md."
+   },
+   {
+    "key": "D",
+    "text": "Into ~/.claude/skills/release/SKILL.md as a personal skill, invoked as /release during a release."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The content is a set of file conventions, not a procedure: it governs how release/channels/*.yaml is edited, and those files change only during releases. A committed path-scoped rule loads exactly when Claude touches a manifest, for any captain, with nothing to remember. The skill is the strongest distractor because it is also shared and on-demand, but the stem says captains forget to invoke commands, and conventions that must hold on every manifest edit should not depend on invocation. The import keeps the lines in every session.",
+  "why_others_wrong": {
+   "B": "A committed skill is right for an on-demand procedure everyone can run. These are conventions that must apply on every manifest edit, and the stem says captains often forget to invoke commands mid-release.",
+   "C": "An @import keeps a long CLAUDE.md modular, but imported files load at launch with the importing file. The 110 lines would stay in every session's context.",
+   "D": "Personal skills suit an individual's own workflow. The captain rotates among 12 engineers, so a personal copy reaches only one of them, and it would still depend on being invoked."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.2x3.3",
+   "heuristic:H11",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team's committed /review-pr skill checks a diff against a checklist that includes a migration-safety section. One developer reports that when she runs /review-pr late in a long session, the review skips migration safety; early in a session it does not. ls ~/.claude/skills shows nothing, her checkout has the current SKILL.md, and /memory shows nothing about reviews. Earlier in those long sessions she had told Claude 'ignore the migrations for now, we'll do them next sprint' while working on other code. What should the team change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have her rename any personal copy of the skill to a distinct name, such as review-pr-strict, in ~/.claude/skills/."
+   },
+   {
+    "key": "B",
+    "text": "Add context: fork to the skill's frontmatter, so the review runs in a subagent that does not see the conversation history."
+   },
+   {
+    "key": "C",
+    "text": "Recommit the checklist at .claude/skills/review-pr/SKILL.md and have everyone pull, so all clones have the current version."
+   },
+   {
+    "key": "D",
+    "text": "Add the migration-safety checks to the project CLAUDE.md, so they are loaded at launch in every session."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The pattern is the clue: the skill behaves correctly early in a session and skips migration safety only after she told Claude to ignore migrations. The skill runs inline, so it shares the conversation, and her earlier instruction leaks into the review. context: fork runs the skill in a subagent that does not see conversation history, so the review applies its checklist on its own terms. The evidence rules out the usual alternatives: no personal skill exists, the file is current, and her memory files say nothing about reviews.",
+  "why_others_wrong": {
+   "A": "Renaming a same-name personal skill is the fix when a personal copy shadows the team skill. ls ~/.claude/skills shows no personal skill, and her checkout has the current file, so nothing is shadowing it.",
+   "C": "Committing the skill is how a team shares it, and the stem shows that is already done and her copy is current. The skipped section comes from conversation context, not from an outdated file.",
+   "D": "CLAUDE.md is right for universal standards. Her own later instruction to ignore migrations would still sit in the same context and compete with it, and a review-only checklist does not belong in every session."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.2x3.1",
+   "style:root-cause-elsewhere",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-07",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team's committed /audit-deps skill walks a legacy service's dependency tree with npm ls and npm view and writes a short report. Developers complain about permission prompts for those two commands, both during the audit and when they ask Claude ad hoc questions about dependencies in ordinary sessions. The security lead has reviewed both commands, considers them read-only and safe in this repository at any time, and wants whatever approves them to be reviewed in the repository. Which change fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add context: fork to the skill's frontmatter, so the dependency walk runs in its own isolated subagent context window."
+   },
+   {
+    "key": "B",
+    "text": "Add permissions.allow entries for Bash(npm ls *) and Bash(npm view *) to the committed .claude/settings.json."
+   },
+   {
+    "key": "C",
+    "text": "Launch Claude Code with --allowedTools \"Bash(npm ls *),Bash(npm view *)\" for sessions in this repository."
+   },
+   {
+    "key": "D",
+    "text": "Add an allowed-tools list with Bash(npm ls *) and Bash(npm view *) to the skill's SKILL.md frontmatter."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The deciding evidence is that the prompts occur in ordinary sessions too, and that the security lead approves both commands in this repository at any time, reviewed in the repository. Committed permissions.allow rules in .claude/settings.json are the shared, reviewed mechanism for approving commands across all sessions in the project. The skill's allowed-tools is the specific-sounding distractor: it is the right answer when approval should be confined to the skill, but that would leave the ad hoc prompts in place. The CLI flag works but lives outside the repository.",
+  "why_others_wrong": {
+   "A": "context: fork keeps a skill's verbose output out of the main conversation. It changes the context, not tool permissions, and does nothing for ad hoc questions outside the skill.",
+   "C": "--allowedTools pre-approves tools for the session it starts and suits scripted runs. It lives on each developer's command line rather than in the repository, which the security lead asked for.",
+   "D": "Skill-level allowed-tools scopes tool access to that skill's execution, which is right when commands should be approved only during the skill (the exam guide describes it as limiting tools while the skill runs; current docs say it pre-approves them). Here the prompts also occur in ordinary sessions, which a skill-level setting never covers."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills",
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/settings"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.2x3.6",
+   "heuristic:H12",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-08",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI job runs claude -p with a 60-line license-compliance procedure pasted inline in the pipeline YAML; it walks the lockfiles and writes a report. Developers run the same procedure before opening a pull request, from pasted copies. Last month CI flagged a GPL dependency that local runs had passed, because local copies lacked two rules added to the YAML. Developers start Claude Code from their IDE extension without custom launch flags, and edit package manifests several times a day for unrelated work. The team wants one maintained definition. What should they do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Commit it to ci/license.md; CI passes it with --append-system-prompt-file, and developers pass the same flag locally."
+   },
+   {
+    "key": "B",
+    "text": "Commit it as .claude/skills/license-check/SKILL.md, run as /license-check by developers and via claude -p in CI."
+   },
+   {
+    "key": "C",
+    "text": "Move it into the project CLAUDE.md, which loads at launch in CI runs and in every developer session as well."
+   },
+   {
+    "key": "D",
+    "text": "Move it into .claude/rules/license.md with paths: [\"**/package.json\", \"**/*.lock\"], loaded in CI and locally."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The failure was drift between copies, and the requirement is one definition that both CI and developers run on demand. A committed project skill is one file developers invoke by name, and user-invoked skills also work in print mode when the prompt contains /skill-name, so CI runs the same file. Every option reaches both audiences on paper; the stem decides among them: developers do not use launch flags, they touch manifests constantly, and a procedure does not belong in every session.",
+  "why_others_wrong": {
+   "A": "--append-system-prompt-file is a good way to feed a CI run instructions from a committed file. Developers launch from the IDE without custom flags, so their side would keep running pasted copies.",
+   "C": "CLAUDE.md is right for standards every task needs. A 60-line procedure run before pull requests would sit in every session and every unrelated CI job.",
+   "D": "Path-scoped rules suit conventions tied to file patterns. Developers edit manifests several times a day for other work, so the procedure would load constantly, and a rule loads guidance rather than giving anyone a procedure to run."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills",
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.2x3.6",
+   "heuristic:H12",
+   "distractor:violates-constraint"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-09",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A rule file, .claude/rules/react.md, with paths: [\"src/components/*.tsx\"], holds the team's TypeScript conventions: strict null handling, import ordering, no default exports. It was scoped that way when the app was frontend-only. The repo now also has services/ (Node backends), scripts/ and email-templates/, all TypeScript, and the tech lead confirms the conventions apply to every .ts and .tsx file. Backend and script edits from Claude break them, and so do nested components such as src/components/Button/Button.tsx. What should change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Change the rule's pattern to src/**/*.tsx, so it matches TSX files at any depth below the src/ directory."
+   },
+   {
+    "key": "B",
+    "text": "Change the rule's pattern to **/*.tsx, so it matches TSX files at any depth in any directory of the repository."
+   },
+   {
+    "key": "C",
+    "text": "Add a CLAUDE.md with these conventions to src/components/, services/, scripts/ and email-templates/."
+   },
+   {
+    "key": "D",
+    "text": "Remove the paths frontmatter, so the rule loads at launch in every session like the project CLAUDE.md."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The deciding fact is the tech lead's statement that the conventions apply to every .ts and .tsx file, in a repo that is TypeScript throughout. A convention that applies to essentially all work is a repo-wide convention, so it should load at launch, which is what a rule without paths does. The glob options are the specific-looking trap: each widens the pattern but still misses .ts files or whole directories. Path scoping is valuable when a convention covers part of the codebase, which is no longer true here.",
+  "why_others_wrong": {
+   "A": "src/**/*.tsx fixes the depth problem for React files. It still excludes services/, scripts/ and email-templates/ and every .ts file, which the tech lead says the conventions cover.",
+   "B": "**/*.tsx is right when a convention applies to one file type anywhere. These conventions apply to .ts files as well, and backends and scripts are mostly .ts, so most failing edits stay uncovered.",
+   "C": "A subdirectory CLAUDE.md is right for conventions bound to one directory. These conventions are repo-wide, so four copies would drift, and any new top-level folder would start uncovered."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.3x3.1",
+   "style:tie-breaker",
+   "heuristic:H12"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your repo has .claude/rules/unit-tests.md with paths: [\"**/*.spec.ts\"], telling Claude to mock every network call with the shared msw handlers. Unit specs live beside source under src/; end-to-end specs live under e2e/ and must call the real staging service. e2e/CLAUDE.md already describes the real-call conventions, and the terminal shows it loading when Claude works in e2e/. Still, e2e specs generated by the nightly claude -p job, and by developers locally, come back fully mocked. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add .claude/rules/e2e-tests.md with paths: [\"e2e/**/*.spec.ts\"] stating that e2e specs call the real staging service."
+   },
+   {
+    "key": "B",
+    "text": "Pass the e2e conventions to the nightly job with --append-system-prompt-file, pointing at a committed copy."
+   },
+   {
+    "key": "C",
+    "text": "Change unit-tests.md to paths: [\"src/**/*.spec.ts\"], so the mocking rule no longer matches files under e2e/."
+   },
+   {
+    "key": "D",
+    "text": "Move the mocking rule out of .claude/rules/ into src/CLAUDE.md, next to the unit specs it describes."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The glob **/*.spec.ts also matches e2e/**/*.spec.ts, so the mocking rule loads whenever Claude writes an e2e spec, in CI and locally. The real-call conventions are already present and loaded through e2e/CLAUDE.md, so adding more e2e guidance only adds another side to a contradiction. Narrowing the unit rule to src/**/*.spec.ts removes the conflicting instruction from e2e work while keeping it on unit specs. Moving the rule to src/CLAUDE.md would also stop the leak, but it broadens a spec-only convention to every file in src/.",
+  "why_others_wrong": {
+   "A": "A dedicated e2e rule is a good place for e2e conventions, but it adds a second instruction beside the mocking rule, which still matches e2e specs. The real-call guidance is already loaded via e2e/CLAUDE.md and still loses.",
+   "B": "Appending a committed file is a sound way to give one CI job extra instructions. It still competes with the loaded mocking rule and does nothing for developers who see the same result locally.",
+   "D": "A directory CLAUDE.md fits conventions bound to one directory, and it would stop the leak into e2e/. But src/CLAUDE.md would apply to all of src/ rather than only spec files, which turns a test convention into guidance for every source edit."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.3x3.6",
+   "style:root-cause-elsewhere",
+   "heuristic:H11",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-11",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "GraphQL server-schema conventions are packaged as the project skill /gql-conventions. Server schema files live under services/<name>/schema/ in 14 services, with a new service most months. The web app also has client query files under web/src/**/*.graphql, which follow different conventions. The team already rewrote the skill's description to mention schema edits; logs show Claude loading it on its own in about 60% of server-schema edits, and twice in client-query edits where it did harm. What should the team do next?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Sharpen the skill's description further with trigger phrases and example server-schema file names."
+   },
+   {
+    "key": "B",
+    "text": "Move the conventions to .claude/rules/graphql.md with paths: [\"services/*/schema/**/*.graphql\"]."
+   },
+   {
+    "key": "C",
+    "text": "Move the conventions to .claude/rules/graphql.md with paths: [\"**/*.graphql\"] in the frontmatter."
+   },
+   {
+    "key": "D",
+    "text": "Move the conventions to .claude/rules/graphql.md with no paths frontmatter, so they load at launch."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The description fix is already done, and logs show two problems with model-decided loading: it misses about 40% of server-schema edits and fires on client queries. A rule scoped to services/*/schema/**/*.graphql loads exactly when a server schema file is touched, in any service including next month's, and never for web/src client queries. The other rule variants are the near-misses: **/*.graphql catches client queries, and an unscoped rule loads everywhere.",
+  "why_others_wrong": {
+   "A": "A clearer description is the right first step when a skill is under-used because its description is thin. That step was already taken; loading stays a model judgment, which leaves the 40% gap and the misfires on client queries.",
+   "C": "**/*.graphql is right when one convention covers every GraphQL file. The stem says client query files under web/src/ follow different conventions, and this glob would load the server rules for them.",
+   "D": "An unscoped rule loads in every session, which is right for repo-wide conventions. These apply only to server schemas, and loading them everywhere would also put them in front of client-query work, where they did harm."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.3x3.2",
+   "heuristic:H11",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In a legacy codebase you created .claude/rules/sql-migrations.md (150 lines) so migration conventions would load only when Claude works on migration files under db/migrations/ and services/*/migrations/. Its frontmatter is:\n---\npath: [\"db/migrations/**/*.sql\", \"services/*/migrations/**/*.sql\"]\n---\nA week later the startup context of every session, including sessions that never open SQL, shows the full migration rules. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Put each glob pattern on its own YAML list line under the key, one pattern per line."
+   },
+   {
+    "key": "B",
+    "text": "Change the patterns to one broader glob, **/migrations/**/*.sql, covering both locations."
+   },
+   {
+    "key": "C",
+    "text": "Rename the frontmatter key to paths, keeping both glob patterns as they are."
+   },
+   {
+    "key": "D",
+    "text": "Split the rule into two files, one for db/migrations/ and one for services/*/migrations/."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The snippet shows the key as path, not paths. paths is the only frontmatter field Claude Code reads from a rule; other fields are ignored without an error, and a rule with no paths field loads at launch like project CLAUDE.md. That matches the symptom exactly. Every option edits the frontmatter or file layout, but only correcting the key restores conditional loading.",
+  "why_others_wrong": {
+   "A": "A one-per-line YAML list is a valid way to write patterns, but the inline list is valid too. The format of the value is not the problem; the key itself is not one Claude Code reads.",
+   "B": "A single broader glob is a reasonable simplification when it matches the same files. It does not change why the rule loads at startup, because the key holding the patterns is ignored.",
+   "D": "Splitting rules by area keeps files focused. Both files would carry the same key, so both would still load at launch."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.3x3.1",
+   "style:root-cause-elsewhere",
+   "heuristic:H11"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-13",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are replacing a legacy HTTP client with a new wrapper across 38 files of an old order service. In plan mode, Claude researched the call sites and produced a plan giving the wrapper's signature and, for each file, which calls change and how. You checked it against the code and it matches your intent. /context shows the session at about 30% of its window, and no files have changed since the research. Claude is asking how to proceed. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delegate a fresh call-site search to the Explore subagent, so verbose discovery output stays out of the main session."
+   },
+   {
+    "key": "B",
+    "text": "Choose to keep planning and ask Claude to break the plan into per-file sub-plans for review before any file is edited."
+   },
+   {
+    "key": "C",
+    "text": "Approve the plan and have Claude implement it directly, checking each batch of files against the plan and the tests."
+   },
+   {
+    "key": "D",
+    "text": "Start a new session seeded with a structured summary of the plan, so implementation begins from a clean context window."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The stem rules out every reason to delay: the plan is complete down to each file, you verified it against the code, context use is low, and nothing has changed since the research. Plan mode exists to agree on an approach before editing; once that is done, approving and implementing directly is the plan-then-execute pattern, and checking batches against the plan and tests keeps the work honest. Each distractor is the right move when something is missing: a gap in the plan, a context at risk, or stale results. The stem shows none of those.",
+  "why_others_wrong": {
+   "A": "Explore is right for keeping verbose discovery out of a main session that cannot afford it. The research is done and reflected in the plan, and the session is at 30%, so repeating it only adds cost.",
+   "B": "Keeping planning is right when the plan has a gap or a flaw you have spotted. This plan is already per-file and verified, so more planning rounds add overhead without new information.",
+   "D": "A fresh session with a summary is right when the context is full or its tool results are stale. Context use is low and no files changed, so restarting throws away useful context for no gain."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.4x5.4",
+   "heuristic:H13",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-14",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Finance reports that EU invoices are off by one cent. You trace it to a round() helper using HALF_UP; finance has specified in writing that EU amounts must use HALF_EVEN. US invoices already issued under HALF_UP must stay exactly reproducible, and round() is called from the invoicing, refunds and tax-report services, each with its own region handling. The code change itself looks like one line. How should you approach it with Claude Code?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use the interview pattern, so Claude asks you about rounding requirements and edge cases before it writes any code."
+   },
+   {
+    "key": "B",
+    "text": "Use direct execution, since the defect is traced to one helper function and the intended fix is a small, well-defined change."
+   },
+   {
+    "key": "C",
+    "text": "Write failing tests for the EU HALF_EVEN cases first, then have Claude change round() and iterate until the tests pass."
+   },
+   {
+    "key": "D",
+    "text": "Use plan mode, so Claude studies how each service calls round() and proposes how to split EU and US rounding first."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "On the surface this is a one-line fix in one function, which points to direct execution. The buried constraints change that: US invoices must stay reproducible, and the helper is shared by three services with their own region handling, so the real decision is how to support two policies without breaking either. There are several valid designs (a region parameter, separate helpers, a policy object), which is the plan-mode case: investigate the consumers and agree on an approach before edits that would otherwise be reworked. The requirements themselves are already precise, so the open question is design, not requirements.",
+  "why_others_wrong": {
+   "A": "The interview pattern is right when you are unsure what considerations exist. Finance has already specified the rule in writing; what is missing is an approach across three services, not more requirements.",
+   "B": "Direct execution is right for a well-scoped fix with contained impact. Changing the shared helper also changes US rounding, breaking reproducibility of issued invoices, so the scope is not what it looks like.",
+   "C": "Tests-first is right once the behavior to build is decided. EU-only tests would go green on a change that breaks US invoices, because the open question is the cross-service design, not EU arithmetic."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.4x3.5",
+   "style:tie-breaker",
+   "heuristic:H13",
+   "distractor:incremental-discovery"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-15",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You just started a Claude Code session (about 5% of context used) to add one structured log line to every batch job that writes to the ledger table. The change per job is already decided and identical. First you need to find which of the 14 batch jobs write to the ledger, which means searching a few hundred files; right after, you will edit each matching job definition in this same session and want the exact file paths and line numbers at hand. What is the best way to do the search?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch the session to plan mode, so the search runs read-only and Claude proposes the edits for approval."
+   },
+   {
+    "key": "B",
+    "text": "Write a project skill with context: fork and agent: Explore for the search, and invoke it for this task."
+   },
+   {
+    "key": "C",
+    "text": "Run the search in the main session with Grep and keep the matching paths and line numbers there for the edits."
+   },
+   {
+    "key": "D",
+    "text": "Delegate the search to the Explore subagent and keep only its summary of the ledger-writing jobs in the main session."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Two facts decide this: the session is almost empty, so verbose output costs little, and the very next step is editing the matched files in this session, so the exact paths and line numbers should be in the main context. Running the search directly is the simplest fit. The Explore subagent and a forked skill both isolate discovery and hand back a summary, which is right when the main context is precious or the output would crowd it; here it would strip the detail you need next. Plan mode is for undecided approaches, and this change is fixed.",
+  "why_others_wrong": {
+   "A": "Plan mode is right when the approach is open or the change is architectural. The change here is decided and identical per job, so a planning round adds overhead without a decision to make.",
+   "B": "A forked skill is right for a recurring verbose procedure. It returns a summary to the main session, while you need exact paths and line numbers for the edits that follow, and it is a one-time search.",
+   "D": "Explore is right when verbose discovery would crowd a main session that must stay clean. This session is nearly empty, and you need the detailed results in the main context for the edits that come next."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/permission-modes",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.4x5.4",
+   "style:tie-breaker",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-16",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In plan mode you asked Claude to design a caching layer for a multi-tenant pricing service. The plan is solid except one point: it stores computed prices in one shared cache keyed only by product ID, and its later steps (invalidation, warm-up, metrics) are all designed around that key. You know prices differ per tenant and must never be shared. Claude is asking how to proceed, and no files have been edited yet. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Choose to keep planning and state the tenant-isolation constraint, so Claude reworks the cache design."
+   },
+   {
+    "key": "B",
+    "text": "Press Ctrl+G to open the plan in your editor, rewrite the cache-key section yourself, then approve it."
+   },
+   {
+    "key": "C",
+    "text": "Approve with manual edit approval, and reject proposed edits that write to the shared cache."
+   },
+   {
+    "key": "D",
+    "text": "Before approving, delegate a review of how tenants are resolved in the service to the Explore subagent."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The flaw is in the design, and the stem adds that the later steps were all designed around the flawed key. That makes this a redesign, not a one-line correction, and you already hold the missing constraint. Declining the plan with the constraint stated lets Claude rework the key scheme and everything built on it before any file changes. Editing the plan yourself is the close distractor: it is the right move for a small, isolated fix, but here it would leave invalidation, warm-up and metrics designed for the old key.",
+  "why_others_wrong": {
+   "B": "Editing the plan directly is a good way to make a small, self-contained correction before approval. Here invalidation, warm-up and metrics were all designed around the shared key, so fixing one section by hand leaves the dependent steps inconsistent with it.",
+   "C": "Manual edit approval is right for reviewing individual changes. Rejecting edits one by one leaves the design itself wrong, and every dependent step would keep producing edits built on the shared key.",
+   "D": "Explore is right for isolating discovery you still need. Nothing about the codebase is missing: you already hold the constraint, and the plan still needs redesigning after any research."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.4x3.5",
+   "style:tie-breaker",
+   "heuristic:H13"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-17",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are using Claude Code to build a CI step that turns linter warnings into pull-request annotations. After a first version you see three problems: messages for the ESLint warnings run to a paragraph; Stylelint warnings arrive without rule IDs because the parser reads the wrong field; and annotations for renamed files land on the old path. The three live in separate functions and none affects the others. You know exactly what a good annotation looks like, and the output JSON already validates. How should you work through them?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Describe all three problems together in one detailed message, so Claude can account for how they interact."
+   },
+   {
+    "key": "B",
+    "text": "Add two or three real warnings, each with the exact annotation you want, so Claude sees the target content."
+   },
+   {
+    "key": "C",
+    "text": "Ask Claude to interview you about the annotation requirements, so it surfaces considerations you missed."
+   },
+   {
+    "key": "D",
+    "text": "Raise the three problems one at a time in separate messages, confirming that each fix works before the next."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The deciding facts are that the three problems live in separate functions and do not affect one another, and that the output structure is already valid. Independent problems are best fixed sequentially: each fix is small, easy to verify, and cannot be confused with the others. One consolidated message is the right technique for interacting problems, which the stem rules out. Examples address only one of the three issues, the message wording.",
+  "why_others_wrong": {
+   "A": "One detailed message is right when problems interact, because fixing them separately would make fixes undo each other. These three live in separate functions and the stem says none affects the others.",
+   "B": "Concrete input/output examples are right when prose is interpreted inconsistently. That fits the long ESLint messages, but the missing rule IDs and wrong paths are parsing and mapping defects that examples of message text do not fix.",
+   "C": "The interview pattern is for unfamiliar areas where you may miss considerations. You already know the target annotations; the work is fixing three known defects."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.5x3.6",
+   "source-basis:guide",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-18",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude Code is implementing a function that decides whether a CI job can be skipped based on files changed in a push. Your test file already covers all nine cases from the ticket, and you have been pasting one failing case per message. Each version fixes the pasted case but breaks another: renames inside a submodule bump flip the docs-only decision, and a deletion plus a rename of the same path changes how renames are counted. The cases share the same path-classification step. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Write tests for all nine cases plus a timing check, then have Claude implement and iterate on the failing results."
+   },
+   {
+    "key": "B",
+    "text": "Send all the currently failing cases in one detailed message, noting the shared path-classification step."
+   },
+   {
+    "key": "C",
+    "text": "Add two or three changed-file lists with their expected skip decisions to the prompt as examples."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to interview you about path-handling edge cases and requirements before it writes the next version."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Tests already exist for every case, so test-driven iteration is in place; the failure is in how feedback is given. Pasting one failing case at a time makes Claude fix that case in shared logic and break another, because the cases interact through one classification step. Interacting problems should be reported together in one detailed message so the fix accounts for all of them at once. Sequential feedback is right for independent problems, which these are not.",
+  "why_others_wrong": {
+   "A": "Tests-first is the right base for iterative work, and the stem shows it is already in place: the test file covers all nine cases. The problem is how failures are being fed back, not missing tests.",
+   "C": "Concrete examples help when a requirement is read inconsistently. The tests already define the expected decisions precisely; the failures come from cases that interact in shared logic.",
+   "D": "Interviewing surfaces considerations you have not anticipated. All nine cases are already written as tests, so questions would not add information."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.5x3.6",
+   "source-basis:guide",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-19",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer used Claude Code to add offline sync to a mobile app, a domain new to her. Claude's implementation passed her tests, but a senior engineer then found gaps: clock skew between devices, half-finished uploads, deletions that conflict with edits. The senior wrote these up in a reviewed checklist of seven failure modes, each with the expected outcome, and the team agreed it is complete for the next feature, background conflict resolution. What should she do first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude to interview her about the feature, so it raises design questions and failure modes first."
+   },
+   {
+    "key": "B",
+    "text": "Turn the seven failure modes into tests first, then have Claude implement and iterate on the failing results."
+   },
+   {
+    "key": "C",
+    "text": "Give Claude two or three examples of conflicting edits, each with the merged result she expects."
+   },
+   {
+    "key": "D",
+    "text": "Plan for a separate Claude instance, without the implementing session's context, to review the code once written."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Last time the gap was unknown failure modes; this time the stem says they are known, written down with expected outcomes, and agreed complete. When the expected behavior is fully specified, writing tests first gives Claude an executable target and makes every miss visible, and the failing results drive each iteration. The interview pattern was the right tool for the first feature's situation, which the checklist has now resolved.",
+  "why_others_wrong": {
+   "A": "The interview pattern is right when you do not know what you are missing in an unfamiliar domain. The team now has a reviewed, complete checklist of failure modes with expected outcomes, so that discovery is done.",
+   "C": "Concrete examples clarify a requirement Claude is reading inconsistently. With seven defined failure modes, two or three examples leave most unchecked and give no signal when a later version regresses.",
+   "D": "An independent reviewer catches what the implementing session misses and is worth adding later. As the first step it checks code that does not exist yet, while the expected behavior is already known and testable."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.5x4.6",
+   "source-basis:guide",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-20",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI reviewer runs a fresh claude -p on each push to a pull request, passes in the findings from the previous run, and asks for only new or still-unaddressed issues; duplicate comments stopped after that change. A script then turns the review into inline comments by matching lines like 'File: x.ts Line: 42 Severity: high' with regular expressions. This week the script misplaced or dropped comments on several pull requests: the logs show Claude wrote 'x.ts, around line 42 (high)' and other variations. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep passing the prior findings, and state in the prompt that each run is a re-review of an updated pull request."
+   },
+   {
+    "key": "B",
+    "text": "Run each review with --resume on the previous review session, so the reviewer keeps its earlier context."
+   },
+   {
+    "key": "C",
+    "text": "Return findings with --output-format json and a --json-schema for file, line and severity fields."
+   },
+   {
+    "key": "D",
+    "text": "Split the review into a per-file pass for each changed file plus a separate cross-file integration pass."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The logs locate the fault in the hand-off: the findings are right, but they are written in varying text that the regex misreads. --output-format json with --json-schema makes Claude return findings that conform to the schema in the structured_output field, so the script reads fields instead of scraping prose. Deduplication via prior findings is already in place and working, so options aimed at re-run behavior or review depth do not touch the cause.",
+  "why_others_wrong": {
+   "A": "Passing prior findings is how re-runs avoid duplicate comments, and the stem says it is already in place and working. The failure is in turning free text into comments, which a prompt note does not fix.",
+   "B": "Resuming is right when prior context is still valid and continuity matters. The reviewer's judgments are fine; the problem is that the output format varies, and resuming does not change how findings are written.",
+   "D": "Per-file plus integration passes are right when large reviews get shallow or contradictory feedback. The logs show correct findings written in varying formats, so review depth is not the issue."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.6x1.7",
+   "style:root-cause-elsewhere",
+   "heuristic:H14",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-21",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A pipeline's first job runs claude -p to generate a fix for a failing test. A second job reviews the fix, and a script turns the review into inline comments using file, line and severity. Today the second job runs claude -p --resume with the first job's session ID, and the script parses the text with regular expressions. The repo's CLAUDE.md already holds the review criteria, each fix touches one or two files, and this is the first review of each fix. Reviews rarely flag anything, and the script breaks when wording changes. Select TWO changes.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add --output-format json with a --json-schema for file, line and severity, and read the structured_output field."
+   },
+   {
+    "key": "B",
+    "text": "Document the review criteria, what to flag and what to skip, in the project CLAUDE.md so CI runs load them."
+   },
+   {
+    "key": "C",
+    "text": "Pass the prior review findings into the run and ask Claude to report only new or still-unaddressed issues."
+   },
+   {
+    "key": "D",
+    "text": "Run the review as a separate claude -p invocation without --resume, passing only the diff and the review criteria."
+   },
+   {
+    "key": "E",
+    "text": "Use --output-format stream-json so the script receives each event as newline-delimited JSON as it arrives."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "There are two faults. Reviews rarely find anything because the reviewer is the generating session resumed, so it carries the reasoning that produced the fix and tends to confirm it; a separate invocation given only the diff and criteria reviews it independently. The script breaks because it scrapes prose; --output-format json with --json-schema returns schema-conforming findings in structured_output. The other three are sound CI practices whose preconditions the stem rules out: criteria are already in CLAUDE.md, there are no prior findings on a first review, and stream-json streams events without applying a schema to the findings.",
+  "why_others_wrong": {
+   "B": "Documenting review criteria in CLAUDE.md is the right way to give CI-invoked Claude project context. The stem says the criteria are already there, so this does not change either fault.",
+   "C": "Passing prior findings is right for re-runs after new commits, to avoid duplicate comments. The stem says this is the first review of each fix, so there is nothing to deduplicate.",
+   "E": "stream-json is right when a consumer needs real-time progress events. It does not apply a schema to the findings, so the script would still pull file, line and severity out of free text."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference",
+   "exam-guide: Task Statement 4.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.6x4.6",
+   "heuristic:H6",
+   "heuristic:H14",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-22",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Spend on your pre-merge review check tripled this quarter. Logs show pull requests now get about seven pushes each, and every push re-reviews the whole pull request diff from scratch; developers wait for this check before merging. The reviewer already runs as a separate instance from the code author's sessions. A nightly test-generation job is about 5% of spend. Which change addresses the cost increase without slowing merges?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move the nightly test-generation job to the Message Batches API with a custom_id per request, since it is not blocking."
+   },
+   {
+    "key": "B",
+    "text": "On each push, review only the commits since the last reviewed push, passing prior findings and asking for new or open issues."
+   },
+   {
+    "key": "C",
+    "text": "Split the pre-merge review into per-file passes plus a cross-file integration pass, so each file gets consistent attention."
+   },
+   {
+    "key": "D",
+    "text": "Run the pre-merge review in a separate Claude instance from the authoring session, given only the diff and the criteria."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The logs locate the cost: about seven full re-reviews per pull request, most of them re-analyzing code that was already reviewed. Reviewing only the new commits and passing in prior findings removes that repeated work while keeping unresolved issues in view, and the check stays synchronous so merges are not slowed. Moving the nightly job to batches is textbook for latency-tolerant work but addresses about 5% of spend. Multi-pass review and an independent instance are quality practices; one does not cut cost and the other is already in place.",
+  "why_others_wrong": {
+   "A": "Batching latency-tolerant work with custom_id correlation is the right way to halve its cost. The nightly job is about 5% of spend, while the tripled cost comes from repeated full re-reviews in the pre-merge check.",
+   "C": "Per-file plus integration passes are right when a large review gets shallow or contradictory feedback. They improve attention, not cost, and running them on every push still re-reviews the whole diff seven times.",
+   "D": "An independent reviewer instance is the right way to avoid self-review bias. The stem says the reviewer is already separate from the authoring sessions, so this changes nothing about the cost."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.6x4.5",
+   "style:tie-breaker",
+   "heuristic:H8",
+   "distractor:already-in-place",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-23",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI step runs claude -p with --output-format json and a --json-schema, then pipes the result to jq '.structured_output.findings[]' to post comments. The team wants a review that did not complete to block the merge. Last week the step crashed with a jq error about iterating over null on a few runs. Those runs exited with a non-zero code; their output reported failures such as an expired API key and a run that hit its budget cap, and none had a structured_output field. Successful runs, including ones with nothing to flag, return an empty findings array. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Branch on the exit code, failing the step and blocking the merge whenever claude -p exits non-zero."
+   },
+   {
+    "key": "B",
+    "text": "Check that structured_output is present before reading findings, and log the result text when it is absent."
+   },
+   {
+    "key": "C",
+    "text": "Mark findings as required in the --json-schema, so a completed run always returns a findings array."
+   },
+   {
+    "key": "D",
+    "text": "Skip the review step for pull requests whose changed files are limited to binary or generated files."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The failing runs exited non-zero and reported real failures (an expired key, a budget cap), and the team wants an incomplete review to block the merge. Claude Code exits 0 on success and non-zero on failure, so branching on the exit code catches exactly these runs and fails the step before jq runs. The presence check is the close distractor: it is the documented guard for completed runs without structured output, but used here it would log and pass a review that never happened.",
+  "why_others_wrong": {
+   "B": "A presence check is the documented guard for runs that complete without structured output, such as a declined request. Here the runs failed outright, and logging then continuing would let an incomplete review pass, which the team wants to block.",
+   "C": "Required fields guarantee their presence in structured output. The stem shows successful runs already return the array; the failing runs produced no structured output for a schema to govern.",
+   "D": "Skipping unreviewable changes is a reasonable pipeline optimization. These failures came from an expired key and a budget cap, which have nothing to do with the files changed."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.6x4.3",
+   "style:root-cause-elsewhere",
+   "heuristic:H14",
+   "distractor:violates-constraint"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D3-24",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI review job runs claude -p from the repository root, and lately its pull-request comments open with 'Hi Priya!' and use a terse bullet style. Teammates see the same greeting and style in their local sessions. git log shows Priya recently added a 'My preferences' section to the committed project CLAUDE.md: greet me by name, terse bullets, use my vim shortcuts in explanations. She wants these in all of her projects. The team's standards in the same file are fine. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Pass a neutral reviewer style to the CI job with --append-system-prompt-file from a committed file."
+   },
+   {
+    "key": "B",
+    "text": "Move the 'My preferences' section from the project CLAUDE.md into Priya's own ~/.claude/CLAUDE.md."
+   },
+   {
+    "key": "C",
+    "text": "Move the 'My preferences' section into .claude/rules/preferences.md with paths: [\"src/**\"]."
+   },
+   {
+    "key": "D",
+    "text": "Move the 'My preferences' section into docs/preferences.md and import it with @docs/preferences.md."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The git log shows the cause: personal preferences were committed to the shared project CLAUDE.md, so every clone, including the CI runner, loads them. They belong to one person and should apply in all of her projects, which is what user-level ~/.claude/CLAUDE.md is for. Each distractor is a sound practice for shared content: a CI-only prompt addition, a path-scoped rule and an import all keep the preferences in shared configuration. The team standards stay where they are.",
+  "why_others_wrong": {
+   "A": "Appending a committed file is a sound way to give one CI job extra instructions. It would compete with her preferences rather than remove them, and teammates' local sessions would still greet Priya.",
+   "C": "Path-scoped rules are right for conventions tied to file patterns. Personal preferences are not about files, and a committed rule still reaches every teammate and the CI job.",
+   "D": "An @import keeps CLAUDE.md modular, but the imported file loads with the project CLAUDE.md for everyone. The preferences would still reach teammates and CI."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:3.1x3.6",
+   "style:root-cause-elsewhere",
+   "heuristic:H12",
+   "distractor:wrong-scope-location"
+  ],
+  "shuffled": true
+ }
+]

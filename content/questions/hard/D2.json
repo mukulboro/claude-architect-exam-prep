@@ -1,0 +1,1130 @@
+[
+ {
+  "id": "H-D2-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent has track_shipment (carrier status for a parcel) and lookup_order (order contents, payment, refund eligibility). A PreToolUse gate already blocks both until get_customer has returned a verified ID, and the gate log shows no blocked calls this month. Last sprint both descriptions were rewritten with input formats, example queries, and a sentence naming the other tool as the alternative; an offline eval that sends only the tool definitions and the customer message routes delivery-status questions to track_shipment 95% of the time. In March, six few-shot examples of delivery questions were added to the system prompt, and the production misroute rate did not move. In production, delivery questions still go to lookup_order first in 40% of chats. The system prompt, otherwise unchanged for a year, says: 'For anything about an order, including its delivery, start with the order lookup.' What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the track_shipment and lookup_order descriptions with input formats, example queries, and boundaries."
+   },
+   {
+    "key": "B",
+    "text": "Add a PreToolUse gate that blocks lookup_order and track_shipment until get_customer returns a verified ID."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples to the system prompt pairing delivery questions with the tool call that resolves each."
+   },
+   {
+    "key": "D",
+    "text": "Reword the system prompt instruction that directs order and delivery questions to lookup_order."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The evidence isolates the layer. The descriptions route correctly (95%) without the production prompt, the identity gate is in place and quiet, and few-shot examples were already tried with no effect. What remains is a system-prompt instruction that steers any mention of an order or delivery to lookup_order. Task 2.1 names this cause: keyword-sensitive system-prompt wording that creates tool associations overriding good descriptions. Rewording that one line lets the existing descriptions and examples work.",
+  "why_others_wrong": {
+   "A": "Rewriting descriptions is the first fix when thin descriptions cause misrouting. They were rewritten last sprint and route correctly in the offline eval, so the 40% gap comes from something only production has: the system prompt.",
+   "B": "A prerequisite gate is the fix when tools run before identity is verified. The stem says that gate already exists and blocked nothing this month, so ordering is not the failure; tool choice is.",
+   "C": "Few-shot examples are the fix when the model misjudges ambiguous cases. Six were added in March with no effect, because an explicit instruction in the same prompt still sends these questions to lookup_order."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://code.claude.com/docs/en/hooks",
+   "exam-guide: Task Statement 2.1"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.1x4.2",
+   "style:root-cause-elsewhere",
+   "heuristic:tool-design-hygiene"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-02",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Customers who explicitly ask for a human are escalated correctly. After hours the human queue closes; only the escalation service knows when, because it reads a staffing calendar that varies by region and holiday. Last month the service was changed so that in this state escalate_to_human returns isError true with errorCategory 'business', isRetryable false, and the text 'Queue unavailable.' The repeated escalation attempts stopped. Closed-hours transcripts now show the agent telling the customer 'I'm unable to connect you to a person' and ending the chat; it uses create_callback_request, the tool the team provides for this case, in only 3% of those chats. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook that redirects escalate_to_human calls to create_callback_request outside staffed hours."
+   },
+   {
+    "key": "B",
+    "text": "Add explicit escalation criteria and few-shot examples showing when to escalate and when to resolve directly."
+   },
+   {
+    "key": "C",
+    "text": "Extend the error text with the queue's reopening time and name create_callback_request as the option to offer."
+   },
+   {
+    "key": "D",
+    "text": "Return the closed-queue result with errorCategory business and isRetryable false so the agent stops retrying."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The structured metadata already works: retries stopped. What is missing is the human-readable part of the error. 'Queue unavailable' tells the agent to stop but gives no next step, so it ends the chat. Guidance for 2.2 asks for a readable description alongside the category and retryability flag; here that description should say when the queue reopens and that create_callback_request is available. The deterministic-looking options lose on evidence: the metadata is already in place, and a hook cannot know the queue's hours.",
+  "why_others_wrong": {
+   "A": "An interception hook is the right way to enforce a fixed redirect rule. The hook would need to know when the queue is closed, and the stem says only the escalation service knows that, from a calendar that varies by region and holiday.",
+   "B": "Explicit criteria and examples fix agents that escalate at the wrong times. These customers asked for a human, and the stem says those escalations are handled correctly; the failure comes after the tool reports the queue is closed.",
+   "D": "Business category with isRetryable false is the right metadata for a policy-type failure, and the stem says it was added last month and stopped the retries. It tells the agent not to retry, but not what to do instead."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "exam-guide: Task Statement 2.2",
+   "exam-guide: Task Statement 5.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.2x5.2",
+   "heuristic:structured-error-context",
+   "style:fix-ladder"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-03",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A refund-triage service makes exactly one Messages API call per closed case, the most the cost budget allows. The call offers three tools, draft_approval, draft_denial, and request_documents, and downstream code reads only the tool_use block; the choice among the three must stay with the model. With tool_choice at its default, 7% of responses contain only text such as 'This looks eligible, I would approve it.' Every tool_use block that does arrive passes schema validation, and no case needs a preliminary tool step before the decision. Which change fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to {\"type\": \"tool\", \"name\": \"extract_case_facts\"} first, then decide in a second call."
+   },
+   {
+    "key": "B",
+    "text": "Return the parse error to the model and request a corrected response in a follow-up call on the same case."
+   },
+   {
+    "key": "C",
+    "text": "Set \"strict\": true on the three decision tools and add enums for the fields each tool requires."
+   },
+   {
+    "key": "D",
+    "text": "Set tool_choice to {\"type\": \"any\"} on the triage request, keeping all three decision tools available."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The failure is the absence of a tool call: auto lets the model answer in text. tool_choice any requires a tool call without choosing which, so it closes that gap in the same single call and leaves the decision to the model. The stem rules out the alternatives with three facts: one call per case, tool inputs already validate, and no preliminary step is needed. Docs caveat: some newer models and manual extended thinking reject forced modes (any or tool), where the documented alternative is auto with strict tools; the semantics here follow the guide.",
+  "why_others_wrong": {
+   "A": "Forcing a named tool first and deciding in a follow-up is right when a preliminary step must run. The stem says none is needed, and a second call breaks the one-call budget.",
+   "B": "Validation-retry with the specific error is right when output is present but malformed. Here no tool call is present, and a follow-up call breaks the one-call budget.",
+   "C": "Strict tools fix tool inputs that fail validation. The stem says every tool_use block that arrives already validates; the failure is responses with no tool_use block."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.3",
+   "exam-guide: Task Statement 4.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.3x4.4",
+   "heuristic:force-tool-as-strongly-as-needed",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "lookup_order searches a customer's orders from the last 24 months. When an account has no orders in that window, for example because the customer bought through a marketplace partner, the MCP server returns isError true with 'Order lookup error'. Escalations doubled this month, and in 41% of them the agent tells the customer that 'our order system is having trouble' before escalating. In those transcripts get_customer returned a single verified match, the lookup query completed in under 200 ms, and the order database reports 99.98% uptime. Explicit escalation criteria with few-shot examples were added to the system prompt two months ago. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return lookup_order errors with errorCategory transient and isRetryable true so the agent retries first."
+   },
+   {
+    "key": "B",
+    "text": "Return a no-orders lookup as a successful, empty result that states the 24-month window searched."
+   },
+   {
+    "key": "C",
+    "text": "Add explicit escalation criteria with few-shot examples separating policy gaps from solvable cases."
+   },
+   {
+    "key": "D",
+    "text": "Have the agent ask the customer for an order number or email before it runs the order lookup."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The query ran, finished fast, and found nothing. Reporting a valid empty result as an error makes the agent believe the system is broken, which produces the false outage message and the escalations. Returning success with an empty list and the window searched lets the agent say what was covered and ask about marketplace purchases. The visible symptom is escalation volume, but the stem shows criteria already in place, a clean identity match, and a healthy database.",
+  "why_others_wrong": {
+   "A": "Transient metadata is right for timeouts and brief outages. The query completed in 200 ms on a healthy database, so retries return the same empty result.",
+   "C": "Criteria and examples fix unreliable escalation judgment. They were added two months ago, and the agent escalates here because the tool told it the system failed.",
+   "D": "Asking for another identifier is right when a lookup returns several possible matches. get_customer returned a single verified match, so the account is not in doubt."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "exam-guide: Task Statement 2.2",
+   "exam-guide: Task Statement 5.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.2x5.2",
+   "heuristic:structured-error-context",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your Agent SDK support deployment, the front-line agent delegates refunds through the Task tool to a refund-specialist subagent, which checks the return window and item eligibility before calling process_refund. For flexibility the front-line agent was given the specialist's full tool list, including process_refund, which it needs for nothing else. An audit finds 9% of refunds issued directly by the front-line agent. Every one of them was for a customer whose ID get_customer had already verified, all were under $80, and the agent's reasoning shows it knew it was issuing a refund rather than confusing the tool with another. 31% of those refunds fell outside the return window. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Remove process_refund from the front-line agent's tool list so that refunds can be issued only through the refund-specialist subagent."
+   },
+   {
+    "key": "B",
+    "text": "Add a prerequisite gate that blocks process_refund until get_customer has returned a verified customer ID in the current session."
+   },
+   {
+    "key": "C",
+    "text": "Rewrite the process_refund description with its inputs, its boundaries against lookup_order, and the cases in which it must not be used."
+   },
+   {
+    "key": "D",
+    "text": "Add a tool-call interception hook that redirects refunds above a set amount threshold to escalate_to_human for human approval."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The audit rules out three classic causes: identity was verified (so the prerequisite gate would not fire), amounts were small (so an amount-threshold hook would not fire), and the agent was not confusing tools (so descriptions are not the issue). What remains is that an agent holds a tool its role never needs and uses it to skip the eligibility checks that live in the specialist. Scoping each agent's tools to its role closes the bypass: an agent cannot call a tool it was not given. Here the lighter-looking change is the key and two enforcement hooks are the distractors, because the evidence says those hooks would not trigger.",
+  "why_others_wrong": {
+   "B": "A prerequisite gate on verified identity is the fix when refunds run before verification. Every bypassed refund here had a verified ID, so the gate would let all of them through.",
+   "C": "Better descriptions fix misrouting between similar tools. The agent's reasoning shows it knew it was issuing a refund; the problem is that it holds the tool at all.",
+   "D": "Threshold interception is right when large refunds need human approval. The bypassed refunds were all under $80, so a threshold hook would not catch them, and the missing check is eligibility, not size."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://code.claude.com/docs/en/hooks",
+   "exam-guide: Task Statement 2.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:2",
+   "blend:2.3x1.4",
+   "heuristic:least-privilege",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-06",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team uses Claude Code to write Postgres migrations. The committed .mcp.json connects a db server that exposes a describe_table tool and each table's schema as an MCP resource (@db:schema://<table>); /mcp shows it connected. The team's migration conventions live in a .claude/rules/ file scoped to migrations/**, and reviewers say they are followed. Yet traces show Claude inferring columns by running Grep and Read over old migration files, and 3 of the last 10 generated migrations referenced columns that had since been dropped. describe_table's description is 'Describe a table.' and neither the tool nor the resources were used in any of the 10 sessions. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Expose each table's definition as an MCP resource so Claude can browse the catalog without discovery queries."
+   },
+   {
+    "key": "B",
+    "text": "Expand describe_table's description to say it returns live columns, types, and constraints for any table."
+   },
+   {
+    "key": "C",
+    "text": "Add a .claude/rules/ file with paths set to migrations/** that states how the team writes migrations."
+   },
+   {
+    "key": "D",
+    "text": "Add the db server to the committed project .mcp.json with ${DB_URL} so every developer gets it on clone."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The capability is already there: a connected server with a describe_table tool and schema resources. Claude does not use them and instead reconstructs the schema from old migration files with built-in tools, producing stale columns. Task 2.4 names this failure: a thin MCP tool description lets the agent fall back to built-ins such as Grep. A description that says the tool returns the live columns, types, and constraints gives Claude a reason to choose it. The more infrastructural options all describe things the stem shows are already in place.",
+  "why_others_wrong": {
+   "A": "Resources are the right way to expose a content catalog and cut exploratory calls. The stem says the server already exposes every table as a resource, and Claude has not used them.",
+   "C": "Path-scoped rules are the right home for conventions tied to file patterns. That rule already exists and is followed; the errors are about which columns exist, which conventions do not cover.",
+   "D": "A committed .mcp.json with environment-variable expansion is how a team shares a server. The stem says the server is already committed and connected."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://modelcontextprotocol.io/specification/latest/server/resources",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.4x3.3",
+   "heuristic:tool-design-hygiene",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-07",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your monorepo each service keeps migrations under services/<service>/migrations/, named <timestamp>_<ticket>.sql with no domain word in the name. Team convention requires every migration that changes billing data, in any service, to begin with the header line '-- domain: billing'. The word billing appears in about 1,900 lines of code, comments, tests, and fixtures, and many billing migrations never use it outside the header because they alter tables such as invoices and ledger_entries. Context use is at 15%. You asked Claude Code to list every billing migration; it ran a repository-wide content search for 'billing' and began reading the 1,900 matches. Several non-billing migrations also mention billing in a comment. Which approach should it use instead?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use Glob for services/*/migrations/*billing*.sql to list billing migrations by file name, then Read them."
+   },
+   {
+    "key": "B",
+    "text": "Use Grep for the header line '-- domain: billing', with its glob parameter set to services/*/migrations/*.sql."
+   },
+   {
+    "key": "C",
+    "text": "Delegate the search to the Explore subagent so the verbose matches stay out of the main conversation context."
+   },
+   {
+    "key": "D",
+    "text": "Use Grep for the word 'billing', with its glob parameter set to services/*/migrations/*.sql, listing matching files."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The convention puts the marker inside each file as a header line, not in its name, so this is a content search. Grep for the exact header, limited to migration paths with the glob parameter, returns exactly the billing migrations. Grepping the bare word within the same paths is the same technique, but the stem says non-billing migrations mention billing in comments and billing migrations on invoices or ledger_entries may not use the word, so it gives both false positives and misses. Glob is right when names carry the property, which the stem rules out, and Explore addresses context pressure, which is only 15%.",
+  "why_others_wrong": {
+   "A": "Glob is right when the property you need is encoded in the path. The stem says migration names hold a timestamp and ticket, not a domain word, so this pattern matches nothing.",
+   "C": "Explore is right when verbose discovery would flood the main context. Context is at 15%; the problem is the search pattern, and Explore running the same 'billing' search returns the same 1,900 matches.",
+   "D": "Searching the bare word inside migration paths is right when the word itself marks the files. The stem says non-billing migrations mention billing in comments and many billing migrations never use the word beyond the header, so it adds false matches and still depends on reading each file."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference",
+   "exam-guide: Task Statement 2.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.5x5.4",
+   "heuristic:grep-vs-glob"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The platform team's MCP server exposes get_service_health, which combines deploy status, error-budget burn, and the current on-call engineer; its description is the single word 'Health.' It is already in the committed .mcp.json of all five repositories that use it and connects without errors. Claude Code sessions still answer service-health questions by running curl against the raw /status endpoint, which returns only deploy status, so answers omit error budgets and on-call data. Developers use curl through Bash legitimately for many other endpoints, and a CI review agent that does not read any repository's CLAUDE.md also uses the server. What is the most effective first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite get_service_health's description to cover its outputs and when to prefer it over curl."
+   },
+   {
+    "key": "B",
+    "text": "Add the server to each repository's committed .mcp.json with ${ENV} references for its credentials."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook that maps the /status response onto the output fields of get_service_health."
+   },
+   {
+    "key": "D",
+    "text": "Add a deny rule for Bash(curl *) in the shared .claude/settings.json of each repository using the server."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Claude cannot tell that get_service_health returns more than the endpoint it already knows how to curl, because the description is one word. A rich description of what an MCP tool returns and when to use it is the documented fix for agents preferring familiar built-in approaches, and a change to the tool definition reaches all five repositories and the CI agent at once. The stem rules out each alternative: the server is already shared, /status lacks the data, and curl has legitimate uses.",
+  "why_others_wrong": {
+   "B": "A committed .mcp.json with environment-variable expansion is how a team shares a server. The stem says it is already in all five repositories and connects; distribution is not the gap.",
+   "C": "PostToolUse normalization is right when tools return the same data in inconsistent formats. /status contains no error-budget or on-call data, so reshaping it cannot add what is missing.",
+   "D": "A deny rule enforces a hard limit when a command must never run. Developers use curl legitimately for many other endpoints, and blocking it still does not tell Claude what get_service_health returns."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.1x2.4",
+   "heuristic:tool-design-hygiene",
+   "heuristic:proportionate-first-step"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The analysis subagent already retries timeouts locally with bounded backoff, and the coordinator annotates its reports whenever a source cannot be recovered. load_document fails on documents longer than about 300 pages, and page counts are unknown until a document is opened. For those documents the tool returns isError true with 'Document processing failed'; the subagent's retries repeat the same call and fail identically, and the coordinator then records a coverage gap. 3 of the last 20 reports lacked their largest source. load_document already accepts a page_range parameter, and the subagent handles 100-page ranges without trouble. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return the failure to the coordinator with partial results, the attempted call, and a coverage-gap note."
+   },
+   {
+    "key": "B",
+    "text": "Retry the load locally with bounded backoff, then propagate the error and the attempted call to the coordinator."
+   },
+   {
+    "key": "C",
+    "text": "Return the oversize failure with a size category, isRetryable false, the page count, and the page_range to use."
+   },
+   {
+    "key": "D",
+    "text": "Return the failure with errorCategory transient, isRetryable true, the attempted call, and the page count seen at open."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "This failure is deterministic and recoverable, but the generic error hides both facts. With a size category, isRetryable false for the same input, the page count, and the page_range to use, the subagent can recover locally by chunking, which is where 2.2 and 5.3 want recovery. The stem shows the two 5.3 practices (local retry, coverage annotation) already in place and doing their job; they cannot help while the error does not say what went wrong. Structured metadata is only useful when it says the right thing: marking this as transient invites the same failing call again.",
+  "why_others_wrong": {
+   "A": "Propagating partial results, the attempted call, and a gap note is right when a subagent cannot recover. These documents are recoverable through page_range, and the coordinator already records the gaps.",
+   "B": "Local retry before propagation is right for transient failures, and it is already in place. A size failure fails identically on every retry.",
+   "D": "Transient and retryable metadata is right for timeouts and brief outages. This failure is tied to document length, and the stem says repeating the call fails identically, so retryable true only sends the subagent back into the same failure."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "exam-guide: Task Statement 2.2",
+   "exam-guide: Task Statement 5.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.2x5.3",
+   "heuristic:structured-error-context",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-10",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A cited study has been retracted. Before synthesis, the verification subagent must find every saved excerpt that draws on it among about 3,000 files stored as sources/<publisher>/<yyyy-mm>/<n>.md, where the date is the excerpt's own publication month, not the study's. A bibliography tool writes each excerpt's citation line: the study's full title always appears verbatim, but publisher styles differ and roughly half of the citation lines omit the DOI. The coordinator's claim-source mapping lists only excerpts already cited in draft claims, and some relevant excerpts have not been cited yet. Which approach should the subagent use?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use Grep for the study's DOI across sources/ in files-with-matches mode, then Read only the matching files to judge what each draws from it."
+   },
+   {
+    "key": "B",
+    "text": "Take the excerpt paths that the coordinator's claim-source mapping links to the study, then Read each of those files to re-check them."
+   },
+   {
+    "key": "C",
+    "text": "Use Glob for sources/*/2024-*/*.md to list excerpts from the study's publication year, then Read those files and keep the ones citing it."
+   },
+   {
+    "key": "D",
+    "text": "Use Grep for the study's full title across sources/ in files-with-matches mode, then Read only the matching files to judge what each uses."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "This is a content search, so Grep, and the stem decides the pattern: the title always appears verbatim because a tool writes it, while about half of the citation lines omit the DOI. Searching the title finds every excerpt; searching the DOI finds about half. The folder date is the excerpt's date, so Glob on paths cannot select by study, and the claim-source mapping covers only excerpts already cited. Without the stem, the DOI looks like the more precise identifier; here the stem makes it the incomplete one.",
+  "why_others_wrong": {
+   "A": "A DOI is usually the most precise identifier to search for. The stem says about half the citation lines omit it, so this search would miss about half the affected excerpts.",
+   "B": "The claim-source mapping is the right provenance record for claims already drafted. The task covers every excerpt, and the stem says some relevant excerpts are not cited yet, so they would be missed.",
+   "C": "Glob is right when the path encodes the property you need. Folder dates record when each excerpt was published, not the study's year, so excerpts drawing on the study from other months are missed."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference",
+   "exam-guide: Task Statement 2.5",
+   "exam-guide: Task Statement 5.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:2",
+   "blend:2.5x5.6",
+   "heuristic:grep-vs-glob",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-11",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The synthesis subagent runs in a Messages API loop with two tools: verify_fact, which it may call zero or more times across several turns, and submit_report, whose strict input schema is the format the coordinator parses. The loop continues while stop_reason is tool_use and stops on end_turn. Whenever submit_report is called, its input parses 100% of the time. But in 12% of runs the model ends with end_turn and a prose report without ever calling submit_report. Verification must stay optional and model-driven, and the final output must arrive through submit_report. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite submit_report's description to say it is the only way to deliver the final report and must be called once verification ends."
+   },
+   {
+    "key": "B",
+    "text": "Send the first request with tool_choice {\"type\": \"tool\", \"name\": \"submit_report\"}, then use auto."
+   },
+   {
+    "key": "C",
+    "text": "After an end_turn with no submit_report call, resend with tool_choice {\"type\": \"tool\", \"name\": \"submit_report\"}."
+   },
+   {
+    "key": "D",
+    "text": "Set \"strict\": true on submit_report and mark every field of the report as required in its input schema."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Two requirements decide it: verification stays optional across turns, and the last step must be one specific tool. A named forced tool_choice guarantees submit_report runs; applying it only on a follow-up request, after the model ended without it, leaves the earlier turns free. That is the guide's pattern of forcing one step and handling the others in separate turns. Every option names a precise setting; what separates them is when they apply. Docs caveat: some newer models reject forced tool_choice; the semantics follow the guide. A clearer description would likely shrink the 12%, but only a forced tool_choice after the prose end_turn guarantees the structured report in every run.",
+  "why_others_wrong": {
+   "A": "A sharper description is the first fix when the model picks the wrong tool or misunderstands what one is for. Here the model already uses submit_report correctly 88% of the time and the requirement is that the report arrives through it in every run; wording raises the odds but cannot guarantee the call, while a forced follow-up does.",
+   "B": "Forcing a named tool on the first request is right when that step must come first. Here the report must come last; forcing it first skips verification.",
+   "D": "Strict schemas with required fields fix malformed tool inputs. The stem says submit_report is already strict and parses 100% of the time; the failure is that it is sometimes not called."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.3",
+   "exam-guide: Task Statement 4.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.3x1.1",
+   "heuristic:force-tool-as-strongly-as-needed",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-12",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The analysis subagent has four tools scoped to its role: read_source, extract_tables, summarize_section, and compare_figures. Their descriptions were rewritten last quarter and selection accuracy is 96%. Each coordinator delegation already states the goal, scope, and expected output. In about 40% of tasks the analysis subagent must re-open one specific cited URL to check a quoted passage; today it returns to the coordinator, which delegates the fetch to the search subagent, adding two round trips and about 50 seconds per task. The URL is always already in the task's source list. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Restrict the analysis subagent's tool list to the four tools that its analysis role actually needs."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite the four analysis tools' descriptions with purpose, inputs, and boundaries against each other."
+   },
+   {
+    "key": "C",
+    "text": "Have the coordinator state the goal, scope, and expected output explicitly in each delegation prompt."
+   },
+   {
+    "key": "D",
+    "text": "Give the analysis subagent a load_source tool that fetches only URLs already in the task's source list."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The delay comes from a frequent, simple need (re-opening a URL already in the source list) that the subagent cannot meet with its tools, so every case goes through two extra hops. Task 2.3's answer is a narrow, scoped tool for the common case, constrained to what the role needs (only URLs from the source list), while anything broader still goes through the coordinator. The other options are good tool-distribution practices that the stem shows are already in place: the tool list is role-scoped, descriptions work, and prompts are explicit.",
+  "why_others_wrong": {
+   "A": "Restricting tools to the role is right when an agent misuses out-of-role tools. The subagent already has exactly four role tools; the problem is a frequent need none of them covers.",
+   "B": "Description rewrites fix misrouting between tools. Selection accuracy is already 96%, and no description change can let a subagent fetch a URL with tools that cannot fetch.",
+   "C": "Explicit goals, scope, and output are the fix when subagents misread their task. The stem says each delegation already contains them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/mcp",
+   "exam-guide: Task Statement 2.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.3x1.2",
+   "heuristic:least-privilege",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Synthesis has a scoped verify_fact tool for simple checks; comparative and multi-source claims are supposed to go back to the coordinator, which delegates them to the search subagent, and that path works well when used. verify_fact is also called by a report-editor subagent with its own, separately maintained prompt. Its description reads only 'Verifies a fact.' Logs show 30% of its calls from both subagents are comparative claims such as 'X grew faster than Y from 2023 to 2025'; each takes about 40 seconds and returns 'unverifiable', because the tool cannot tell a claim outside its scope from a simple fact with no source. Simple single-fact checks succeed 97% of the time. What is the most effective first step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Route comparative and multi-source verifications through the coordinator, which delegates them to the search subagent with full search tools."
+   },
+   {
+    "key": "B",
+    "text": "Add few-shot examples to the synthesis prompt showing which claims to check with verify_fact and which to return to the coordinator."
+   },
+   {
+    "key": "C",
+    "text": "Have verify_fact return an out-of-scope error, not retryable, telling the caller to send the claim back through the coordinator instead."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite verify_fact's description to limit it to single atomic facts, with examples, and name the coordinator path for comparative claims."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The tool works for its purpose (97% on simple facts); the problem is a one-line description with no boundary, so two different subagents send it claims it cannot handle. Stating its scope, with examples of in-scope and out-of-scope claims and the alternative path, fixes selection for both callers before the 40-second call happens. The stem rules out each neighbour: the coordinator path already exists and works, the tool cannot detect out-of-scope claims to report them, and a prompt edit would reach only one of two callers.",
+  "why_others_wrong": {
+   "A": "Routing complex verifications through the coordinator is the right design, and the stem says it is already in place and works. The callers are not using it because nothing in verify_fact's definition tells them where its scope ends.",
+   "B": "Few-shot examples are a good way to teach a boundary in one agent's prompt. verify_fact is also used by a report-editor subagent with its own prompt, so a fix in the tool definition reaches both callers at once.",
+   "C": "A structured out-of-scope error is right when a tool can detect that a request is outside its scope. The stem says verify_fact cannot tell such claims from unsourced simple facts, and even if it could, each misuse would still cost 40 seconds first."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.1",
+   "exam-guide: Task Statement 2.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:2",
+   "blend:2.1x4.2",
+   "heuristic:proportionate-first-step",
+   "heuristic:tool-design-hygiene"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-14",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer asks your Agent SDK productivity agent which modules still call LegacyAuth.verify in a repository of about 2,800 files. The trace shows the agent ran Glob for src/**/*.ts, which returned 2,100 paths, and then began reading them in order; after 140 files compaction dropped its earlier findings and it never finished. A lint rule that has passed on every commit forbids aliasing or re-exporting LegacyAuth, so every call site contains the literal text LegacyAuth.verify(. What should the agent do instead?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Record each finding in a scratchpad file as it reads, so the results it has already gathered survive context compaction during the scan."
+   },
+   {
+    "key": "B",
+    "text": "Delegate the scan to an Explore subagent so the verbose file contents stay out of the main context and only a summary list comes back."
+   },
+   {
+    "key": "C",
+    "text": "Grep for the literal text LegacyAuth.verify( to list the files that contain it, then Read only those files where surrounding code matters."
+   },
+   {
+    "key": "D",
+    "text": "Find every name LegacyAuth is exported or re-exported under, then search for each of those names to find usages through wrapper modules."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The question is about file content (where a call appears), and the stem removes the usual complication: a lint rule guarantees no aliases or re-exports, so one literal content search is complete. Grep returns exactly the files with call sites and targeted Reads follow. Scratchpad files and Explore are correct context-management techniques (5.4), but they protect a file-by-file scan that should not happen; wrapper tracing is the correct technique when re-exports exist, which the lint rule excludes.",
+  "why_others_wrong": {
+   "A": "Scratchpad files are right for long explorations whose findings must survive compaction. The agent would still read 2,100 files to answer a question one content search answers.",
+   "B": "Explore is right for isolating verbose discovery from the main context. The subagent would still need to find call sites, and a single Grep returns them without a scan or a handoff.",
+   "D": "Tracing exported names is right when a function is reached through wrappers and re-exports. The stem says a lint rule that passes on every commit forbids both, so the literal name is sufficient."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference",
+   "https://code.claude.com/docs/en/sub-agents",
+   "exam-guide: Task Statement 2.5",
+   "exam-guide: Task Statement 5.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:2",
+   "blend:2.5x5.4",
+   "heuristic:grep-vs-glob"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-15",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your developer-productivity team maintains a custom MCP server that wraps your company's GitHub Enterprise Server for pull requests, issues, and check runs, plus one company tool, open_release_train. The GHES instance sits behind a proxy that requires mutual-TLS client certificates. The widely used community GitHub MCP server covers the same operations but supports only token or OAuth authentication, and its maintainers declined an mTLS feature request. The custom server is already in the committed .mcp.json, and traces show Claude choosing its tools correctly over gh in Bash. It broke twice this quarter when GHES upgrades changed API responses. What should the team do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Adopt the community GitHub MCP server for pull requests, issues, and checks, keeping open_release_train custom."
+   },
+   {
+    "key": "B",
+    "text": "Expand the custom tools' descriptions with outputs and boundaries so Claude prefers them over gh in Bash."
+   },
+   {
+    "key": "C",
+    "text": "Keep the custom server, pin it to the GHES API version, and run contract tests against each GHES upgrade."
+   },
+   {
+    "key": "D",
+    "text": "Move the server into the committed .mcp.json with ${GHES_TOKEN} so that every developer gets it on clone."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The default rule in 2.4 is community servers for standard integrations, but the stem includes the constraint that overrides it: the community server cannot authenticate through the required mTLS proxy, and its maintainers declined to add it. The custom server is therefore the only option, and the real problem is that it breaks on upgrades, which version pinning and contract tests address. The other options are sound 2.4 practices for problems the stem shows are already solved (selection, sharing).",
+  "why_others_wrong": {
+   "A": "Community servers are the right choice for standard integrations, and custom servers for team-specific needs. The stem says the community server cannot authenticate through the mTLS proxy and will not add support, so it cannot reach this GHES at all.",
+   "B": "Richer descriptions fix agents that prefer built-ins over MCP tools. Traces show Claude already chooses these tools; the failure is breakage after upgrades.",
+   "D": "A committed .mcp.json with environment-variable expansion is how teams share servers. The stem says the server is already configured that way."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "exam-guide: Task Statement 2.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.4x3.2",
+   "heuristic:prefer-standard-solutions",
+   "style:tie-breaker"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-16",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your internal MCP server's create_preview_env tool calls a deployment API that, under load, returns HTTP 429 with a Retry-After header of 60 seconds. Today the server answers that case with a JSON-RPC error (code -32603), and the agent's client shows the model only 'tool execution failed'. The failing requests are well formed, the developer's account is entitled to preview environments, and the quota resets automatically within a minute. Traces show the agent either telling the developer that preview environments are broken, or running the deploy script through Bash, which bypasses the quota. Select TWO changes to the server's response for this case.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Mark the result with errorCategory business and isRetryable false, and describe the quota that was reached."
+   },
+   {
+    "key": "B",
+    "text": "Say in the error text that the developer should be told the quota is exhausted and asked to try again later."
+   },
+   {
+    "key": "C",
+    "text": "Return the 429 case as a tool result with isError true, carrying its details in the result content."
+   },
+   {
+    "key": "D",
+    "text": "Mark the result with errorCategory transient and isRetryable true, and say the call can be retried in 60 seconds."
+   },
+   {
+    "key": "E",
+    "text": "Return the 429 as a JSON-RPC error with a code in the server-defined range, naming the quota and the 60-second Retry-After."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Two problems stack. First, the server reports a downstream API failure as a JSON-RPC protocol error, which the MCP spec reserves for problems such as unknown tools or malformed requests; the client passes the model only 'tool execution failed'. API failures belong in a tool result with isError true so the model can read them. Second, the content must say this is transient and retryable after 60 seconds (isRetryable is a design convention, not a spec field). Richer text inside another protocol error does not fix the channel, and a business or hand-it-to-the-user response treats a minute-long quota as permanent.",
+  "why_others_wrong": {
+   "A": "Business category with isRetryable false is right for policy limits that will not change on retry. This quota resets within a minute, so the call would soon succeed.",
+   "B": "Handing a limit back to the user is right when the agent cannot resolve it. Here the agent can simply retry in 60 seconds, so sending the developer away gives up a call that would succeed.",
+   "E": "A descriptive protocol error is right for faults in the request itself or the server's own failure to run. The stem shows this client reduces protocol errors to 'tool execution failed', so a better message in the same channel still never reaches the model."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "exam-guide: Task Statement 2.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.2x1.1",
+   "heuristic:structured-error-context"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-17",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your internal developer-help assistant runs on the Messages API with search_docs, search_code, and open_ticket. After it once gave a stale answer to a version-specific question from memory, an engineer did two things: rewrote the search_docs description to say that version-specific questions must be checked against the docs, and set tool_choice to {\"type\": \"any\"}. Now 'thanks!' triggers a search_docs call, ambiguous requests get a guessed search_code call instead of a clarifying question, and median latency is up 40%. Replaying the original stale-answer conversation with the new description and tool_choice auto, the assistant calls search_docs. The team wants plain replies when no lookup is needed. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to {\"type\": \"auto\"} on every request to the assistant."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to {\"type\": \"any\"} on every request to the assistant."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to {\"type\": \"tool\", \"name\": \"search_docs\"} on the first request."
+   },
+   {
+    "key": "D",
+    "text": "Add few-shot examples showing when to call search_docs, search_code, or neither."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The replay is the deciding evidence: with the rewritten description and auto, the assistant already looks up the version-specific question that started this. The forced setting is therefore no longer needed, and it causes every symptom, because any removes the plain-text path. Setting auto restores greetings and clarifying questions while keeping the lookup the team cared about. This reverses the 'force the tool' instinct: require tool use only as strongly as the need.",
+  "why_others_wrong": {
+   "B": "tool_choice any is right when every request must end in a tool call. It is the current setting and the direct cause of the searches for 'thanks' and the missing clarifying questions.",
+   "C": "Forcing a named tool is right when one step must always happen. Greetings and ambiguous requests do not need a docs search, and code questions need search_code.",
+   "D": "Few-shot examples can teach when to look things up. Under tool_choice any the model must still call a tool, and the replay shows the rewritten description already handles the stale-answer case."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.3x2.1",
+   "style:tie-breaker",
+   "heuristic:force-tool-as-strongly-as-needed"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-18",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your productivity agent was asked to change one timeout in a 2,400-line config.ts. The agent already knew the location from an earlier Grep: the line const UPSTREAM_TIMEOUT_MS = 3000; appears exactly once, at line 1,812, while the name UPSTREAM_TIMEOUT_MS is referenced in 14 other places. It Read the file and then used Write to send the full content back with the new value; the response hit its output limit partway through, and the diff shows the last 300 lines of the file missing. The type checker caught the broken file afterwards. What should the agent do for changes like this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Read the whole file, then use Write to replace it with the full updated content in one operation."
+   },
+   {
+    "key": "B",
+    "text": "Use Edit with the constant name UPSTREAM_TIMEOUT_MS as old_string and the new declaration as new_string."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook on Write that runs the type checker and returns any errors to the agent."
+   },
+   {
+    "key": "D",
+    "text": "Use Edit with the existing declaration line as old_string and the same line with the new value as new_string."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The change touches one line, and the stem says that complete declaration is unique. Edit replaces a unique text match and leaves the rest of the file untouched, so output length never matters. Anchoring on the bare constant name is the same tool but matches 15 places, so the edit cannot apply unambiguously. Read plus Write is the guide's fallback for when no unique anchor exists, and a post-write check catches damage without preventing it.",
+  "why_others_wrong": {
+   "A": "Read plus Write is the documented fallback when Edit cannot find a unique anchor. This line appears exactly once, and a full rewrite is what just truncated the file.",
+   "B": "Edit on a short anchor is right when that text occurs once. The stem says the name appears in 14 other places, so the match is not unique and the edit would not apply cleanly.",
+   "C": "A post-write check catches damage early. The type checker already caught it; detection does not stop the agent from rewriting 2,400 lines to change one."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference",
+   "https://code.claude.com/docs/en/hooks",
+   "exam-guide: Task Statement 2.5"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.5x1.5",
+   "style:fix-ladder",
+   "heuristic:edit-vs-read-write"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-19",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your developer-productivity team wants every engineer who clones the repository to get the team's Linear MCP server in Claude Code without running any setup command. Each engineer already exports a personal Linear API key in their shell as LINEAR_API_KEY. The security team forbids committing API keys to the repository in any file, including settings files. Select TWO changes that together meet these requirements.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set the Linear server's Authorization header value to Bearer ${LINEAR_API_KEY}."
+   },
+   {
+    "key": "B",
+    "text": "Commit a .mcp.json at the repository root that defines the Linear server's type and URL."
+   },
+   {
+    "key": "C",
+    "text": "Have each engineer run claude mcp add --transport http --scope user for the Linear server."
+   },
+   {
+    "key": "D",
+    "text": "Have each engineer add the server with claude mcp add --transport http --header \"Authorization: Bearer $LINEAR_API_KEY\"."
+   },
+   {
+    "key": "E",
+    "text": "Define LINEAR_API_KEY in the env block of the committed .claude/settings.json."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "Three requirements decide it: no setup command, each engineer's own key, and no key in any committed file. A project-scoped .mcp.json is committed, so every clone gets the server, and ${LINEAR_API_KEY} in its headers expands each engineer's exported key at load time. Interactive sessions ask once to approve project servers, which is a prompt, not a setup command. The wrong options pair up just as naturally (user scope plus --header; a committed variable plus expansion), so the stem's constraints, not the pairing, decide.",
+  "why_others_wrong": {
+   "C": "User scope is right for a personal server used across all of an engineer's projects. It requires a setup command from every engineer, which the requirement rules out.",
+   "D": "Passing the header on the add command is the documented way to attach a credential to an HTTP server. It still requires a command from every engineer, and it stores the expanded key in that engineer's personal config rather than sharing a server definition.",
+   "E": "The env block of a committed .claude/settings.json is the right place for non-secret variables a project needs. A key there would be committed, which security forbids for settings files explicitly."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://code.claude.com/docs/en/settings",
+   "exam-guide: Task Statement 2.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.4x3.1",
+   "heuristic:scope-to-audience"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-20",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI pipeline runs a review with claude -p --output-format json --json-schema, and the pipeline parses the structured result reliably. The repository's committed .mcp.json defines a sonar server whose Authorization header is Bearer ${SONAR_TOKEN}. On developers' machines the review uses sonar data, but in CI every sonar tool call returns 401, and claude mcp list run in the same job prints a missing-variable warning for the sonar server. The CI system injects secrets only into steps that declare them, and the review step declares none. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make sonar tool failures return a permission error marked not retryable, so the review continues and reports that sonar data was missing."
+   },
+   {
+    "key": "B",
+    "text": "Generate a CI-only MCP config in the job and run with --strict-mcp-config and --mcp-config so the run loads only the servers it needs."
+   },
+   {
+    "key": "C",
+    "text": "Declare SONAR_TOKEN as a secret for the review step so that the ${SONAR_TOKEN} reference in .mcp.json expands when the server loads."
+   },
+   {
+    "key": "D",
+    "text": "Run the review with --output-format json and --json-schema so the pipeline receives machine-readable results it can validate."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The diagnostic line settles it: a missing-variable warning means ${SONAR_TOKEN} did not expand, so Claude Code sent the unexpanded text and the server rejected it with 401. The CI system injects secrets only into steps that declare them, and the review step declares none. Declaring the secret for that step leaves the committed configuration unchanged and fixes the actual gap. The other three are sound CI practices: separate CI config, clear error categories, structured output. But the stem shows the config is correct, the review should have sonar data rather than report its absence, and structured output is already in use.",
+  "why_others_wrong": {
+   "A": "Clear permission errors let an agent continue and report missing data gracefully. Here the review should have sonar data, and the 401 comes from a credential that was never injected, which an error category cannot supply.",
+   "B": "A dedicated CI config with --strict-mcp-config is a sound way to control which servers a pipeline loads. The shared .mcp.json is already correct; the only missing piece is the variable, so a second definition adds duplication without fixing anything.",
+   "D": "--output-format json with --json-schema is the right way to get machine-readable CI results. The stem says the run already uses both and the pipeline parses the result reliably."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://code.claude.com/docs/en/cli-reference",
+   "exam-guide: Task Statement 2.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:2",
+   "blend:2.4x3.6",
+   "style:root-cause-elsewhere",
+   "heuristic:scope-to-audience"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-21",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI review runs claude -p with a custom MCP tool, post_review_comment(path, line, body). GitHub rejects a comment with HTTP 422 when its line is outside the pull request's diff hunks, and the tool turns that into isError true with 'Failed to post comment'. Logs show the run posting the same comment to the same line again and again until its turn limit, after which the job fails and later files are never examined. Reviewers confirm the flagged issues are real and in scope; about 20% concern lines just outside the changed hunks, where GitHub accepts file-level comments. GitHub timeouts and 5xx responses are already retried inside the tool. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return the 422 with errorCategory validation, isRetryable false, the hunk ranges, and the file-level option."
+   },
+   {
+    "key": "B",
+    "text": "Return the 422 with errorCategory transient, isRetryable true, and a note to wait before the same comment is posted again."
+   },
+   {
+    "key": "C",
+    "text": "Retry timeouts and 5xx responses inside post_review_comment with bounded backoff before returning an error."
+   },
+   {
+    "key": "D",
+    "text": "Emit findings through --json-schema and have a pipeline step post them with the GitHub API afterwards."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A 422 for an out-of-diff line is a validation error: the same call fails every time, but the model could fix it by choosing a valid line or a file-level comment. The generic message hides that, so the model repeats the call. A structured error with the category, isRetryable false for that line, the valid hunk ranges, and the file-level alternative lets it correct and continue. Transient metadata is also structured, but it points the model back at the same failing call. The other options are sound for other failures (transient errors already handled, pipeline-owned posting).",
+  "why_others_wrong": {
+   "B": "Transient and retryable metadata is right for rate limits and brief outages. A 422 on an out-of-diff line is deterministic, so waiting and re-posting the same comment fails the same way and the loop continues.",
+   "C": "Local retry with backoff is right for transient GitHub failures, and the stem says it is already in place. A 422 for an out-of-diff line fails identically on every retry.",
+   "D": "Structured output posted by a pipeline step is a sound CI design. The step would get the same 422 for the 20% of findings outside the hunks, and no model would be there to re-place them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+   "exam-guide: Task Statement 2.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.2x3.6",
+   "heuristic:structured-error-context",
+   "style:root-cause-elsewhere"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D2-22",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction pipeline processes about 400,000 uploads a month with one Messages API call each, the most the budget allows. The request offers extract_invoice, extract_receipt, extract_purchase_order, and report_unsupported_document (added last month for packing slips and other types none of the schemas fits), with tool_choice at auto. When those four tools are called, every input validates. Still, about 3% of uploads get a text-only reply, such as a prose summary of an invoice or 'This is a packing slip.', and downstream code needs a tool_use block for every upload. What should you change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to {\"type\": \"any\"} on the extraction request, keeping all four tools available."
+   },
+   {
+    "key": "B",
+    "text": "Classify each upload in one call, then force the matching tool with {\"type\": \"tool\"} in a second call."
+   },
+   {
+    "key": "C",
+    "text": "Add a document_type enum with an 'other' value and a detail field to each extraction tool's schema."
+   },
+   {
+    "key": "D",
+    "text": "Set \"strict\": true on all four tools so every tool input is guaranteed to match its schema exactly."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Every document now has a valid target, including unsupported ones, so the only gap is that auto still lets the model answer in text. tool_choice any requires one of the four tools in the same single call while leaving the choice to the model. Without report_unsupported_document, any would push packing slips into the wrong schema; the stem says that tool already exists. Docs caveat: some newer models reject forced tool_choice modes; the semantics here follow the guide.",
+  "why_others_wrong": {
+   "B": "Classify-then-force is sound when the budget allows two calls per document. The stem caps it at one call per upload.",
+   "C": "An 'other' value with a detail field is right for open-ended categories within a schema. It does not make the model call a tool, and unsupported types already have report_unsupported_document.",
+   "D": "Strict tools fix tool inputs that fail validation. The stem says every input already validates; the failure is replies with no tool call."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "exam-guide: Task Statement 2.3",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "rev:3",
+   "blend:2.3x4.3",
+   "heuristic:force-tool-as-strongly-as-needed",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ }
+]

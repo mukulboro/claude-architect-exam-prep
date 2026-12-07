@@ -20,6 +20,18 @@ NOTE_STATUSES = ("not_started", "studying", "solid")
 
 
 
+HARD_TAG = "bank:hard"
+
+
+def is_hard(qid: str) -> bool:
+    """Hard-mode questions live in content/questions/hard/ and carry ids starting with 'H-'."""
+    return qid.startswith("H-")
+
+
+def mock_mode(ids: list) -> str:
+    return "hard" if ids and is_hard(ids[0]) else "standard"
+
+
 def strip(q: dict) -> dict:
     out = {k: v for k, v in q.items() if k not in STRIP}
     out["style"] = [t.split(":", 1)[1] for t in q.get("tags", []) if isinstance(t, str) and t.startswith("style:")]
@@ -325,6 +337,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         qs = [json.loads(r["json"]) for r in c.execute(sql, args)]
         if tag:
             qs = [q for q in qs if tag in q.get("tags", [])]
+        if tag != HARD_TAG and filter in ("all", "unseen"):  # keep the hard bank fresh for hard mocks; your misses there still show
+            qs = [q for q in qs if not is_hard(q["id"])]
         if filter in ("unseen", "missed", "wrong", "flagged", "weak"):
             latest = {r["question_id"]: r for r in latest_answers(c)}
             if filter == "unseen":
@@ -373,7 +387,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
     def mock_payload(c, r):
         ids = jl(r["question_ids"])
         qs = {x["id"]: json.loads(x["json"]) for x in c.execute(f"SELECT id,json FROM questions WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
-        return {"mock_id": r["id"], "status": r["status"], "scenarios": scen_objs(jl(r["scenarios"])), "duration_ms": r["duration_ms"],
+        return {"mock_id": r["id"], "mode": mock_mode(ids), "status": r["status"], "scenarios": scen_objs(jl(r["scenarios"])), "duration_ms": r["duration_ms"],
                 "remaining_ms": r["remaining_ms"], "backfilled": r["backfilled"], "started_at": r["started_at"],
                 "items": [strip(qs[i]) for i in ids if i in qs], "state": jl(r["state"])}
 
@@ -389,11 +403,12 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
 
     @app.post("/api/mock/start")
     def mock_start(body: dict | None = Body(default=None), c=D):
-        rows = c.execute("SELECT id,domain,scenario,type FROM questions").fetchall()
+        hard = (body or {}).get("mode") == "hard"
+        rows = [dict(r) for r in c.execute("SELECT id,domain,scenario,type FROM questions") if is_hard(r["id"]) == hard]
         if not rows:
-            raise HTTPException(409, "no questions loaded")
+            raise HTTPException(409, "no hard questions loaded" if hard else "no questions loaded")
         seen = {r[0] for r in c.execute("SELECT DISTINCT question_id FROM answers")}
-        scn, ids, back = logic.select_mock([dict(r) for r in rows], seen)
+        scn, ids, back = logic.select_mock(rows, seen)
         dur = 7200000
         state = {"answers": {}, "flags": [], "times": {}, "confidence": {}, "current": 0}
         mid = c.execute("INSERT INTO mock_exams(started_at,status,scenarios,question_ids,remaining_ms,duration_ms,state,backfilled) VALUES(?,?,?,?,?,?,?,?)",
@@ -407,7 +422,7 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             rep = jl(r["report"])
             total = len(jl(r["question_ids"]) or [])
             answered = sum(1 for v in ((jl(r["state"]) or {}).get("answers") or {}).values() if v)
-            out.append({"id": r["id"], "started_at": r["started_at"], "finished_at": r["finished_at"], "status": r["status"],
+            out.append({"id": r["id"], "mode": mock_mode(jl(r["question_ids"]) or []), "started_at": r["started_at"], "finished_at": r["finished_at"], "status": r["status"],
                         "score": rep["scaled"] if rep else None, "raw_pct": rep["raw_pct"] if rep else None,
                         "answered": answered, "total": total})
         return out

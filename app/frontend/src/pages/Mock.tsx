@@ -14,9 +14,10 @@ export function MockHome() {
   const rows = s.data ?? []
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [mode, setMode] = useState<'standard' | 'hard'>('standard')
   const start = async () => {
     setBusy(true)
-    try { const r = await post<MockData>('/mock/start', {}); nav(`/mock/${r.mock_id ?? r.id}`) }
+    try { const r = await post<MockData>('/mock/start', { mode }); nav(`/mock/${r.mock_id ?? r.id}`) }
     catch (e) { setErr((e as Error).message); setBusy(false) }
   }
   const open = rows.filter(r => r.status !== 'finished')
@@ -35,7 +36,12 @@ export function MockHome() {
           <li>You can flag questions and review them before you finish.</li>
           <li>Find a quiet place. The timer starts as soon as you begin.</li>
         </ul>
-        <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={start}><Icon name="play" size={18} />{busy ? 'Preparing your exam…' : 'Start a new mock exam'}</button>
+        <div style={{ marginBottom: 'var(--s-4)' }}>
+          <Segmented label="Exam mode" value={mode} onChange={v => setMode(v as 'standard' | 'hard')}
+            options={[{ value: 'standard', label: 'Standard' }, { value: 'hard', label: 'Hard' }]} />
+          {mode === 'hard' && <p className="small muted" style={{ marginTop: 'var(--s-2)' }}>A separate bank written to the real exam's style: every option is a real technique, often from another domain, and the stem's details decide which one fits. Expect a lower score.</p>}
+        </div>
+        <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={start}><Icon name="play" size={18} />{busy ? 'Preparing your exam…' : mode === 'hard' ? 'Start a hard mock exam' : 'Start a new mock exam'}</button>
         {err && <div style={{ marginTop: 'var(--s-4)' }}><ErrorState message={err} onRetry={start} /></div>}
       </section>
       <Load s={s} skeleton={<div className="card"><Skeleton lines={3} /></div>}>
@@ -44,7 +50,7 @@ export function MockHome() {
             <div className="mock-list">
               {open.map(r => (
                 <div key={r.id} className="mock-item">
-                  <div className="grow"><b>Mock #{r.id}</b><div className="small muted">{new Date(r.started_at).toLocaleString()} · {r.answered} of {r.total} answered</div></div>
+                  <div className="grow"><b>Mock #{r.id}</b>{r.mode === 'hard' && <> <Chip tone="warn">Hard</Chip></>}<div className="small muted">{new Date(r.started_at).toLocaleString()} · {r.answered} of {r.total} answered</div></div>
                   <Chip tone={r.status === 'paused' ? 'warn' : 'info'}>{r.status === 'paused' ? 'Paused' : 'In progress'}</Chip>
                   <Link className="btn btn-primary" to={`/mock/${r.id}`}>Continue</Link>
                 </div>
@@ -57,7 +63,7 @@ export function MockHome() {
             <div className="mock-list">
               {done.map(r => (
                 <div key={r.id} className="mock-item">
-                  <div className="grow"><b>Mock #{r.id}</b><div className="small muted">{new Date(r.started_at).toLocaleString()}</div></div>
+                  <div className="grow"><b>Mock #{r.id}</b>{r.mode === 'hard' && <> <Chip tone="warn">Hard</Chip></>}<div className="small muted">{new Date(r.started_at).toLocaleString()}</div></div>
                   {r.score != null && <span className="score-chip">{r.score}<span className="muted small"> / 1000</span></span>}
                   {r.raw_pct != null && <Chip>{fmtPct(r.raw_pct)} correct</Chip>}
                   <Link className="btn btn-secondary" to={`/mock/${r.id}/report`}>See report</Link>

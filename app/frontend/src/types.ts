@@ -38,7 +38,7 @@ export interface MockState {
   confidence: Record<string, number>; current: number; remaining_ms?: number
 }
 export interface MockData {
-  mock_id?: string | number; id?: string | number; status?: string; scenarios: Scenario[]
+  mock_id?: string | number; id?: string | number; mode?: 'standard' | 'hard'; status?: string; scenarios: Scenario[]
   duration_ms: number; remaining_ms: number; items: Question[]; state?: Partial<MockState> | null
 }
 export interface Breakdown { domain?: number; scenario?: string; name?: string; correct: number; total: number; pct: number }
@@ -58,6 +58,6 @@ export interface WeakQ { id: string; task_statement: string; stem: string; reaso
 export interface WeakC { id: string; task_statement: string; front: string; reason: string }
 export interface Weak { questions: string[]; flashcards: string[]; reasons: Record<string, string>; question_items: WeakQ[]; flashcard_items: WeakC[] }
 export interface MockRow {
-  id: number | string; started_at: string; finished_at: string | null; status: string
+  id: number | string; mode?: 'standard' | 'hard'; started_at: string; finished_at: string | null; status: string
   score: number | null; raw_pct: number | null; answered: number; total: number
 }

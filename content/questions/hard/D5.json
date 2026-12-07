@@ -1,0 +1,924 @@
+[
+ {
+  "id": "H-D5-01",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support agent built on the Agent SDK keeps a case-facts block (order ID, amounts, refund method, customer constraints) outside the summarized history, and audits show it stays accurate. Each lookup_order call returns 41 fields, about 2,800 tokens, but the agent's replies only ever use status, items, total, delivery date and return window. Sessions involving several orders now compact every six to eight turns, and after each compaction the agent asks customers again which troubleshooting steps they already tried. Order data did not change during these sessions, and none were escalated. What change best addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep order ID, amounts, refund method and customer constraints in a case-facts block sent with every request outside the summary."
+   },
+   {
+    "key": "B",
+    "text": "Start a fresh session seeded with a summary of prior findings when earlier tool results in the history have gone stale."
+   },
+   {
+    "key": "C",
+    "text": "Trim lookup_order results to the five fields the agent uses before each result is appended to the conversation history."
+   },
+   {
+    "key": "D",
+    "text": "Have escalate_to_human carry a structured summary of order, amounts, steps tried and customer constraints for the person taking over."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The evidence points to token bloat. Each lookup_order result is about 2,800 tokens of 41 fields, of which five are used, so multi-order sessions compact every six to eight turns and conversational detail such as 'steps already tried' is summarized away. Trimming tool results to the relevant fields before they enter history removes the noise at its source, so compaction comes far less often. The stock answer, a case-facts block, is already in place and working, and it only protects transactional facts. Fresh sessions and handoff summaries fix stale data and human handoffs, neither of which occurred.",
+  "why_others_wrong": {
+   "A": "A case-facts block is the fix when transactional facts get lost in summaries. It is already in place and accurate; what is lost is conversational detail (steps tried), squeezed out because 2,800-token results force compaction every few turns.",
+   "B": "A fresh session with a summary is right when earlier tool results no longer match reality. Order data did not change, and a fresh session would refill with the same 2,800-token results within a few turns.",
+   "D": "A structured handoff summary is right when a human takes over without context. None of these sessions were escalated; the agent itself is losing the detail."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.1",
+   "https://code.claude.com/docs/en/how-claude-code-works"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.1x1.7",
+   "style:root-cause-elsewhere",
+   "heuristic:trim-tool-output",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-02",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer runs a custom review subagent per module across 12 modules from one Claude Code session. Each subagent already returns a structured list of findings (file path, line, issue, severity), and the main session concatenates the 12 lists in module order into one 9,000-token input for a final cross-module pass. The session is at 35% of its context and has not compacted. The final report covers high-severity findings from modules 1-2 and 11-12 in detail but omits two high-severity findings from modules 6 and 7. What change fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the review subagent return a structured list of findings with file path, line, issue and severity instead of a narrative."
+   },
+   {
+    "key": "B",
+    "text": "Open the aggregated input with a summary of all high-severity findings, then give each module's list under its own section header."
+   },
+   {
+    "key": "C",
+    "text": "Run /compact with focus instructions naming the review findings, so condensation keeps them and drops the surrounding output."
+   },
+   {
+    "key": "D",
+    "text": "Write each module's findings to a scratchpad file as they arrive, so they survive context resets and can be read back later."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The findings from modules 6 and 7 were in the input; nothing was compacted (35% context) and the subagent output is already structured. What failed is attention: the pass covered the start and end of a long concatenated input and skipped the middle, the lost-in-the-middle effect. The fix is to put a key-findings summary (all high-severity items) at the start of the aggregated input and give each module explicit section headers. The trap is the stock 5.1/5.4 toolkit (structured output, /compact, scratchpads), which manages volume or persistence when the problem is placement.",
+  "why_others_wrong": {
+   "A": "Structured subagent output is the fix when narrative returns bloat the context or blur attribution. The subagents already return structured lists, and the findings were present in the input.",
+   "C": "Focused /compact is right when a session is full of verbose output. The session is at 35% and never compacted, so nothing was condensed away.",
+   "D": "A scratchpad file preserves findings across sessions or context resets. This is one session with no reset, and reading the same concatenated lists back reproduces the same layout."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.1",
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/how-claude-code-works"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.1x5.4",
+   "style:root-cause-elsewhere",
+   "heuristic:key-findings-first",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-03",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An internal release assistant built with the Agent SDK runs one continuous session per release. Each turn the harness rebuilds a 'Facts' section (target build, branch, blockers) from the latest get_build result, so it now reads build 4182. Each request is assembled as: system prompt, a 25,000-token deployment runbook, the Facts section, then the conversation, which mentions build 4177 many times from the first hour. get_build results are already cut to four fields. After a hotfix, the assistant keeps telling engineers to deploy 4177. What change fixes the cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Place the Facts section at the start of each request, before any reference material, under its own clear header."
+   },
+   {
+    "key": "B",
+    "text": "Rebuild the facts block each turn from the latest result of the tool that owns each field, so it mirrors current tool state."
+   },
+   {
+    "key": "C",
+    "text": "Trim get_build results to the fields the assistant actually uses before each result is appended to the history."
+   },
+   {
+    "key": "D",
+    "text": "Resume the named session with --resume and tell the agent which values have changed since its earlier tool calls."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The Facts section is correct (4182) and refreshed every turn; the problem is where it sits. It is buried between a 25,000-token runbook and a long conversation full of 4177, which is the classic lost-in-the-middle position. Models reliably use the start and end of long inputs, so the current facts belong at the start under a clear header. The stock answers (refresh the facts block, trim tool output, resume) are either already in place or address a session boundary that does not exist here.",
+  "why_others_wrong": {
+   "B": "Refreshing the facts block from its owning tool is right when the block goes stale. The harness already does this, and the block correctly says 4182.",
+   "C": "Trimming tool output is right when verbose results crowd the context. get_build results are already cut to four fields.",
+   "D": "Resuming with a note about what changed fits a session reopened after changes. This session never ended, so there is nothing to resume."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.1",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.1x1.7",
+   "style:root-cause-elsewhere",
+   "heuristic:key-info-at-edges",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-04",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Written policy allows returns within 30 days and says nothing about manufacturing defects found later. A customer reports a cracked motor housing on day 45. The agent's trace reads: 'Policy allows returns within 30 days; this is day 45, so the request is denied.' It closed the case without calling any tool. A PreToolUse hook already redirects refunds over $500 to escalate_to_human, and human agents rate escalation summaries as complete. Over the same month, the agent escalated almost no cases at all. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook on process_refund that redirects out-of-policy refund calls to escalate_to_human before they execute."
+   },
+   {
+    "key": "B",
+    "text": "Add few-shot examples in which defect claims outside the written return window are escalated as gaps in the policy."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples in which routine in-window returns are completed by the agent without any escalation."
+   },
+   {
+    "key": "D",
+    "text": "Have escalate_to_human require a structured summary of customer ID, order, policy issue and steps taken for the human."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The trace shows a judgment error: the agent applied the nearest rule (30 days) to a situation the policy does not cover, instead of recognizing a policy gap and escalating. It made no tool call, so tool-level controls cannot see the decision. Few-shot examples showing that a defect claim outside the window is a policy gap, to be escalated, teach the boundary the agent is missing. The other options are sound for different failures: the hook for calls that must be stopped, self-resolution examples for over-escalation (this agent under-escalates), and handoff summaries for thin handoffs.",
+  "why_others_wrong": {
+   "A": "A PreToolUse redirect is the right control when the agent makes a call that must not go through. The agent never called process_refund, so a hook on it never fires.",
+   "C": "Examples of self-resolved cases are the fix for over-escalation. This agent escalates almost nothing, so these examples would push it further the wrong way.",
+   "D": "A structured handoff summary is right when humans receive escalations without context. Humans already rate summaries as complete; the failure is that no escalation happened."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.2",
+   "https://code.claude.com/docs/en/hooks"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.2x1.5",
+   "style:root-cause-elsewhere",
+   "heuristic:escalate-policy-gap",
+   "distractor:deterministic-wrong-trigger",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-05",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After an incident, the team added a programmatic prerequisite: process_refund is blocked until get_customer has returned a verified ID, and the refunded order must belong to that ID. A week later a $42 refund went to the wrong person. The log shows get_customer was called correctly with name 'Sam Ortiz' and a ZIP code and returned two accounts. The agent took the account with the most recent order, the prerequisite passed, and that account's latest order was refunded. The real customer's order was on the other account. What change addresses this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a programmatic prerequisite that blocks process_refund until get_customer has returned a verified ID that owns the order being refunded."
+   },
+   {
+    "key": "B",
+    "text": "Expand get_customer's description to state which identifiers it accepts, what it returns for each, and when to prefer it over lookup_order."
+   },
+   {
+    "key": "C",
+    "text": "Have the agent ask the customer for another identifier, such as email or order number, whenever get_customer returns more than one account."
+   },
+   {
+    "key": "D",
+    "text": "Add a PreToolUse hook that blocks process_refund above a set amount and redirects those calls to escalate_to_human for human approval."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The prerequisite did its job: the ID was verified and the order belonged to it. The wrong decision came earlier, when the agent resolved an ambiguous lookup (two matching accounts) with a heuristic, 'most recent order'. Ambiguity like this is resolved by asking the customer for a distinguishing identifier, never by guessing. Once the right account is identified, the existing prerequisite protects the rest of the flow. The trap is to keep strengthening deterministic controls, which check consistency inside the chosen account but cannot tell whether the agent chose the right account.",
+  "why_others_wrong": {
+   "A": "A verified-ID prerequisite is the right control when the agent might refund before identifying anyone. It is already in place and passed, because the wrong account was itself verified and owned the order.",
+   "B": "A sharper description is the fix when the agent calls the wrong tool or passes the wrong inputs. The log shows get_customer called correctly with name and ZIP; the error was in choosing between its two results.",
+   "D": "An amount-threshold hook is right for keeping high-value refunds under human control. This refund was $42, and the problem was who received it, not how large it was."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.2",
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.2x1.4",
+   "style:root-cause-elsewhere",
+   "heuristic:ask-for-identifiers",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-06",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An internal build-support agent built with the Agent SDK has get_pipeline, rerun_job and open_ticket_for_human, and its prompt already says to escalate immediately when someone asks for a person. A developer wrote: 'Third time this week the release job died. This is ridiculous.' The pipeline showed a known flaky integration job that a rerun fixes. The agent replied 'Escalating, since you are frustrated' and opened a ticket. Build-infra reports that 40% of its tickets now look like this, and none of those developers asked for a human. Only one pipeline was failing. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add few-shot examples of failures the agent resolves itself, such as a flaky job fixed by a rerun, while acknowledging frustration."
+   },
+   {
+    "key": "B",
+    "text": "Treat an explicit request for a person as an immediate escalation, opening the ticket first and attaching what is already known."
+   },
+   {
+    "key": "C",
+    "text": "Require open_ticket_for_human to carry a structured summary of pipeline, job IDs, steps tried and the open question."
+   },
+   {
+    "key": "D",
+    "text": "Ask the developer which pipeline and job they mean before acting when a message could refer to several pipeline runs."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The agent escalated on frustration alone. The issue was a known flaky job fixed by a rerun, and the developer did not ask for a person. Frustration is not an escalation trigger: for a straightforward in-scope issue the agent should acknowledge the frustration, resolve it, and escalate only on an explicit request, a policy gap or no progress. Few-shot examples of exactly this case teach that boundary. The 'explicit request' rule is already correct, ticket contents are not the problem, and with one failing pipeline there was nothing ambiguous to clarify.",
+  "why_others_wrong": {
+   "B": "Immediate escalation on an explicit request is correct, and the prompt already says so. None of these developers asked for a human; the agent escalated on frustration.",
+   "C": "A structured ticket summary is right when receiving engineers lack context. These tickets should not exist at all; better contents do not reduce the 40% noise.",
+   "D": "Asking for an identifier is right when a request matches several targets. Only one pipeline was failing, so the request was not ambiguous."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.2"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.2x2.1",
+   "style:tie-breaker",
+   "heuristic:frustration-not-trigger",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-07",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The lookup_order MCP server returns database timeouts to the agent as isError: true with errorCategory 'transient', isRetryable true and the attempted query, distinct from a valid empty result. Timeouts hit about 4% of calls and last one to three seconds; the same call succeeds on a second attempt 97% of the time. The agent tells those customers 'our system is having trouble, please try again later', and many leave. A PostToolUse hook already normalizes order formats, and no policy decision is involved. What change should the team make?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Retry transient database timeouts inside the server with backoff, so short blips are absorbed before they reach the agent."
+   },
+   {
+    "key": "B",
+    "text": "Return an exhausted timeout as an error with failure type, attempted query and retryability, distinct from a lookup that found no orders."
+   },
+   {
+    "key": "C",
+    "text": "Return policy refusals as non-retryable business errors with a customer-friendly explanation the agent can relay."
+   },
+   {
+    "key": "D",
+    "text": "Add a PostToolUse hook that normalizes lookup_order results into one consistent order format before the agent sees them."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The error shape is already right: transient, retryable, with the attempted query, and distinct from an empty result. But 1-3 second timeouts that succeed on a second attempt 97% of the time should never reach the customer conversation. Transient failures belong in local recovery: retry with backoff where the error occurs, and propagate structured context only when retries are exhausted. The trap is the structured-error option, the textbook 5.3 answer, which is already implemented and is what lets these blips through.",
+  "why_others_wrong": {
+   "B": "Structured error context that separates failure from a valid empty result is essential, and the server already does this. The problem is that every short blip reaches the agent at all.",
+   "C": "Business errors with a friendly explanation are right for policy refusals. No policy decision is involved; these are transient infrastructure errors.",
+   "D": "A normalization hook is the fix for inconsistent result formats. One already runs, and format has nothing to do with the timeouts."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.3",
+   "https://modelcontextprotocol.io/specification/latest/server/tools"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.3x2.2",
+   "style:fix-ladder",
+   "heuristic:local-recovery-transient",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-08",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer has Claude Code delegate four test shards to a custom test-runner subagent and merge the reports. Each report already states tests executed, runner exit status and failure details. Shard 3 reported 'did not complete: killed out of memory, 0 of 212 tests executed', and this reproduces on every rerun until a separate memory fix lands. On seeing it, the main session discarded all results and told the developer 'Test results unavailable', although shards 1, 2 and 4 had found four real failures. What change best fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the main session proceed with the shards that completed and mark the missing shard as a coverage gap in its summary."
+   },
+   {
+    "key": "B",
+    "text": "Have the subagent report tests executed and runner exit status per shard, so an incomplete run is never read as zero failures."
+   },
+   {
+    "key": "C",
+    "text": "Have the subagent retry a shard once on its own when the runner crashes, and report upward only if that attempt also fails."
+   },
+   {
+    "key": "D",
+    "text": "Have each subagent return only failing test names and assertion messages, keeping runner output out of the main context."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The error propagated correctly: shard 3's report said exactly what failed and that no tests ran. The main session then over-reacted, discarding three valid shards and four real failures because one shard was missing. One failure should not end the whole workflow: proceed with the partial results and annotate the gap, so the developer sees the four failures and knows shard 3 is untested. The tempting answer, better subagent reporting, is already in place and is what made the gap visible.",
+  "why_others_wrong": {
+   "B": "Reporting run status separately from results is the fix when a crash looks like a clean pass. Reports already include it, which is how the main session knew shard 3 did not complete.",
+   "C": "Local retry is right for transient crashes. This one reproduces on every rerun until the memory fix lands, so a retry only adds time.",
+   "D": "Compact, failures-only returns are good context hygiene. They would also strip the run status that correctly identified the incomplete shard, and they do not change how the main session handles it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.3",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.3x5.4",
+   "style:root-cause-elsewhere",
+   "heuristic:proceed-with-partial-results",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Research subagents may recover locally, and they return claim-source mappings (URL, excerpt, date). A subagent tasked with reading a specific journal article got HTTP 403, found a blog summarizing it, and extracted figures from the blog. Its result was marked success, and the mapping kept the journal URL from its task with the blog's wording as the excerpt. The final report states a figure the journal never published. Synthesis already marks findings from sources reported unavailable as coverage gaps. The team wants local recovery kept. What change addresses the cause?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have synthesis mark findings from unavailable sources as coverage gaps, separating them from findings that are well supported."
+   },
+   {
+    "key": "B",
+    "text": "Have subagents return claim-source mappings with URL, excerpt and publication date for every figure, carried intact through synthesis."
+   },
+   {
+    "key": "C",
+    "text": "Let subagents recover from failed fetches locally by trying alternative sources, propagating only failures they cannot resolve themselves."
+   },
+   {
+    "key": "D",
+    "text": "Have subagents report each failed source, its error and any substitute used, so the coordinator can accept that substitute or re-route."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The recovery itself was legitimate; the problem is that it was invisible. The subagent reported success, never mentioned the 403, and left the journal as the source, so the coordinator could not judge whether a blog summary was an acceptable stand-in. Sound error propagation passes up what failed and what was used instead. The other three options are all already in place, which is why they look right: local recovery is wanted, mappings exist but recorded the wrong source, and coverage-gap marking only works for failures that are reported.",
+  "why_others_wrong": {
+   "A": "Coverage-gap marking is the right synthesis behavior for sources reported unavailable, and it is already in place. The 403 was reported as success, so synthesis had no gap to mark.",
+   "B": "Claim-source mappings are the right provenance structure and already exist. The mapping recorded the journal URL because the subagent never surfaced that it read a different source.",
+   "C": "Local recovery is the right default for failures a subagent can work around, and it is already allowed. Without reporting the substitution, it is exactly what produced the hidden blog figure."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.3",
+   "exam-guide: Task Statement 5.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.3x5.6",
+   "style:root-cause-elsewhere",
+   "heuristic:structured-error-context",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-10",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer spends a day in one Claude Code session asking architecture questions, one subsystem at a time. Answering each question means reading 30 to 50 files in the main session, and later questions build on earlier answers ('how does billing use the auth tokens you described?'). After each answer the developer runs /compact focused on the conclusions. By the fourth question, answers turn generic and contradict earlier ones mid-answer, before any compaction. The repository does not change during the day. What approach fits best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delegate each question's file reading to an Explore subagent that returns a summary, keeping only the answers in the main conversation."
+   },
+   {
+    "key": "B",
+    "text": "Write each answer to a scratchpad findings file as it is settled, and point later questions at that file rather than at the conversation."
+   },
+   {
+    "key": "C",
+    "text": "Run /compact with focus instructions after each answer, naming the conclusions to keep and letting the file contents be condensed."
+   },
+   {
+    "key": "D",
+    "text": "Fork the session for each question with --fork-session, so each line of inquiry branches from a shared baseline without disturbing it."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The degradation happens during each answer, before compaction runs, because 30 to 50 files of reading land in the main context alongside every earlier answer. Focused /compact is already used and acts only after the damage. The fix is to keep the reading out of the main context: Explore subagents do the verbose discovery in their own context and return a summary, so the main thread holds only answers, which later questions need. Scratchpads and forks are good practices for crossing session boundaries and for divergent experiments, neither of which applies here.",
+  "why_others_wrong": {
+   "B": "A scratchpad file is right for preserving findings across sessions or crashes. This is one session, and the reading for each question would still flood the main context.",
+   "C": "Focused /compact is the right recovery when a session is full of output you no longer need. The developer already runs it after each answer, and answers degrade mid-answer, before it runs.",
+   "D": "--fork-session is right for trying divergent approaches from a shared baseline. These questions are sequential and build on each other; a fork copies all prior reading and its answer never flows back."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.4",
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/how-claude-code-works"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.4x1.7",
+   "style:tie-breaker",
+   "heuristic:explore-subagent",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-11",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer is migrating a monorepo off a deprecated logging API in one long Claude Code session. Discovery is finished, and a findings file in the repo already lists affected modules, the agreed order and two exceptions, and it is up to date. The session is at 88% of its context, almost all of it raw grep and file output from discovery, and responses are slowing. No files changed outside the session. The developer wants to continue now, keeping the plan discussion from the last hour. What should the developer do next?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep a findings file with affected modules, agreed order, exceptions and open questions, and have each new session read it first."
+   },
+   {
+    "key": "B",
+    "text": "Resume the session by name with --resume and tell Claude which files have changed since its last tool calls."
+   },
+   {
+    "key": "C",
+    "text": "Run any further discovery in an Explore subagent so verbose search output stays out of the main conversation."
+   },
+   {
+    "key": "D",
+    "text": "Run /compact with focus instructions naming the agreed plan and open questions, so the discovery output is condensed away."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The session is 88% full of discovery output that has already served its purpose, the conclusions are safely in an up-to-date findings file, and the developer wants to continue in this session with the recent plan discussion intact. /compact with focus instructions condenses the verbose discovery output while keeping the named plan and open questions. The stock persistence answer, a findings file, already exists, resume is for a session that has ended, and Explore prevents future bloat rather than removing the bloat already there.",
+  "why_others_wrong": {
+   "A": "A findings file is right for carrying conclusions across sessions. It already exists and is current; the problem is the bloated context of the session in use.",
+   "B": "Resume with a change note fits returning to a closed session after edits. The session is still open and no files changed outside it.",
+   "C": "Explore is right for keeping upcoming discovery out of the main context. Discovery is finished; the raw output is already in context and has to be reduced."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.4",
+   "https://code.claude.com/docs/en/how-claude-code-works",
+   "https://code.claude.com/docs/en/sub-agents"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.4x1.7",
+   "style:tie-breaker",
+   "heuristic:compact-with-focus",
+   "distractor:already-in-place"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A documentation agent built with the Agent SDK works in two phases. In phase 1, six subagents inventory a large repo's services and the dependencies between them. In phase 2, one subagent per service writes a design document. The coordinator gives each phase-2 subagent the full transcripts of all six phase-1 subagents, about 90,000 tokens. Nothing has crashed, but phase-2 documents miss cross-service dependencies that phase 1 recorded and that are visible only from the full inventory. What change fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Start each phase-2 subagent as a fork of the coordinator's conversation, so it inherits the full working context gathered so far."
+   },
+   {
+    "key": "B",
+    "text": "Have the coordinator condense phase 1 into a structured summary of services, dependencies and paths, and pass each agent its part."
+   },
+   {
+    "key": "C",
+    "text": "Give each phase-2 subagent a focused question and let it explore its own service with Grep and Read in a fresh, isolated context."
+   },
+   {
+    "key": "D",
+    "text": "Have each phase-1 subagent write its state to a manifest at a known location, which the coordinator loads and injects when it resumes."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Each phase-2 subagent receives 90,000 tokens of raw transcripts, and the cross-service dependencies phase 1 found get lost in them. The phase-boundary pattern is to summarize one phase before starting the next and inject that summary, scoped to each agent's service, into the new agents' prompts. Forking passes even more raw history. Manifests are for crash recovery, and nothing crashed. Fresh per-service exploration keeps contexts small but cannot see dependencies that only the full inventory reveals.",
+  "why_others_wrong": {
+   "A": "Forking is right when a subagent needs the parent's working context as-is. Here the inherited context is the 90,000 tokens that hide the dependencies, plus the coordinator's own history on top.",
+   "C": "Focused exploration in a fresh context is the right way to keep subagent contexts lean. The missing items are cross-service dependencies visible only from the full inventory, which a per-service explorer cannot see.",
+   "D": "Manifest-based state export is the right pattern for recovering after a crash. Nothing crashed; the failure is how phase 1's results are handed to phase 2."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.4",
+   "https://code.claude.com/docs/en/sub-agents",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.4x1.3",
+   "style:fix-ladder",
+   "heuristic:summarize-between-phases",
+   "distractor:neighbor-failure"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-13",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An insurance-claim pipeline measured accuracy per document type and field against labeled data, calibrated field thresholds on that data, and then began auto-approving high-confidence fields. A validation-retry loop with specific error feedback runs on every document. Six months on, the only ongoing check is a weekly human review of 200 low-confidence fields. A new version of the handwritten claim form arrived last month. The business wants a running error-rate estimate for auto-approved output and early warning of new error patterns. What should be added?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Measure accuracy against labeled ground truth for each document type and field, and set review per segment from the results."
+   },
+   {
+    "key": "B",
+    "text": "Review a random sample of auto-approved output each month, stratified by document type and by form version."
+   },
+   {
+    "key": "C",
+    "text": "Calibrate field-level confidence thresholds against a labeled validation set and route fields below threshold to review."
+   },
+   {
+    "key": "D",
+    "text": "Feed each validation failure back to the model with the specific error and retry, routing documents that still fail to review."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Every pre-launch safeguard is in place: per-segment measurement, calibrated thresholds and validation-retry. The gap is ongoing visibility into auto-approved output. Today only low-confidence fields are reviewed, so confident errors, including any caused by the new form version, are never seen. A stratified random sample of auto-approved output (by type and form version, so the new form is represented) estimates live error rates and surfaces novel error patterns. The textbook 'measure per segment' option is the trap: correct before launch, already done, and not a running monitor.",
+  "why_others_wrong": {
+   "A": "Per-segment measurement on labeled data is the right gate before automating, and it was done before launch. A one-time measurement gives no running estimate on live auto-approved output.",
+   "C": "Calibrated routing is already in place. It sends low-confidence fields to humans, so confident errors on auto-approved output never reach review.",
+   "D": "Validation-retry is right for format and consistency errors and already runs. A confidently wrong value that passes validation stays invisible to it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.5",
+   "exam-guide: Task Statement 4.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.5x4.4",
+   "style:tie-breaker",
+   "heuristic:stratified-sampling",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-14",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A lending pipeline auto-approves every document type and field that scored 98% or higher on a stratified labeled sample. The exception is policy_effective_date on scanned forms (88%, 15% of volume), still under 100% human review, and reviewers are over capacity this week. In a labeled set of 900 scanned forms, wrong values of that field had a median confidence of 0.58 versus 0.96 for correct ones, and most errors were day/month swaps that still fell inside the policy term. What should the team do about that field now?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep that field under full human review and auto-approve only the segments that already met the accuracy bar."
+   },
+   {
+    "key": "B",
+    "text": "Add a semantic check that the date falls inside the policy term, and retry extraction with the specific error when it fails."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples of scanned-form date layouts to the extraction prompt and re-measure the field afterwards."
+   },
+   {
+    "key": "D",
+    "text": "Calibrate confidence for that field on the labeled set and send only values below the calibrated threshold to review."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The per-segment decision is already made: strong segments are automated and the weak field is under full review. The new evidence is that, on 900 labeled forms, confidence separates wrong values from right ones on this field (median 0.58 vs 0.96). Field-level confidence calibrated on labeled data is exactly what should drive routing, so only the uncertain values go to scarce reviewers. Keeping full review is the cautious-sounding trap, a range check misses swaps inside the term, and a prompt improvement does not address this week's capacity problem.",
+  "why_others_wrong": {
+   "A": "Per-segment automation with full review on the weak segment is the right default when confidence cannot separate errors. That is today's setup; here confidence separates well (0.58 vs 0.96), and full review is what overloads reviewers.",
+   "B": "Range checks with retry catch values that break a known constraint. Most errors are day/month swaps inside the term, so they pass.",
+   "C": "Few-shot examples may improve the field later. They do not change this week's review load, and the evidence already supports a safe routing change now."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.5",
+   "exam-guide: Task Statement 4.4"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.5x4.4",
+   "style:tie-breaker",
+   "heuristic:calibrate-per-segment",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-15",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "An invoice pipeline auto-approves fields above thresholds calibrated on labeled invoices, and monitors with a uniform random sample of 400 auto-approved documents a month. Bank statements just finished a two-month pilot under full human review, which produced 3,000 human-verified statements with per-field accuracy already computed (every field above 98%). The pilot used its own schema with nullable fields and a reconciliation check with error feedback. Bank statements will be 3% of volume. Select TWO things the launch plan for auto-approving bank statements still needs.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Build a labeled validation set of bank statements and measure field-level accuracy for that type on its own."
+   },
+   {
+    "key": "B",
+    "text": "Calibrate confidence thresholds for each bank-statement field on the pilot's human-verified statements."
+   },
+   {
+    "key": "C",
+    "text": "Give bank statements their own extraction schema with nullable fields for values a statement may not contain."
+   },
+   {
+    "key": "D",
+    "text": "Add bank statements as their own stratum in the monthly review sample of auto-approved documents."
+   },
+   {
+    "key": "E",
+    "text": "Validate each statement's balances for reconciliation and retry with the specific error fed back when they fail."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "D"
+  ],
+  "explanation": "Read the stem for what exists: labeled data and per-field accuracy (from the pilot), a schema with nullable fields, and reconciliation with feedback. Two things are missing. Thresholds are calibrated only on invoices, and what a confidence score means on invoices says nothing about bank statements, so they must be calibrated on the pilot's verified statements. And a uniform sample of 400 a month contains about 12 bank statements, too few to monitor them, so they need their own stratum. The distractors are sound steps the pilot has already completed.",
+  "why_others_wrong": {
+   "A": "A labeled set with per-field accuracy is a prerequisite for any new type. The pilot already produced 3,000 human-verified statements and computed per-field accuracy.",
+   "C": "A type-specific schema with nullable fields prevents fabrication. The pilot already uses one.",
+   "E": "Reconciliation validation with error feedback catches semantic errors. The pilot already runs it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.5",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.5x4.3",
+   "style:tie-breaker",
+   "heuristic:calibrate-per-segment",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-16",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Search subagents return claim-source mappings with URL, title and excerpt, and the coordinator passes these mappings to synthesis unchanged. A report's 'Contested findings' section states: 'Sources disagree on global grid battery capacity: 45 GW versus 88 GW,' citing both sources. The 45 GW source is a 2022 report and the 88 GW source a 2025 report, but neither date appears anywhere in the pipeline's data; the market roughly doubles every three years. What change fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator pass synthesis the complete claim-source mappings rather than a reduced list of claim and URL pairs."
+   },
+   {
+    "key": "B",
+    "text": "Have synthesis report conflicting figures side by side with their sources rather than choosing one, noting the disagreement."
+   },
+   {
+    "key": "C",
+    "text": "Have the report separate well-established findings from contested ones, so readers can see which figures sources dispute."
+   },
+   {
+    "key": "D",
+    "text": "Require search subagents to record each source's publication and data-collection dates in their claim-source mappings."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The figures come from different years (2022 vs 2025) in a market that doubles every three years, so they are a time series, not a disagreement. Synthesis cannot know that because no date exists anywhere in the pipeline; subagents capture URL, title and excerpt only. The fix is at the source: claim-source mappings must include publication and data-collection dates. Passing complete mappings, annotating conflicts and a contested section are all already in place, and they are what correctly turned an apparent conflict into a reported one.",
+  "why_others_wrong": {
+   "A": "Passing complete mappings is the fix when the coordinator strips provenance at a handoff. It already passes them unchanged; the dates were never captured.",
+   "B": "Side-by-side annotation is right for figures that truly conflict. The report already did this; these figures do not conflict once dates are known.",
+   "C": "Separating established from contested findings is good structure, and the report already has that section. Without dates, synthesis filed growth over time in it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.6",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.6x1.3",
+   "style:root-cause-elsewhere",
+   "heuristic:dated-sources",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-17",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A due-diligence pipeline stores each extracted figure as a list of values with source document, page and excerpt, and sets a conflict flag whenever values differ. For one target, revenue holds $38.5M from FY2023 audited statements and $44M from an investor deck that reports FY2024. Analysts find that most of the 60 conflict flags a week compare figures from different fiscal years. Both documents state their figures explicitly, and the audited figure reconciles to its segment totals. What change best fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Store revenue as a list of values, each with source document, page, excerpt and a flag when the values disagree."
+   },
+   {
+    "key": "B",
+    "text": "Make revenue nullable so the model returns null rather than guessing when a document does not state the figure."
+   },
+   {
+    "key": "C",
+    "text": "Validate extracted revenue against the sum of segment revenues and retry with the specific mismatch when they disagree."
+   },
+   {
+    "key": "D",
+    "text": "Add a fiscal-period field to each extracted value and raise the conflict flag only for values that share a period."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The flags compare FY2023 with FY2024: a temporal difference read as a contradiction. Provenance already exists (source, page, excerpt) but lacks the period the figure describes, so the conflict check cannot tell growth from disagreement. Adding a period to each value and comparing only within a period removes the false flags and keeps real same-period conflicts visible. The stock provenance structure is the trap: it is already in place and is what produces these flags.",
+  "why_others_wrong": {
+   "A": "A multi-value field with provenance and a conflict flag is the right structure for same-period disagreements. It already exists, and it is what produces flags across different years.",
+   "B": "Nullable fields prevent fabrication when the information is absent. Both documents state revenue explicitly.",
+   "C": "Segment-sum validation with retry catches extraction errors in a figure. The audited figure already reconciles, and the deck has no segment breakdown to check."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.6",
+   "exam-guide: Task Statement 4.3"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.6x4.3",
+   "style:root-cause-elsewhere",
+   "heuristic:dated-sources",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "H-D5-18",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A contract-analysis pipeline extracts renewal clauses from 200 vendor contracts. Its portfolio summary is organized under headed sections by clause type, and every statement already cites the contract IDs, pages and excerpts that support it. Legal must calendar a notice deadline for each contract and reports that notice periods and renewal dates are scattered through long prose paragraphs with inline citations, so building the calendar means rereading the whole summary. What change fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Pass the summarizer the full records and have each summary statement cite the contract IDs, pages and excerpts that support it."
+   },
+   {
+    "key": "B",
+    "text": "Render notice periods and renewal dates as a table with one row per contract, keeping each row's citation."
+   },
+   {
+    "key": "C",
+    "text": "Put a key-findings section at the start of the summary, with a section header for each clause type that follows."
+   },
+   {
+    "key": "D",
+    "text": "Have the summarizer separate terms that are consistent across contracts from terms where contracts differ, labeling each group."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Provenance is already complete: each statement cites contract IDs, pages and excerpts. The complaint is that per-contract structured data (notice periods, renewal dates) is buried in prose. Synthesis output should be rendered by content type, so structured, per-item data goes in a table with one row per contract and its citation, which legal can calendar directly. The stock provenance answer (cite contract IDs) is the trap, because it is already done.",
+  "why_others_wrong": {
+   "A": "Carrying claim-source mappings into each statement is the fix when attribution is missing. Every statement already cites its contracts; the problem is the format, not provenance.",
+   "C": "Key findings first under headers fix lost-in-the-middle and skimmability. The summary already has headed sections, and legal needs per-contract dates, not highlights.",
+   "D": "Separating consistent from divergent terms is good synthesis structure. It still yields prose about groups, not the per-contract dates legal must calendar."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 5.6"
+  ],
+  "tags": [
+   "bank:hard",
+   "blend:5.6x5.1",
+   "style:root-cause-elsewhere",
+   "heuristic:render-by-content-type",
+   "distractor:already-in-place",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ }
+]
