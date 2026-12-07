@@ -21,6 +21,7 @@ NOTE_STATUSES = ("not_started", "studying", "solid")
 
 
 HARD_TAG = "bank:hard"
+MEDIUM_TAG = "bank:medium"
 
 
 def is_hard(qid: str) -> bool:
@@ -28,8 +29,17 @@ def is_hard(qid: str) -> bool:
     return qid.startswith("H-")
 
 
+def is_medium(qid: str) -> bool:
+    """Medium-mode questions are a LOCAL-ONLY third-party bank (content/questions/medium/, gitignored); ids start with 'M-'."""
+    return qid.startswith("M-")
+
+
+def bank_of(qid: str) -> str:
+    return "hard" if is_hard(qid) else "medium" if is_medium(qid) else "standard"
+
+
 def mock_mode(ids: list) -> str:
-    return "hard" if ids and is_hard(ids[0]) else "standard"
+    return bank_of(ids[0]) if ids else "standard"
 
 
 def strip(q: dict) -> dict:
@@ -337,8 +347,8 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
         qs = [json.loads(r["json"]) for r in c.execute(sql, args)]
         if tag:
             qs = [q for q in qs if tag in q.get("tags", [])]
-        if tag != HARD_TAG and filter in ("all", "unseen"):  # keep the hard bank fresh for hard mocks; your misses there still show
-            qs = [q for q in qs if not is_hard(q["id"])]
+        if tag not in (HARD_TAG, MEDIUM_TAG) and filter in ("all", "unseen"):  # keep hard/medium banks fresh for their mocks; your misses there still show
+            qs = [q for q in qs if bank_of(q["id"]) == "standard"]
         if filter in ("unseen", "missed", "wrong", "flagged", "weak"):
             latest = {r["question_id"]: r for r in latest_answers(c)}
             if filter == "unseen":
@@ -401,12 +411,21 @@ def create_app(data_dir: str | None = None, content_dir: str | None = None, stat
             d["name"] = dn.get(d.get("domain")) or f"Domain {d.get('domain')}"
         return rep
 
+    @app.get("/api/mock/banks")
+    def mock_banks(c=D):
+        n = {"standard": 0, "medium": 0, "hard": 0}
+        for r in c.execute("SELECT id FROM questions"):
+            n[bank_of(r["id"])] += 1
+        return n
+
     @app.post("/api/mock/start")
     def mock_start(body: dict | None = Body(default=None), c=D):
-        hard = (body or {}).get("mode") == "hard"
-        rows = [dict(r) for r in c.execute("SELECT id,domain,scenario,type FROM questions") if is_hard(r["id"]) == hard]
+        mode = (body or {}).get("mode") or "standard"
+        if mode not in ("standard", "medium", "hard"):
+            raise HTTPException(422, "mode must be standard, medium or hard")
+        rows = [dict(r) for r in c.execute("SELECT id,domain,scenario,type FROM questions") if bank_of(r["id"]) == mode]
         if not rows:
-            raise HTTPException(409, "no hard questions loaded" if hard else "no questions loaded")
+            raise HTTPException(409, f"no {mode} questions loaded" if mode != "standard" else "no questions loaded")
         seen = {r[0] for r in c.execute("SELECT DISTINCT question_id FROM answers")}
         scn, ids, back = logic.select_mock(rows, seen)
         dur = 7200000

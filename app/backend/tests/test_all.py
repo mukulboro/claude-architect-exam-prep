@@ -384,3 +384,25 @@ def test_hard_mock_uses_only_hard_bank_and_standard_excludes_it(env):
 
 def test_hard_mock_without_hard_bank_is_409(env):
     assert client(env).post("/api/mock/start", json={"mode": "hard"}).status_code == 409
+
+
+def test_medium_mock_uses_only_medium_bank_and_is_hidden_from_plain_practice(env):
+    data, content = env
+    med = [dict(q, id="M-" + q["id"], tags=["bank:medium"]) for q in bank(per_domain=20)]
+    (content / "questions" / "medium").mkdir()
+    (content / "questions" / "medium" / "m.json").write_text(json.dumps(med))
+    c = client(env)
+    assert c.get("/api/mock/banks").json() == {"standard": 200, "medium": 100, "hard": 0}
+    mm = c.post("/api/mock/start", json={"mode": "medium"}).json()
+    assert mm["mode"] == "medium" and len(mm["items"]) == 60 and all(q["id"].startswith("M-") for q in mm["items"])
+    std = c.post("/api/mock/start", json={}).json()
+    assert std["mode"] == "standard" and not any(q["id"].startswith("M-") for q in std["items"])
+    assert {r["mode"] for r in c.get("/api/mocks").json()} == {"standard", "medium"}
+    assert c.get("/api/questions").json()["total"] == 200
+    assert c.get("/api/questions?tag=bank:medium").json()["total"] == 100
+
+
+def test_medium_mock_without_bank_is_409_and_bad_mode_is_422(env):
+    c = client(env)
+    assert c.post("/api/mock/start", json={"mode": "medium"}).status_code == 409
+    assert c.post("/api/mock/start", json={"mode": "bogus"}).status_code == 422
