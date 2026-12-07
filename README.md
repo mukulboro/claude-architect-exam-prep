@@ -1,6 +1,6 @@
 # CCAR-F Prep — a self-hosted study platform for the Claude Certified Architect – Foundations exam
 
-An unofficial, open-source practice platform: ~365 original scenario-based questions, study notes (standard + simple English), flashcards with spaced repetition, a timed mock exam, hands-on labs, a cheat sheet and a weak-spot engine. Single user, no login, runs locally with one command.
+An unofficial, open-source practice platform: 485 original scenario-based questions (365 standard + a separate 120-question hard bank), study notes (standard + simple English), flashcards with spaced repetition, a timed mock exam, hands-on labs, a cheat sheet and a weak-spot engine. Single user, no login, runs locally with one command.
 
 > **Not affiliated with or endorsed by Anthropic.** This repo contains **no real or leaked exam content**. All questions are original, written from the public exam guide and official documentation. Please keep it that way (see [CONTRIBUTING.md](CONTRIBUTING.md)). The exam guide itself is not included — see [Optional local content](#optional-local-content).
 
@@ -14,7 +14,7 @@ An unofficial, open-source practice platform: ~365 original scenario-based quest
 |---|---|---|
 | ![Mock exam on a phone](docs/screenshots/mock-exam-phone-light.png) | ![Practice on a phone, dark mode](docs/screenshots/practice-feedback-phone-dark.png) | ![Study note](docs/screenshots/note-light.png) |
 
-Light and dark themes, WCAG-AA contrast (checked by `app/frontend/scripts/contrast.py`), keyboard-first, usable on a phone. Design notes: [docs/design.md](docs/design.md).
+Light and dark themes, WCAG-AA contrast (checked by `app/frontend/scripts/contrast.py`), keyboard-first, usable on a phone.
 
 
 ## Quickstart
@@ -36,7 +36,7 @@ Set your exam date in **Settings** and the dashboard/study plan adapt to it.
 | **Dashboard** | Days to exam, readiness score, accuracy per domain vs. blueprint weight, weakest 5 task statements, streak, today's plan |
 | **Syllabus** | All 30 task statements with status (not started / studying / solid), notes, linked practice |
 | **Practice** | Filter by domain / task / scenario / difficulty / style / missed / flagged / weak; confidence rating; explanation + why each wrong option is wrong; rule-out mode |
-| **Mock exam** | 60 items, 120-minute timer, 4 of 6 scenarios at random, blueprint-weighted (27/18/20/20/15%), flagging, navigator, no feedback until the end, pause/resume, score report with per-domain % and every miss |
+| **Mock exam** | Standard, Hard (separate 120-question bank) and an optional local Medium bank. 60 items, 120-minute timer, 4 of 6 scenarios at random, blueprint-weighted (27/18/20/20/15%), flagging, navigator, no feedback until the end, pause/resume, score report with per-domain % and every miss |
 | **Weak-spot engine** | Queues missed / low-confidence questions and due flashcards (spaced repetition) |
 | **Flashcards** | ~185 cards, SM-2 scheduling |
 | **Simple mode** | Plain-English notes and explanations for non-native readers, while keeping the exact exam terms; tap-to-define glossary (~90 terms incl. exam-stem lingo like "most effective first step") |
@@ -45,16 +45,13 @@ Set your exam date in **Settings** and the dashboard/study plan adapt to it.
 | **Study plan** | Generated from your exam date and current weaknesses |
 | **Backup** | Export / import all progress as JSON |
 
-## How the content was built (and how far to trust it)
+## How far to trust the content
 
-1. **Ground truth** = the official exam guide's 30 task statements + current official docs (Agent SDK, Claude Code, Claude API, MCP, Message Batches). Docs were fetched live and a second, independent researcher re-checked the riskiest facts. See `research/docs-map.md` and `research/docs-spotcheck.md`.
-2. **The exam is graded against the guide's wording**, which sometimes differs from current docs (e.g. the subagent tool `Task` vs `Agent`, forced `tool_choice` on newest models). Answer keys follow the guide; explanations carry a docs caveat. Rules: `research/exam-key-rules.md`.
-3. **Questions** were written per domain by separate agents, then: linted (`scripts/bank.py lint`), option order shuffled by script, key positions rebalanced, **blind-validated** by independent agents that never saw the keys (all keys agreed in blind validation, including a second batch of 70 added after a coverage audit, see `validation/second-batch.md`; the validators also flagged 14 items where a second option was "weaker but defensible" and 3 with invented-flag distractors — see `validation/report.md`), and 96 high-risk items were audited against the verified docs. After balancing, the correct option is the longest in about 27% of single-answer items (25% is chance); `uv run python scripts/bank.py stats` prints the numbers.
-4. **Known limitations — read these.**
-   - Validation was done by AI models of the same family that wrote the questions. Agreement shows keys are *unambiguous*, not that they match the real exam.
-   - **The bank is probably easier than the real exam.** Some candidates report dense items with several plausible options where a stated constraint decides which is best. The bank includes tie-breaker and "fix applied, still failed" items to practise this, but it will not reproduce that difficulty faithfully. **100% blind agreement with the keys means the questions are unambiguous, not that they are hard. Do not read a high practice score (even 80%+) as a guaranteed pass.**
-   - The simulated "scaled score" is `100 + 900 × raw%` — an approximation. The real scaling is unpublished. Aim for ≥ 75% on timed mocks as a safety margin.
-   - Evidence about the real exam from candidate write-ups is thin (see `research/experiences.md`).
+- Questions are original, written from the official exam guide's 30 task statements and the current official docs. Answer keys follow the **guide's wording**, which sometimes differs from current docs (for example the subagent tool `Task` vs `Agent`); explanations carry the docs caveat.
+- Keys were checked by independent AI reviewers that never saw the answers. They are the same model family that wrote the questions, so agreement shows a key is *unambiguous*, not that it matches the real exam.
+- **The standard bank is probably easier than the real exam.** The hard bank is closer to the reported style (every option is a real technique and the stem's details decide), and about 19 of its 120 items are known to be debatable. Do not read a high practice score as a guaranteed pass.
+- The simulated "scaled score" is `100 + 900 × raw%`, an approximation. The real scaling is unpublished. Aim for 75% or more on timed mocks.
+- The research notes, validation reports and generator scripts used to build the bank were removed from the working tree to keep the repo small. They are in git history (`git show efbf3ce:research/SUMMARY.md`).
 
 ## Repository layout
 
@@ -66,9 +63,8 @@ content/
 app/
   backend/                       FastAPI + SQLite (uv, Python 3.12), pytest
   frontend/                      React + Vite + TypeScript
-research/                        research pack, docs map, heuristics, key rules
-scripts/                         bank.py (lint/shuffle/rebalance/stats/strip), smoke.sh, validation compare
-.claude/agents/                  the subagent definitions used to build this
+scripts/                         bank.py (lint, stats), smoke tests
+docs/                            README screenshots, phone-sized PDF cheat sheet
 ```
 
 ### Question schema
@@ -87,16 +83,18 @@ Multi-response items use `type: "multi"`, 5 options, `select_count` 2 or 3, and 
 
 ## Adding questions
 
-Put them in `content/questions/D<domain>/<task>.json`, then `uv run python scripts/bank.py lint --min-per-task 6`, `shuffle`, `stats`. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — **no real/leaked exam content, ever**. The app reloads content on start (idempotent; your progress is never deleted); or `POST /api/admin/reload`.
+Put them in `content/questions/D<domain>/<task>.json`, then `uv run python scripts/bank.py lint --min-per-task 6` and `stats`. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — **no real/leaked exam content, ever**. The app reloads content on start (idempotent; your progress is never deleted); or `POST /api/admin/reload`.
 
 ## Optional local content
 
-Two things are deliberately **not** in this repo because they are Anthropic's material:
+Things deliberately **not** in this repo:
 
 - The official **exam guide PDF** — download it from the Anthropic Partner Academy and save it as `content/exam-guide.pdf` to enable the embedded viewer in the Syllabus page.
 - The guide's **12 official sample questions** — optional; if you create `content/questions/official.json` in the same schema (`"source": "official_sample"`), the app loads them.
 
-The app works fully without both.
+- A **medium** mock bank: put your own questions in `content/questions/medium/*.json` (ids start with `M-`, tag `bank:medium`, same schema). That folder is gitignored; the Medium mock option appears only when it has questions.
+
+The app works fully without all three.
 
 ## Development
 
