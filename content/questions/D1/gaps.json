@@ -1,0 +1,748 @@
+[
+ {
+  "id": "D1-1.4-13",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Audit logs show process_refund occasionally runs for an order owned by someone other than the verified customer. The refund tool is served by a third-party MCP server that your team cannot modify and that other companies' agents also use. The agent runs in your own orchestration layer, where you control every tool call before it is dispatched. Where should you enforce the order-ownership check?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Inside the refund tool's own backend validation, by filing a change request with the vendor and waiting for the next release before relying on it, leaving the current exposure open meanwhile."
+   },
+   {
+    "key": "B",
+    "text": "In the system prompt, by listing the ownership rule as a numbered hard constraint, repeating it in the tool description, and adding two worked examples of rejected refunds for the model to imitate."
+   },
+   {
+    "key": "C",
+    "text": "In an interception hook in your agent layer that compares the order's customer ID with the verified ID in session state and denies the call on mismatch."
+   },
+   {
+    "key": "D",
+    "text": "In a PostToolUse hook that reads each refund result after it executes and issues a compensating chargeback whenever the order owner turns out to be different, alerting the fraud team."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The deciding constraint is that the tool server is outside your control while the call path is inside it. A hook in your own layer is a deterministic gate that works today, and it is a layer, not a replacement for server-side checks you may later get. Waiting on a vendor leaves the gap open, prompts are probabilistic, and post-call compensation lets the wrong refund run first. Current docs note: the hook denial text is returned to the model so it can redirect, for example to escalation.",
+  "why_others_wrong": {
+   "A": "Server-side validation is a good extra layer but you cannot deliver it, so relying on it leaves the exposure unaddressed in the meantime.",
+   "B": "Prompt rules carry a non-zero failure rate and this is an identity and financial rule.",
+   "D": "A post-call hook runs after the irreversible refund executed; compensation is recovery rather than prevention."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:programmatic-over-prompt",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.4-14",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer message raises three issues: a wrong-size item exchange, a missing loyalty-points credit, and a $740 refund for a damaged appliance. Policy caps agent-issued refunds at $500, so the refund needs a human, while the other two are routine and within agent authority. Which handling is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resolve the exchange and the points credit, then close the conversation and let the customer raise the refund again in a new ticket."
+   },
+   {
+    "key": "B",
+    "text": "Handle the refund first, because it is the highest-value concern, and process the other two only after the human has responded."
+   },
+   {
+    "key": "C",
+    "text": "Escalate the entire ticket to a human with the raw transcript attached, since one of the three issues is outside agent authority and the human should own the full customer interaction."
+   },
+   {
+    "key": "D",
+    "text": "Resolve the exchange and the points credit in parallel with shared verified context, escalate only the refund with a structured handoff, and send one unified reply covering all three."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Multi-concern requests are decomposed, investigated with shared context, and synthesized into one reply. Only the concern beyond agent authority is escalated, with a self-contained handoff (customer ID, root cause, amount, recommended action), so routine work is not delayed or dropped. The over-limit refund call is blocked by a programmatic check rather than judgment.",
+  "why_others_wrong": {
+   "C": "Over-escalates: two resolvable issues wait in a human queue and the human also lacks a summary.",
+   "A": "Drops a concern and shifts the burden back onto the customer.",
+   "B": "Serializes on an item that is blocked on a human, delaying issues the agent could finish immediately."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:decompose-multi-concern",
+   "heuristic:structured-handoff",
+   "distractor:over-escalate",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.4-15",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your company owns the order-management MCP server that exposes process_refund. It is called by your support agent and by two internal tools written by other teams. Refunds on orders that do not belong to the verified customer must never execute. Select TWO changes that together give defense in depth.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the support agent's system prompt to state the ownership rule more firmly and add examples of rejected refunds."
+   },
+   {
+    "key": "B",
+    "text": "Add an interception hook in the support agent's tool-call path that denies process_refund when the order owner differs from the verified customer."
+   },
+   {
+    "key": "C",
+    "text": "Add a PostToolUse hook that flags refunds with mismatched owners for review the next business day."
+   },
+   {
+    "key": "D",
+    "text": "Ask the model to output a confidence score for the match and skip the refund when confidence is below a chosen threshold."
+   },
+   {
+    "key": "E",
+    "text": "Add an ownership check inside process_refund on the server, so every client is covered regardless of how it calls the tool."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Because you own the server and it has other callers, a server-side check protects all clients, while an agent-layer hook blocks the call early and returns a denial the model can use to redirect to escalation. Hooks are one layer, not the only one. Prompt text, delayed flags and self-reported confidence all allow the bad refund to execute or depend on the model's judgment.",
+  "why_others_wrong": {
+   "A": "Probabilistic guidance for a financial identity rule.",
+   "C": "Detects only after the irreversible refund has run.",
+   "D": "Self-assessed confidence is not a reliable control."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "exam-guide: Task Statement 1.4"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:programmatic-over-prompt",
+   "distractor:prompt-only",
+   "distractor:confidence-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-12",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A regulator requires that every research request in your pipeline go through the same three audit steps in the same order: log the request, check the source allowlist, then run the search. Today the model-driven loop sometimes runs the search first and skips the log step, and the team is debating how to change it. Which design best matches the requirement?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the loop's iteration cap and add a final check that the log entry exists, retrying the whole request when it does not."
+   },
+   {
+    "key": "B",
+    "text": "Keep the single open-ended loop and add a system prompt line stating the three steps and their order in bold, since the loop already adapts well to each individual request."
+   },
+   {
+    "key": "C",
+    "text": "Run the three audit steps as a fixed, code-enforced sequence, and keep the model-driven tool loop only inside the search step where the choices genuinely vary."
+   },
+   {
+    "key": "D",
+    "text": "Replace the loop with a rigid script for the whole task, including the search itself, so that nothing at all is left to the model's choice, even which queries to run or how to follow up on results."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A model-driven loop is the default for open-ended work, but a mandated identical order is exactly where a pre-configured sequence is correct. Enforce the compliance steps deterministically, and keep model-driven tool selection where the work is genuinely variable. The stop_reason loop still governs the search phase.",
+  "why_others_wrong": {
+   "B": "A prompt cannot guarantee ordering and the loop is already failing at it.",
+   "D": "Over-corrects: the search itself is open-ended and benefits from the model choosing tools based on results.",
+   "A": "An iteration cap is not an ordering control, and a late check detects the skipped log step instead of preventing it."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop",
+   "exam-guide: Task Statement 1.1"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:programmatic-over-prompt",
+   "distractor:over-engineered",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-13",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your developer-assistant loop exits on any stop_reason other than tool_use, treating it as the final answer. After enabling a server-side web search tool, some answers end mid-research with a half-finished summary. Logs show stop_reason of pause_turn on those responses, and max_tokens was nowhere near the limit. Raising max_tokens did not change the behavior. What is the correct fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Treat pause_turn as a continue signal: append the assistant content unchanged to the history and call the API again, until a response ends with end_turn."
+   },
+   {
+    "key": "B",
+    "text": "Parse the final text for closing phrases such as 'in summary' or 'in conclusion' and re-prompt the model to continue only when none of those phrases is found."
+   },
+   {
+    "key": "C",
+    "text": "Wrap the call in a retry that re-sends the original user message from scratch whenever the answer looks incomplete, up to three attempts, keeping the earlier partial output for comparison."
+   },
+   {
+    "key": "D",
+    "text": "Raise the iteration cap on the loop from 10 to 25 so that the research has more turns before it is cut off."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "pause_turn means a server-side tool turn paused and the model has more to do; the loop must continue by sending the assistant content back unchanged, not exit. The failure is in the stop_reason handling, which is why a larger max_tokens did nothing. Docs note: the loop condition is to continue on tool_use or pause_turn; the guide names only tool_use and end_turn.",
+  "why_others_wrong": {
+   "C": "Restarting discards progress and still exits on pause_turn the next time.",
+   "D": "An iteration cap is a safety net; the loop is already exiting on the first non-tool_use value, so a higher cap is never reached.",
+   "B": "Natural-language parsing is an anti-pattern and is unreliable as a completion signal."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "exam-guide: Task Statement 1.1"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:stop-reason-control",
+   "distractor:anti-pattern-nl-parsing",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.1-14",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent loop handles tool_use and end_turn. In production, a few conversations return stop_reason refusal on the very first call; the HTTP status is 200, there is no error, and the loop currently returns the empty text to the customer as the final answer. What is the best change to the loop?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Append an assistant message saying 'please continue' and call again until the model returns end_turn with non-empty text."
+   },
+   {
+    "key": "B",
+    "text": "Handle refusal as its own terminal branch: do not resend unchanged, and route the case to a fallback such as a safe customer message or human escalation."
+   },
+   {
+    "key": "C",
+    "text": "Retry the identical request up to five times with exponential backoff, because a 200 response with no usable content indicates a transient failure on the serving side."
+   },
+   {
+    "key": "D",
+    "text": "Treat refusal like max_tokens by doubling the output limit and resubmitting the same prompt, then retrying with a higher limit again if the response is still empty."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "refusal is a distinct stop_reason delivered with HTTP 200, so a loop that only knows tool_use and end_turn mishandles it. It is neither a transient error nor a truncation, so blind retries and bigger limits do not help; the loop needs an explicit branch that stops and hands the case to a safe fallback. Current docs list seven stop_reason values, more than the guide's two.",
+  "why_others_wrong": {
+   "C": "A refusal is not transient; retrying the same request wastes calls and usually repeats it.",
+   "A": "Forcing continuation pushes the model against its own refusal and is not how the loop is meant to proceed.",
+   "D": "max_tokens was not the cause; a larger limit changes nothing for a refusal."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+   "exam-guide: Task Statement 1.1"
+  ],
+  "tags": [
+   "heuristic:stop-reason-control",
+   "distractor:blind-retry",
+   "distractor:right-tool-wrong-layer",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your coordinator must run three independent regional searches and then a synthesis subagent that needs all three result sets as input. A teammate proposes emitting all four Task calls in a single response to cut latency. In a test, the synthesis subagent returned a report built from empty inputs. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Let the synthesis subagent read the other subagents' working notes directly from a shared scratch file in the repository."
+   },
+   {
+    "key": "B",
+    "text": "Run all four calls strictly one per turn, in sequence, so that no call can ever start before the previous one returns."
+   },
+   {
+    "key": "C",
+    "text": "Emit the three searches as parallel Task calls in one response, then in a later turn invoke synthesis with the returned results passed explicitly in its prompt."
+   },
+   {
+    "key": "D",
+    "text": "Keep all four calls in one response and tell the synthesis subagent in its prompt to wait for the other three agents to finish."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Parallelism applies to independent work, so the three searches belong in one response, while a step that depends on their output must wait for the next turn and receive the findings explicitly in its prompt, since subagents do not share context. This keeps the latency win without feeding empty inputs to synthesis.",
+  "why_others_wrong": {
+   "D": "Subagents are isolated and cannot wait on or see siblings; a prompt instruction creates no dependency ordering.",
+   "B": "Correct but needlessly slow: the three searches are independent and give up the parallel speedup.",
+   "A": "Routing information between subagents outside the coordinator breaks hub-and-spoke control and is unreliable."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:explicit-context-passing",
+   "distractor:over-parallelize",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.3-14",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You defined a citation-checker subagent with an AgentDefinition, but across 40 test runs the coordinator never delegates to it and does the checking itself. The coordinator's allowedTools currently list only Read and WebSearch, and the subagent's description field reads 'Helper agent'. Select TWO changes needed for the coordinator to delegate reliably.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Copy the citation-checker's tool list onto the coordinator so that it can do the work directly with the same permissions."
+   },
+   {
+    "key": "B",
+    "text": "Mention the subagent by name in one sentence of the coordinator's system prompt and leave its description as it is."
+   },
+   {
+    "key": "C",
+    "text": "Increase the coordinator's maximum number of turns so that it has more opportunities to consider the subagent."
+   },
+   {
+    "key": "D",
+    "text": "Add \"Task\" (now also called Agent in current docs) to the coordinator's allowedTools so that it is able to spawn subagents at all."
+   },
+   {
+    "key": "E",
+    "text": "Rewrite the subagent's description to state what it does and when to use it, for example verifying that each claim's citation supports it."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Two independent causes are visible: the coordinator lacks the Task tool in allowedTools, so spawning is impossible, and the description gives it no basis for choosing the subagent. Fixing both makes delegation both possible and likely. More turns, a prose mention without the tool, or giving the coordinator the subagent's tools address neither cause.",
+  "why_others_wrong": {
+   "C": "More turns do not create the ability to spawn or the signal to choose the subagent.",
+   "B": "Without Task in allowedTools the coordinator cannot spawn anything, and the vague description remains.",
+   "A": "Defeats the purpose of delegation and context isolation rather than fixing the wiring."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.3"
+  ],
+  "tags": [
+   "heuristic:allowedtools-includes-task",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.2-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A report on 'grid-scale battery storage' omits recycling and supply-chain risk. The coordinator log shows it assigned five distinct subtopics, including 'recycling and end-of-life' and 'supply-chain risk', each in its own Task call with a clear scope. The web-search subagent's outputs show it answered only the first subtopic in all five calls, ignoring the assigned scope. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the synthesis agent query the web itself for any subtopic it finds missing from the combined findings."
+   },
+   {
+    "key": "B",
+    "text": "Add a second coordinator pass that re-runs all five subtopics on a larger model and merges the results."
+   },
+   {
+    "key": "C",
+    "text": "Rework the coordinator's decomposition prompt so that it produces a broader and more granular list of subtopics for every query."
+   },
+   {
+    "key": "D",
+    "text": "Fix the subagent: strengthen its prompt so that it treats the scope in its task as binding, and check that its output covers the assigned subtopic before returning."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The log is the evidence: the coordinator's decomposition was complete and the assignments were correct, so the fault lies with the subagent that ignored its scope. A narrow-decomposition fix would be right if the coordinator's list had been narrow, but here it would change nothing. Diagnose from the log before choosing which component to fix.",
+  "why_others_wrong": {
+   "C": "Rote answer for incomplete reports, but the coordinator already assigned the missing subtopics.",
+   "B": "A bigger model re-running the same flawed subagent prompt does not address ignoring scope and adds cost.",
+   "A": "Moves research into the synthesis step, blurring roles and leaving the faulty subagent unchanged."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "exam-guide: Task Statement 1.2"
+  ],
+  "tags": [
+   "style:root-cause-elsewhere",
+   "distractor:blames-wrong-component",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your agent is adding tests to a legacy codebase using a prioritized plan built from an initial map. Midway, while writing tests for file 12 of 40, it discovers a shared fixtures module imported by 30 of the remaining files, with hard-coded dates that make new tests flaky. Which action best fits an adaptive decomposition?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the 28 remaining files in parallel under the current plan so that flaky results can be compared across runs."
+   },
+   {
+    "key": "B",
+    "text": "Revise the plan: add the fixtures fix as a prerequisite subtask, reprioritize the remaining files around it, and continue."
+   },
+   {
+    "key": "C",
+    "text": "Discard the map and begin again from file 1 with a new survey so that the plan reflects everything now known."
+   },
+   {
+    "key": "D",
+    "text": "Finish the remaining 28 files as planned and refactor the fixtures module in a cleanup pass after all tests exist."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Adaptive decomposition lets the plan change when a discovery changes dependencies: a module that 30 files depend on becomes a prerequisite and moves up the priority order. Finishing the old plan builds 28 flaky test files on a known defect, and restarting throws away valid work. Only the affected parts of the plan need revision.",
+  "why_others_wrong": {
+   "D": "Locks in the original order and creates flaky tests that must be reworked later.",
+   "C": "Discards completed analysis when only the plan's dependency order changed.",
+   "A": "Parallelism does nothing about the shared defect and multiplies the flaky output."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:adaptive-plan-from-discoveries",
+   "distractor:valid-but-not-first",
+   "distractor:over-engineered",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-12",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A weekly quality review of support conversations scores three fixed criteria: policy adherence, tone, and resolution accuracy. Auditors require identical coverage of all three criteria for every sampled conversation. When policy adherence flags a conversation, it sometimes needs extra investigation whose depth cannot be predicted in advance. Which decomposition fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A fully dynamic plan in which the agent decides, per conversation, which of the criteria to evaluate and in what order, based on what each conversation seems to need."
+   },
+   {
+    "key": "B",
+    "text": "A fixed three-step chain for every conversation, plus an adaptive investigation branch that runs only on flagged ones and whose steps are chosen from what it finds."
+   },
+   {
+    "key": "C",
+    "text": "A fixed chain of seven steps that covers every investigation that could ever be needed, run for every conversation."
+   },
+   {
+    "key": "D",
+    "text": "A fixed three-step chain only, with flagged conversations simply labeled and left for human reviewers to investigate manually each week, without any agent investigation."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The fixed criteria are predictable and require identical coverage, so a prompt chain fits; the investigation of a flagged item is open-ended, so it needs an adaptive step. Chaining and dynamic decomposition are not mutually exclusive, and a hybrid matches each part of the task to its nature. The audit-coverage constraint rules out fully dynamic planning.",
+  "why_others_wrong": {
+   "A": "Gives up the guaranteed identical coverage that auditors require.",
+   "D": "Predictable, but shifts open-ended investigation to humans instead of using the agent.",
+   "C": "Cannot anticipate unpredictable investigation depth and wastes work on unflagged conversations."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:chain-for-predictable-adaptive-for-open",
+   "distractor:shifts-burden-to-humans",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.6-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research system analyzes five independent product categories and then writes one comparison. A sequential pipeline takes about 25 minutes, and the categories never reference each other's findings. Pilot users complain about wait time, and the comparison step needs all five analyses. Which restructuring is most appropriate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make the entire process fully adaptive, with the agent re-deciding the whole plan after each category."
+   },
+   {
+    "key": "B",
+    "text": "Merge all five categories into one very long prompt handled by a single agent so that no coordination is needed."
+   },
+   {
+    "key": "C",
+    "text": "Keep the sequential order but cache each analysis so that the second run is faster for repeat users who ask about the same categories again."
+   },
+   {
+    "key": "D",
+    "text": "Split the five analyses into parallel independent subtasks, then run the comparison as a final step that receives all five results."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Independent subtasks can be decomposed and run in parallel, while a step with a real dependency, the comparison, runs after them with the results passed in. This removes the avoidable wait without changing correctness. A single mega-prompt, a fully adaptive plan, or caching does not address the structure causing the delay.",
+  "why_others_wrong": {
+   "B": "Dilutes attention across five categories and removes parallelism.",
+   "A": "The work is predictable; adaptive replanning adds overhead without a discovery that needs it.",
+   "C": "Helps only repeat requests and leaves first-run latency unchanged."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Task Statement 1.6"
+  ],
+  "tags": [
+   "heuristic:chain-for-predictable-adaptive-for-open",
+   "distractor:over-engineered",
+   "distractor:right-tool-wrong-layer",
+   "source-basis:guide"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.7-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer paused a long refactor session yesterday and named it 'billing-refactor'. Today she wants to simply carry on with the same plan on the same branch, with no alternative approach to compare. A colleague suggests forking the session first because it feels safer. What is the best way to proceed?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Start a fresh session and paste the whole previous transcript at the beginning so that nothing is lost."
+   },
+   {
+    "key": "B",
+    "text": "Resume the named session with --resume billing-refactor, tell the agent which files changed since yesterday, and continue."
+   },
+   {
+    "key": "C",
+    "text": "Fork the session with the fork option so that the original is never modified, then continue in the new branch only."
+   },
+   {
+    "key": "D",
+    "text": "Use --continue in a different project directory so that the most recent session there is loaded automatically."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Resuming a named session is the plain path to continue the same work. Forking is meant for divergent exploration from a shared baseline, which is not needed here and would only leave an unused duplicate. Informing the agent of file changes avoids stale assumptions about code that was edited since the last session.",
+  "why_others_wrong": {
+   "C": "Forking is for diverging branches; with only one line of work it adds a redundant session and gains no safety for the files.",
+   "A": "Pasting a full transcript is bloated and unnecessary when the session can simply be resumed.",
+   "D": "--continue loads the most recent session for the current directory, so in another directory it would not find this work."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "https://code.claude.com/docs/en/cli-reference",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:resume-vs-fork",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.7-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To compare two migration strategies, a developer forked an analysis session into two branches and let both agents edit code in the same working directory. Afterwards, the conversation histories are cleanly separate but the repository contains a tangle of both branches' changes, and branch B's agent cited functions that branch A had rewritten. What should the team do differently?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Replace forking with a single session that tries strategy A and then strategy B in sequence in the same context."
+   },
+   {
+    "key": "B",
+    "text": "Fork with an explicit instruction in each branch to avoid touching any file that the other branch might edit."
+   },
+   {
+    "key": "C",
+    "text": "Resume the original session after both branches finish so that it can reconcile the changes in its own history."
+   },
+   {
+    "key": "D",
+    "text": "Give each branch its own isolated copy of the files, for example a separate git worktree, because a fork copies conversation history but not the filesystem."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A fork branches the conversation, not the files on disk, so concurrent branches that write to one directory interfere. Isolating each branch's working copy keeps divergent exploration actually independent. Instructions to stay out of each other's files are probabilistic and cannot help with the cases in the log.",
+  "why_others_wrong": {
+   "B": "A prompt instruction cannot prevent overlap and the interference has already occurred.",
+   "A": "Gives up independent comparison, since strategy B would be influenced by A's context and edits.",
+   "C": "The original session's history does not contain what the branches did to the files, so it cannot untangle them."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:root-cause-elsewhere",
+   "heuristic:resume-vs-fork",
+   "distractor:prompt-only",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D1-1.5-11",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Your support agent uses a PostToolUse hook that normalizes dates in order records and a PreToolUse hook that blocks refunds above $500. A reviewer proposes extra duties for each. Select TWO statements about hook behavior that are correct for this design.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Date normalization should be done in the PreToolUse hook because it runs earlier, so the model always sees clean data."
+   },
+   {
+    "key": "B",
+    "text": "A PostToolUse hook runs only after the tool call has already executed, so it suits transforming results but cannot undo or block that call."
+   },
+   {
+    "key": "C",
+    "text": "A PreToolUse hook that denies a refund returns its reason to the model as the tool result, so the model can redirect to escalation."
+   },
+   {
+    "key": "D",
+    "text": "A system prompt reminder about the $500 limit makes the PreToolUse hook unnecessary once the reminder has passed testing."
+   },
+   {
+    "key": "E",
+    "text": "A PostToolUse hook can prevent a refund from happening, because it sees the refund result and can stop the call before it takes effect."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "C"
+  ],
+  "explanation": "Interception (PreToolUse) hooks act on outgoing calls and the denial text reaches the model so it can adjust; PostToolUse hooks act on results after execution, which makes them right for normalization and wrong for blocking. The two hooks are complementary, not interchangeable.",
+  "why_others_wrong": {
+   "E": "By the time PostToolUse runs the call has already executed, so it cannot prevent the refund.",
+   "A": "A call-time hook has no tool result yet to normalize; result transformation belongs in PostToolUse.",
+   "D": "Passing tests do not make a probabilistic prompt a guarantee for a financial limit."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/hooks",
+   "exam-guide: Task Statement 1.5"
+  ],
+  "tags": [
+   "heuristic:hooks-over-prompts",
+   "distractor:right-tool-wrong-layer",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ }
+]

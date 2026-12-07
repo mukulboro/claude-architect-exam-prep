@@ -9,21 +9,40 @@
   "select_count": 1,
   "stem": "Your agent has spent a long session analyzing a legacy billing module (call graph, data flow, hot spots). You now want to compare two refactoring strategies, extract-service and in-place modularization, each explored in depth without one contaminating the other, and both starting from that same analysis. Which session mechanism fits?",
   "options": [
-   {"key": "A", "text": "Start two completely fresh sessions and re-run the full call-graph and data-flow analysis in each of them, one session per strategy."},
-   {"key": "B", "text": "Continue the same session and try the strategies one after another, so the second sees the first's conclusions and can build on them."},
-   {"key": "C", "text": "Fork the session (fork_session) twice from the shared baseline and explore one strategy in each branch."},
-   {"key": "D", "text": "Resume the same session in two terminals at once and give each terminal different instructions for its strategy."}
+   {
+    "key": "A",
+    "text": "Start two completely fresh sessions and re-run the full call-graph and data-flow analysis in each of them, one session per strategy."
+   },
+   {
+    "key": "B",
+    "text": "Continue the same session and try the strategies one after another, so the second sees the first's conclusions and can build on them."
+   },
+   {
+    "key": "C",
+    "text": "Fork the session (fork_session) twice from the shared baseline and explore one strategy in each branch."
+   },
+   {
+    "key": "D",
+    "text": "Resume the same session in two terminals at once and give each terminal different instructions for its strategy."
+   }
   ],
-  "answer_keys": ["C"],
+  "answer_keys": [
+   "C"
+  ],
   "explanation": "fork_session creates independent branches that begin with a copy of the shared history, so each strategy starts from the same baseline and stays isolated from the other. The original session remains unchanged. Note that a fork branches the conversation, not the filesystem.",
   "why_others_wrong": {
-    "B": "The second exploration would be biased by the first's conclusions.",
-    "A": "Repeats the expensive baseline analysis twice.",
-    "D": "Resuming the same session in parallel does not give two independent branches."
+   "B": "The second exploration would be biased by the first's conclusions.",
+   "A": "Repeats the expensive baseline analysis twice.",
+   "D": "Resuming the same session in parallel does not give two independent branches."
   },
   "difficulty": 2,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions"],
-  "tags": ["heuristic:fork-for-divergence", "distractor:valid-but-not-first"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "heuristic:fork-for-divergence",
+   "distractor:valid-but-not-first"
+  ],
   "shuffled": true
  },
  {
@@ -36,21 +55,42 @@
   "select_count": 1,
   "stem": "Yesterday your agent finished mapping a service's architecture in a named session: 90 minutes of work whose tool results cover the call graph and data flow of 140 files. Overnight a teammate's merge touched exactly two files, a config loader and one handler; a diff against yesterday's commit shows nothing else changed. How should you continue today?",
   "options": [
-   {"key": "A", "text": "Start a fresh session and ask it to re-explore the entire repository from scratch to be safe about the overnight changes."},
-   {"key": "B", "text": "Resume the session without mentioning the changes, since the agent will notice the modified files by itself on its next read."},
-   {"key": "C", "text": "Resume the named session and tell the agent which two files changed so that it re-analyzes just those and updates affected conclusions."},
-   {"key": "D", "text": "Start fresh with no summary and ask the agent to rely on its general knowledge of how such services are usually structured."}
+   {
+    "key": "A",
+    "text": "Start a fresh session and ask it to re-explore the entire repository from scratch to be safe about the overnight changes."
+   },
+   {
+    "key": "B",
+    "text": "Resume the session without mentioning the changes, since the agent will notice the modified files by itself on its next read."
+   },
+   {
+    "key": "C",
+    "text": "Resume the named session and tell the agent which two files changed so that it re-analyzes just those and updates affected conclusions."
+   },
+   {
+    "key": "D",
+    "text": "Start fresh with no summary and ask the agent to rely on its general knowledge of how such services are usually structured."
+   }
   ],
-  "answer_keys": ["C"],
+  "answer_keys": [
+   "C"
+  ],
   "explanation": "Resuming is right when prior context is mostly valid and the change is small and known. Informing the agent about the specific changed files enables targeted re-analysis instead of re-exploring everything. Fresh sessions with summaries are preferable when most earlier tool results are stale.",
   "why_others_wrong": {
-    "A": "Throws away 90 minutes of still-valid analysis.",
-    "B": "The agent has no signal that its earlier tool results for those files are outdated.",
-    "D": "Discards both the context and the findings."
+   "A": "Throws away 90 minutes of still-valid analysis.",
+   "B": "The agent has no signal that its earlier tool results for those files are outdated.",
+   "D": "Discards both the context and the findings."
   },
   "difficulty": 3,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions", "exam-guide: Task Statement 1.7"],
-  "tags": ["style:tie-breaker", "heuristic:resume-vs-fresh", "source-basis:guide"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:resume-vs-fresh",
+   "source-basis:guide"
+  ],
   "shuffled": true
  },
  {
@@ -63,21 +103,42 @@
   "select_count": 1,
   "stem": "Over the past week you ran several named research sessions with the coordinator from the same project directory, including \"ev-battery-supply\" from Tuesday. Today you want to continue that exact session even though two other sessions were started more recently. Which approach is correct?",
   "options": [
-   {"key": "A", "text": "Run claude --continue, which always picks the session with the oldest start time in the current project directory."},
-   {"key": "B", "text": "Run claude --resume ev-battery-supply to reopen the named session with its prior context."},
-   {"key": "C", "text": "Use the fork option on the newest session, which will automatically include the history of earlier ones as well."},
-   {"key": "D", "text": "Start a new session and paste the title of the old one as the first message so that the agent recalls it."}
+   {
+    "key": "A",
+    "text": "Run claude --continue, which always picks the session with the oldest start time in the current project directory."
+   },
+   {
+    "key": "B",
+    "text": "Run claude --resume ev-battery-supply to reopen the named session with its prior context."
+   },
+   {
+    "key": "C",
+    "text": "Use the fork option on the newest session, which will automatically include the history of earlier ones as well."
+   },
+   {
+    "key": "D",
+    "text": "Start a new session and paste the title of the old one as the first message so that the agent recalls it."
+   }
   ],
-  "answer_keys": ["B"],
+  "answer_keys": [
+   "B"
+  ],
   "explanation": "Named sessions can be resumed by name with --resume, bringing back that session's history. --continue targets the most recent session, which is not the one wanted here.",
   "why_others_wrong": {
-    "A": "--continue picks up the most recent session, not the oldest, and it is not name-based.",
-    "D": "A title alone does not restore any context.",
-    "C": "Forking copies one session's history; it does not merge other sessions."
+   "A": "--continue picks up the most recent session, not the oldest, and it is not name-based.",
+   "D": "A title alone does not restore any context.",
+   "C": "Forking copies one session's history; it does not merge other sessions."
   },
   "difficulty": 1,
-  "doc_refs": ["https://code.claude.com/docs/en/cli-reference", "https://code.claude.com/docs/en/agent-sdk/sessions"],
-  "tags": ["heuristic:resume-named-sessions", "exact-fact", "distractor:non-existent-feature"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "heuristic:resume-named-sessions",
+   "exact-fact",
+   "distractor:non-existent-feature"
+  ],
   "shuffled": true
  },
  {
@@ -90,21 +151,43 @@
   "select_count": 1,
   "stem": "A research session on \"central bank policy outlook\" ran last Wednesday; its context holds dozens of tool results with exchange rates, rate decisions and news headlines from that day. It is now the following Tuesday, a rate decision was announced on Friday, and the currency markets have moved sharply since. The conclusions from last week (key drivers, open questions) fit in about ten lines. How should you continue the research?",
   "options": [
-   {"key": "A", "text": "Resume the old session and delete the oldest messages by hand, keeping only the latest exchanges."},
-   {"key": "B", "text": "Fork the old session so that the original stays safe, then continue in the fork with a note that data is old."},
-   {"key": "C", "text": "Start a new session seeded with a structured summary of conclusions and open questions, and gather current data."},
-   {"key": "D", "text": "Resume the old session and ask it to continue, trusting the model to discount any old figures it finds in its history."}
+   {
+    "key": "A",
+    "text": "Resume the old session and delete the oldest messages by hand, keeping only the latest exchanges."
+   },
+   {
+    "key": "B",
+    "text": "Fork the old session so that the original stays safe, then continue in the fork with a note that data is old."
+   },
+   {
+    "key": "C",
+    "text": "Start a new session seeded with a structured summary of conclusions and open questions, and gather current data."
+   },
+   {
+    "key": "D",
+    "text": "Resume the old session and ask it to continue, trusting the model to discount any old figures it finds in its history."
+   }
   ],
-  "answer_keys": ["C"],
+  "answer_keys": [
+   "C"
+  ],
   "explanation": "When prior tool results are stale, a fresh session with an injected structured summary is more reliable than resuming a context full of obsolete data. A fork also copies the stale history, so it does not solve the problem.",
   "why_others_wrong": {
-    "D": "The model may anchor on outdated figures that remain in context.",
-    "A": "Manual pruning is error-prone and still leaves a history built around obsolete results.",
-    "B": "The fork inherits the same stale tool results."
+   "D": "The model may anchor on outdated figures that remain in context.",
+   "A": "Manual pruning is error-prone and still leaves a history built around obsolete results.",
+   "B": "The fork inherits the same stale tool results."
   },
   "difficulty": 3,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions", "exam-guide: Task Statement 1.7"],
-  "tags": ["style:tie-breaker", "heuristic:resume-vs-fresh", "distractor:valid-but-not-first", "source-basis:guide"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:resume-vs-fresh",
+   "distractor:valid-but-not-first",
+   "source-basis:guide"
+  ],
   "shuffled": true
  },
  {
@@ -117,21 +200,42 @@
   "select_count": 1,
   "stem": "You resumed a named research session after two of its 40 source documents were revised. You told the agent only that \"some sources may have changed\". It re-reads everything for 25 minutes and still cites claims from the old versions of those two documents. What is the most effective next step?",
   "options": [
-   {"key": "A", "text": "Tell the resumed agent to disregard every claim cited before the resume and to cite only what it has re-read since."},
-   {"key": "B", "text": "Tell the resumed agent exactly which two documents changed and ask it to re-analyze them and update affected claims."},
-   {"key": "C", "text": "Delete the session and rerun the whole research project from scratch to be sure that nothing stale remains."},
-   {"key": "D", "text": "Build an automatic diff service that monitors every source and streams every change into the resumed session as it happens."}
+   {
+    "key": "A",
+    "text": "Tell the resumed agent to disregard every claim cited before the resume and to cite only what it has re-read since."
+   },
+   {
+    "key": "B",
+    "text": "Tell the resumed agent exactly which two documents changed and ask it to re-analyze them and update affected claims."
+   },
+   {
+    "key": "C",
+    "text": "Delete the session and rerun the whole research project from scratch to be sure that nothing stale remains."
+   },
+   {
+    "key": "D",
+    "text": "Build an automatic diff service that monitors every source and streams every change into the resumed session as it happens."
+   }
   ],
-  "answer_keys": ["B"],
+  "answer_keys": [
+   "B"
+  ],
   "explanation": "The generic notice gave the agent no way to know which results were stale, so it re-read broadly yet kept the old claims. Naming the two changed documents enables targeted re-analysis of just those and updates only the affected claims. If the history were so dominated by stale results that conflicts persisted, a fresh session seeded with a structured summary would be the next option.",
   "why_others_wrong": {
-    "A": "Discards the valid claims drawn from the 38 unchanged documents instead of pointing at the two that changed.",
-    "C": "Discards valid work when only two documents changed.",
-    "D": "Over-engineered for a two-document change."
+   "A": "Discards the valid claims drawn from the 38 unchanged documents instead of pointing at the two that changed.",
+   "C": "Discards valid work when only two documents changed.",
+   "D": "Over-engineered for a two-document change."
   },
   "difficulty": 2,
-  "doc_refs": ["exam-guide: Task Statement 1.7"],
-  "tags": ["style:fix-ladder", "heuristic:resume-vs-fresh", "distractor:over-engineered", "source-basis:guide"],
+  "doc_refs": [
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:resume-vs-fresh",
+   "distractor:over-engineered",
+   "source-basis:guide"
+  ],
   "shuffled": true
  },
  {
@@ -144,21 +248,40 @@
   "select_count": 1,
   "stem": "A support supervisor uses the agent to investigate a complex enterprise billing dispute. After the investigation (account history, invoices, contract terms) the supervisor wants to evaluate two resolution proposals, a partial refund and a service credit, each developed in depth from that same investigation, without the discussion of one leaking into the other. What is the best way to do this?",
   "options": [
-   {"key": "A", "text": "Ask the agent to write both proposals in one reply and score them against each other."},
-   {"key": "B", "text": "Develop the first proposal and then tell the agent to forget it before starting the second."},
-   {"key": "C", "text": "End the session and ask a different supervisor to start over with the second proposal."},
-   {"key": "D", "text": "Fork the session after the investigation and develop one proposal in each branch."}
+   {
+    "key": "A",
+    "text": "Ask the agent to write both proposals in one reply and score them against each other."
+   },
+   {
+    "key": "B",
+    "text": "Develop the first proposal and then tell the agent to forget it before starting the second."
+   },
+   {
+    "key": "C",
+    "text": "End the session and ask a different supervisor to start over with the second proposal."
+   },
+   {
+    "key": "D",
+    "text": "Fork the session after the investigation and develop one proposal in each branch."
+   }
   ],
-  "answer_keys": ["D"],
+  "answer_keys": [
+   "D"
+  ],
   "explanation": "Forking creates separate branches that share the investigation baseline but diverge independently, which is what comparing alternatives requires. Telling a model to forget does not remove content from its context.",
   "why_others_wrong": {
-    "A": "Produces cross-contamination within one reply and shallow development.",
-    "C": "Wastes the investigation and burdens another person.",
-    "B": "The earlier proposal stays in context regardless of the instruction."
+   "A": "Produces cross-contamination within one reply and shallow development.",
+   "C": "Wastes the investigation and burdens another person.",
+   "B": "The earlier proposal stays in context regardless of the instruction."
   },
   "difficulty": 2,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions"],
-  "tags": ["heuristic:fork-for-divergence", "distractor:shifts-burden-to-humans"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "heuristic:fork-for-divergence",
+   "distractor:shifts-burden-to-humans"
+  ],
   "shuffled": true
  },
  {
@@ -171,22 +294,47 @@
   "select_count": 2,
   "stem": "A support agent session from yesterday contains many lookup_order results. Select TWO situations in which starting a new session with an injected structured summary is preferable to resuming the old session.",
   "options": [
-   {"key": "A", "text": "Nothing has changed and the work simply needs to continue exactly where it stopped yesterday."},
-   {"key": "B", "text": "The agent must remember the exact wording of the customer's earlier messages in full, without any paraphrasing."},
-   {"key": "C", "text": "You need two parallel branches that both begin from the exact current state of the investigation."},
-   {"key": "D", "text": "Order and shipment statuses retrieved yesterday have changed since, so many of the stored tool results are out of date."},
-   {"key": "E", "text": "Most of the old history is obsolete tool output, while the conclusions and open actions fit in a few lines."}
+   {
+    "key": "A",
+    "text": "Nothing has changed and the work simply needs to continue exactly where it stopped yesterday."
+   },
+   {
+    "key": "B",
+    "text": "The agent must remember the exact wording of the customer's earlier messages in full, without any paraphrasing."
+   },
+   {
+    "key": "C",
+    "text": "You need two parallel branches that both begin from the exact current state of the investigation."
+   },
+   {
+    "key": "D",
+    "text": "Order and shipment statuses retrieved yesterday have changed since, so many of the stored tool results are out of date."
+   },
+   {
+    "key": "E",
+    "text": "Most of the old history is obsolete tool output, while the conclusions and open actions fit in a few lines."
+   }
   ],
-  "answer_keys": ["D", "E"],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
   "explanation": "A fresh session with a structured summary is the more reliable choice when earlier tool results are stale and the useful content can be distilled. Resume applies when context is mostly valid; fork applies to parallel branches.",
   "why_others_wrong": {
-    "A": "Valid context with no changes is the case for resuming.",
-    "C": "Parallel branches from a shared baseline call for fork_session.",
-    "B": "Needing full verbatim history favors keeping the existing session."
+   "A": "Valid context with no changes is the case for resuming.",
+   "C": "Parallel branches from a shared baseline call for fork_session.",
+   "B": "Needing full verbatim history favors keeping the existing session."
   },
   "difficulty": 2,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions", "exam-guide: Task Statement 1.7"],
-  "tags": ["heuristic:resume-vs-fresh", "distractor:right-tool-wrong-layer", "source-basis:guide"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "heuristic:resume-vs-fresh",
+   "distractor:right-tool-wrong-layer",
+   "source-basis:guide"
+  ],
   "shuffled": true
  },
  {
@@ -199,21 +347,43 @@
   "select_count": 1,
   "stem": "A long case investigation session (about 80k tokens, mostly raw order and shipment lookups) was resumed the next day. You already told the agent which three orders had changed status, but it still mixes old and new statuses and its answers are slow. Most of the stored lookups concern orders that have since changed. What is the most effective next step?",
   "options": [
-   {"key": "A", "text": "Raise the context limit so that the long 80k-token history fits more comfortably and the agent can keep all lookups."},
-   {"key": "B", "text": "Fork the resumed session and continue in the fork, hoping to get a cleaner start for the next round of questions."},
-   {"key": "C", "text": "Tell the agent again which three orders changed, more forcefully, at the start of every new message."},
-   {"key": "D", "text": "Start a new session seeded with a structured summary of case facts and conclusions, then re-fetch statuses."}
+   {
+    "key": "A",
+    "text": "Raise the context limit so that the long 80k-token history fits more comfortably and the agent can keep all lookups."
+   },
+   {
+    "key": "B",
+    "text": "Fork the resumed session and continue in the fork, hoping to get a cleaner start for the next round of questions."
+   },
+   {
+    "key": "C",
+    "text": "Tell the agent again which three orders changed, more forcefully, at the start of every new message."
+   },
+   {
+    "key": "D",
+    "text": "Start a new session seeded with a structured summary of case facts and conclusions, then re-fetch statuses."
+   }
   ],
-  "answer_keys": ["D"],
+  "answer_keys": [
+   "D"
+  ],
   "explanation": "Resuming with a note about what changed was already tried, and the trace shows the context is dominated by stale results. A fresh session with a structured summary and freshly fetched statuses removes the stale data. A fork copies the stale history, and a larger limit does not make stale data correct.",
   "why_others_wrong": {
-    "C": "Repeats the notice that has already been applied and did not remove the stale results.",
-    "A": "More room does not remove outdated results.",
-    "B": "The fork carries over the same obsolete tool results."
+   "C": "Repeats the notice that has already been applied and did not remove the stale results.",
+   "A": "More room does not remove outdated results.",
+   "B": "The fork carries over the same obsolete tool results."
   },
   "difficulty": 3,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions", "exam-guide: Task Statement 1.7"],
-  "tags": ["style:fix-ladder", "heuristic:resume-vs-fresh", "distractor:bigger-context", "source-basis:guide"],
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "exam-guide: Task Statement 1.7"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:resume-vs-fresh",
+   "distractor:bigger-context",
+   "source-basis:guide"
+  ],
   "shuffled": true
  },
  {
@@ -226,21 +396,43 @@
   "select_count": 1,
   "stem": "After a 2-hour analysis session you forked it twice (fork_session) so that two refactoring strategies would branch from the same baseline analysis, which the team does not want to redo. In branch B's second round, the agent states that \"the handler module has already been split into a service\", the result of branch A's strategy; nothing in branch B's conversation history says so. Both branches run in the same repository checkout, and branch A's edits are still uncommitted in that working tree. What is the most effective fix?",
   "options": [
-   {"key": "A", "text": "Keep the forked branches but give each its own working copy of the repository (for example a separate git worktree), because a fork copies the conversation but not the files on disk."},
-   {"key": "B", "text": "Fork again from the original baseline in the same checkout and tell branch B in its first message to ignore any files that were modified after the fork."},
-   {"key": "C", "text": "Resume each branch's session separately instead of forking, because forked sessions keep sharing history with their parent until closed."},
-   {"key": "D", "text": "Replace the forks with two fresh sessions, still run in the same checkout, each seeded with a summary of the baseline analysis instead of the full history."}
+   {
+    "key": "A",
+    "text": "Keep the forked branches but give each its own working copy of the repository (for example a separate git worktree), because a fork copies the conversation but not the files on disk."
+   },
+   {
+    "key": "B",
+    "text": "Replace the forks with two fresh sessions, still run in the same checkout, each seeded with a summary of the baseline analysis instead of the full history."
+   },
+   {
+    "key": "C",
+    "text": "Fork again from the original baseline in the same checkout and tell branch B in its first message to ignore any files that were modified after the fork."
+   },
+   {
+    "key": "D",
+    "text": "Resume each branch's session separately instead of forking, because forked sessions keep sharing history with their parent until closed."
+   }
   ],
-  "answer_keys": ["A"],
+  "answer_keys": [
+   "A"
+  ],
   "explanation": "The branches were isolated at the conversation level, as fork_session intends; the leak is through the shared filesystem, because a fork branches the conversation, not the working tree. Giving each branch its own checkout isolates the file edits while keeping the forked baseline analysis.",
   "why_others_wrong": {
-    "B": "A re-fork in the same checkout still reads branch A's uncommitted edits, and an instruction to ignore them is only prompt-level guidance.",
-    "C": "Forks do not share history with their parent after creation; the contamination is not in the conversation, so this changes nothing.",
-    "D": "Fresh sessions in the same checkout would still see branch A's uncommitted edits, and they would replace the shared full analysis with a summary."
+   "C": "A re-fork in the same checkout still reads branch A's uncommitted edits, and an instruction to ignore them is only prompt-level guidance.",
+   "D": "Forks do not share history with their parent after creation; the contamination is not in the conversation, so this changes nothing.",
+   "B": "Fresh sessions in the same checkout would still see branch A's uncommitted edits, and they would replace the shared full analysis with a summary."
   },
   "difficulty": 3,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions"],
-  "tags": ["style:fix-ladder", "style:root-cause-elsewhere", "heuristic:fork-for-divergence", "distractor:blames-wrong-component"]
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:fork-for-divergence",
+   "distractor:blames-wrong-component"
+  ],
+  "shuffled": true
  },
  {
   "id": "D1-1.7-10",
@@ -252,20 +444,43 @@
   "select_count": 1,
   "stem": "A developer mapped a billing service in a named session on a shared remote dev VM. Next morning on a laptop with the same repository checked out, running claude --continue started with no history, so they switched to claude --resume billing-map; the agent again has no memory of the earlier work. Both commands run in the same project folder path. What is the most effective way to proceed?",
   "options": [
-   {"key": "A", "text": "Start a new session on the laptop seeded with a structured summary of the earlier findings, since the saved session lives only on the machine where it ran."},
-   {"key": "B", "text": "Rename the new laptop session to billing-map with --name so that the names match and the earlier history attaches to it."},
-   {"key": "C", "text": "Use claude --continue with fork_session so that the most recent session on any machine is copied into the laptop session."},
-   {"key": "D", "text": "Re-run claude --resume billing-map several times, since the name lookup can fail until the session index has synchronized."}
+   {
+    "key": "A",
+    "text": "Start a new session on the laptop seeded with a structured summary of the earlier findings, since the saved session lives only on the machine where it ran."
+   },
+   {
+    "key": "B",
+    "text": "Re-run claude --resume billing-map several times, since the name lookup can fail until the session index has synchronized."
+   },
+   {
+    "key": "C",
+    "text": "Use claude --continue with fork_session so that the most recent session on any machine is copied into the laptop session."
+   },
+   {
+    "key": "D",
+    "text": "Rename the new laptop session to billing-map with --name so that the names match and the earlier history attaches to it."
+   }
   ],
-  "answer_keys": ["A"],
+  "answer_keys": [
+   "A"
+  ],
   "explanation": "Switching from --continue to --resume by name does not matter when the transcript is not on this machine: sessions are stored locally per machine and project, so a session created on the VM is not found on the laptop. Seeding a fresh session with a structured summary of the findings is the robust way to carry the work across hosts (moving the session file is the alternative).",
   "why_others_wrong": {
-    "B": "A name is only a label for a locally stored session; naming a new session does not import another machine's history.",
-    "C": "--continue and forking operate on sessions that exist locally; nothing is synchronized from other machines.",
-    "D": "There is no remote session index to wait for; retrying cannot find a transcript that is not on this machine."
+   "D": "A name is only a label for a locally stored session; naming a new session does not import another machine's history.",
+   "C": "--continue and forking operate on sessions that exist locally; nothing is synchronized from other machines.",
+   "B": "There is no remote session index to wait for; retrying cannot find a transcript that is not on this machine."
   },
   "difficulty": 3,
-  "doc_refs": ["https://code.claude.com/docs/en/agent-sdk/sessions", "https://code.claude.com/docs/en/cli-reference"],
-  "tags": ["style:fix-ladder", "style:root-cause-elsewhere", "heuristic:resume-vs-fresh", "distractor:non-existent-feature"]
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/sessions",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "style:root-cause-elsewhere",
+   "heuristic:resume-vs-fresh",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
  }
 ]

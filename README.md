@@ -1,6 +1,6 @@
 # CCAR-F Prep — a self-hosted study platform for the Claude Certified Architect – Foundations exam
 
-An unofficial, open-source practice platform: ~300 original scenario-based questions, study notes (standard + simple English), flashcards with spaced repetition, a timed mock exam, hands-on labs, a cheat sheet and a weak-spot engine. Single user, no login, runs locally with one command.
+An unofficial, open-source practice platform: ~365 original scenario-based questions, study notes (standard + simple English), flashcards with spaced repetition, a timed mock exam, hands-on labs, a cheat sheet and a weak-spot engine. Single user, no login, runs locally with one command.
 
 > **Not affiliated with or endorsed by Anthropic.** This repo contains **no real or leaked exam content**. All questions are original, written from the public exam guide and official documentation. Please keep it that way (see [CONTRIBUTING.md](CONTRIBUTING.md)). The exam guide itself is not included — see [Optional local content](#optional-local-content).
 
@@ -38,7 +38,7 @@ Set your exam date in **Settings** and the dashboard/study plan adapt to it.
 | **Practice** | Filter by domain / task / scenario / difficulty / style / missed / flagged / weak; confidence rating; explanation + why each wrong option is wrong; rule-out mode |
 | **Mock exam** | 60 items, 120-minute timer, 4 of 6 scenarios at random, blueprint-weighted (27/18/20/20/15%), flagging, navigator, no feedback until the end, pause/resume, score report with per-domain % and every miss |
 | **Weak-spot engine** | Queues missed / low-confidence questions and due flashcards (spaced repetition) |
-| **Flashcards** | ~150 cards, SM-2 scheduling |
+| **Flashcards** | ~185 cards, SM-2 scheduling |
 | **Simple mode** | Plain-English notes and explanations for non-native readers, while keeping the exact exam terms; tap-to-define glossary (~90 terms incl. exam-stem lingo like "most effective first step") |
 | **Labs** | The four official preparation exercises as checkable steps with starter code |
 | **Cheat sheet** | Decision heuristics, distractor taxonomy, fix ladders, guide-vs-docs differences |
@@ -49,7 +49,7 @@ Set your exam date in **Settings** and the dashboard/study plan adapt to it.
 
 1. **Ground truth** = the official exam guide's 30 task statements + current official docs (Agent SDK, Claude Code, Claude API, MCP, Message Batches). Docs were fetched live and a second, independent researcher re-checked the riskiest facts. See `research/docs-map.md` and `research/docs-spotcheck.md`.
 2. **The exam is graded against the guide's wording**, which sometimes differs from current docs (e.g. the subagent tool `Task` vs `Agent`, forced `tool_choice` on newest models). Answer keys follow the guide; explanations carry a docs caveat. Rules: `research/exam-key-rules.md`.
-3. **Questions** were written per domain by separate agents, then: linted (`scripts/bank.py lint`), option order shuffled by script, key positions rebalanced, **blind-validated** by independent agents that never saw the keys (307/307 key agreement; the validators also flagged 14 items where a second option was "weaker but defensible" and 3 with invented-flag distractors — see `validation/report.md`), and 96 high-risk items were audited against the verified docs. After balancing, the correct option is the longest in about 27% of single-answer items (25% is chance); `uv run python scripts/bank.py stats` prints the numbers.
+3. **Questions** were written per domain by separate agents, then: linted (`scripts/bank.py lint`), option order shuffled by script, key positions rebalanced, **blind-validated** by independent agents that never saw the keys (all keys agreed in blind validation, including a second batch of 70 added after a coverage audit, see `validation/second-batch.md`; the validators also flagged 14 items where a second option was "weaker but defensible" and 3 with invented-flag distractors — see `validation/report.md`), and 96 high-risk items were audited against the verified docs. After balancing, the correct option is the longest in about 27% of single-answer items (25% is chance); `uv run python scripts/bank.py stats` prints the numbers.
 4. **Known limitations — read these.**
    - Validation was done by AI models of the same family that wrote the questions. Agreement shows keys are *unambiguous*, not that they match the real exam.
    - **The bank is probably easier than the real exam.** Some candidates report dense items with several plausible options where a stated constraint decides which is best. The bank includes tie-breaker and "fix applied, still failed" items to practise this, but it will not reproduce that difficulty faithfully. **100% blind agreement with the keys means the questions are unambiguous, not that they are hard. Do not read a high practice score (even 80%+) as a guaranteed pass.**

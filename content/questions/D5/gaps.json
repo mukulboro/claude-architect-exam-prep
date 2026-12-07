@@ -1,0 +1,735 @@
+[
+ {
+  "id": "D5-5.1-09",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer calls the Messages API for each customer turn, sending the system prompt and only the newest customer message. Follow-ups such as 'yes, do that for the second order' get confused replies, and the agent re-asks for the order number it was given two turns ago. A typical session is 9 turns and about 6,000 tokens, far below the model's context window. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send the complete ordered conversation on every request, including prior assistant turns and tool_result blocks, plus a persistent case-facts block."
+   },
+   {
+    "key": "B",
+    "text": "Append a single running sentence that lists the customer's earlier requests to the system prompt, and keep sending only the newest message."
+   },
+   {
+    "key": "C",
+    "text": "Switch to a model with a larger context window so that the agent can retain earlier turns without the application having to resend them."
+   },
+   {
+    "key": "D",
+    "text": "Enable the API's server-side session memory option so that earlier turns are remembered between independent requests."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The Messages API is stateless: the model sees only what is in the request, so the application must pass the full history (assistant turns and tool results included) each time. A case-facts block keeps identifiers and amounts stable as the history is later trimmed or summarized. The session is far below the window limit, so size is not the problem.",
+  "why_others_wrong": {
+   "C": "Window size is irrelevant here; a larger window cannot recall turns that are never sent in the request.",
+   "D": "There is no server-side conversation memory to switch on; continuity is the caller's responsibility.",
+   "B": "A one-line digest drops assistant replies and tool results, so the model still lacks what it actually said and looked up; it is lossy by design."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (pass complete conversation history in subsequent requests)",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:stateless-api-full-history",
+   "distractor:over-engineered",
+   "distractor:non-existent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-10",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A synthesis agent receives twelve subagent reports (about 22,000 tokens) as one prompt. The team has already added a header for each report, yet the final brief still ignores a high-impact finding that sits in reports six to eight; shown alone, the agent uses it correctly. Each subagent also returns a structured key_findings list. The context window is nowhere near full. What is the most effective next change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add an instruction telling the synthesis agent to pay equal attention to every report, including the ones in the middle of the input."
+   },
+   {
+    "key": "B",
+    "text": "Build a key-findings summary from the structured lists and place it first, then follow it with the full reports under their headers."
+   },
+   {
+    "key": "C",
+    "text": "Shuffle the order of the reports randomly on each run so that no finding is consistently placed in the middle across runs."
+   },
+   {
+    "key": "D",
+    "text": "Move to a model with a larger context window so that the twelve reports occupy a smaller share of what the agent can attend to."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Models attend most reliably to the beginning and end of long inputs and can overlook material in the middle. Since headers alone did not help, the next rung is to put the key findings (generated deterministically from the structured outputs) at the start so the important content is not buried. The window is not the constraint, so capacity changes do not address the cause.",
+  "why_others_wrong": {
+   "C": "Random order only moves which finding gets buried from run to run, making results non-reproducible without removing the effect.",
+   "A": "An attention instruction is prompt-only and does not change the positional effect; the same content would still sit in the middle.",
+   "D": "A larger window adds capacity but the window is not full; the issue is where content sits, not how much room there is."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (lost in the middle; key findings first, section headers)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-applied-still-failing",
+   "heuristic:key-findings-first",
+   "distractor:over-engineered",
+   "distractor:prompt-only"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.1-11",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "Search and document-analysis subagents hand findings to a synthesis agent that has a limited token budget. Currently each returns long prose that includes its raw page text, and the synthesis agent cannot tell when a figure was published or where it came from. Select TWO changes that best fix the handoff.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Drop source and date fields from the records to save tokens, since the synthesis agent cannot verify them independently anyway."
+   },
+   {
+    "key": "B",
+    "text": "Include each subagent's complete reasoning chain in the record so that the synthesis agent can judge how the claim was reached."
+   },
+   {
+    "key": "C",
+    "text": "Return only the cited excerpt for each claim instead of the whole page text, keeping the record within the synthesis agent's budget."
+   },
+   {
+    "key": "D",
+    "text": "Require each finding as a structured record holding the claim, source URL or document name, publication date, and the collection method."
+   },
+   {
+    "key": "E",
+    "text": "Let the synthesis agent re-fetch every source itself to recover the missing dates and locations before it writes anything."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Upstream agents should return structured data rather than verbose content, and include metadata such as dates, source locations and method so downstream agents can interpret and attribute findings. Trimming to the cited excerpt keeps the handoff inside the budget without losing what supports each claim.",
+  "why_others_wrong": {
+   "B": "Reasoning chains are the verbose content that exhausts a limited downstream budget; the claim, source and date are what synthesis needs.",
+   "A": "Removing provenance fields saves tokens by discarding exactly the information needed to attribute and date claims.",
+   "E": "Having synthesis repeat the retrieval work duplicates the subagents' effort and spends the budget this design is meant to protect."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.1 (subagents return structured data with metadata; trim upstream output)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:structured-upstream-with-metadata",
+   "distractor:burden-shifting",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-09",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Midway through a damaged-item conversation, the agent has verified the customer, confirmed the order and drafted a $64.00 refund but has not yet called process_refund. The customer then writes: 'Actually, get me a manager.' The refund is clearly within the agent's authority and would resolve the complaint. What should the agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Process the refund and escalate in the same turn, so that the manager picks up a case that is already closed and cannot be disputed."
+   },
+   {
+    "key": "B",
+    "text": "Complete the $64.00 refund first because it is nearly finished and within policy, confirm it with the customer, and then offer to transfer them to a manager once they have the confirmation number."
+   },
+   {
+    "key": "C",
+    "text": "Call escalate_to_human now, passing the verified customer, the order, the drafted $64.00 refund and the request for a manager, without processing the refund."
+   },
+   {
+    "key": "D",
+    "text": "Ask the customer what they want the manager to handle, so that the agent can fix it directly within its authority and avoid needlessly consuming a manager's time on a simple case."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "An explicit request for a human is honored immediately, even when the agent is mid-resolution and the fix is within its authority. The agent should hand off with the work already done, including the unprocessed draft, so the human can decide. Finishing the refund first overrides the customer's stated preference.",
+  "why_others_wrong": {
+   "B": "Completing the resolution first is the resolve-first pattern, which applies only when no human has been requested.",
+   "D": "Interrogating the customer treats an explicit request as negotiable and delays the transfer they asked for.",
+   "A": "Taking the financial action in the same turn still acts against the stated preference and removes the human's chance to review the draft."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (honor explicit human request immediately)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:escalate-on-explicit-request",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-10",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer complains angrily that a parcel is a week late. The agent acknowledges the frustration and offers the in-policy reship, as the system prompt directs. The customer replies: 'No. I want to talk to a person.' The agent still has the reship and a full refund available. What should the agent do now?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Offer the full refund as an alternative, since the reship was declined and the agent has not yet used its other in-policy option."
+   },
+   {
+    "key": "B",
+    "text": "Ask the customer what specifically is wrong with the reship so that the transfer note can describe the objection accurately."
+   },
+   {
+    "key": "C",
+    "text": "Restate the reship offer in more detail, because the customer may not have understood how quickly a replacement would arrive."
+   },
+   {
+    "key": "D",
+    "text": "Escalate to a human now, passing the order, the late-delivery details and the fact that the reship offer was declined."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Before the customer asks for a human, acknowledging frustration and offering an in-policy resolution is right. Once the customer declines it and explicitly asks for a person, that is the reiteration branch and the agent must escalate rather than keep resolving. Passing what was offered gives the human useful context.",
+  "why_others_wrong": {
+   "C": "Repeating the offer after an explicit request for a person ignores the request and prolongs the exchange.",
+   "A": "Offering another resolution is still resolve-first behavior; the explicit request now takes priority over unused options.",
+   "B": "Probing the objection delays the handoff; the customer has already stated what they want."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (acknowledge frustration, escalate if the customer reiterates a request for a human)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:escalate-on-explicit-request",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-11",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The agent is told to output a 0-1 confidence and escalate below 0.7. Review shows it reports 0.9 on warranty exceptions it has no authority to grant, and 0.5 on routine address changes. The team raised the threshold to 0.85, which escalates more routine cases and still misses the exceptions. There is no labeled set of past escalation decisions, and the failures are all policy-driven. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Calibrate the confidence score against a sample of human-labeled escalation outcomes collected from past tickets, and set a separate threshold for each case type from that data."
+   },
+   {
+    "key": "B",
+    "text": "Add a sentiment classifier that scores each customer message and escalate when either the confidence score or the customer's negative sentiment crosses its own threshold."
+   },
+   {
+    "key": "C",
+    "text": "Replace the score with explicit escalation criteria (human request, policy gap or exception, no progress) plus few-shot examples of borderline cases."
+   },
+   {
+    "key": "D",
+    "text": "Raise the threshold again to 0.95 so that fewer overconfident warranty exceptions pass through the agent, while routine cases are still handled and address changes stay automated."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Self-reported confidence is poorly calibrated and does not track whether the agent has the authority to act, so moving the threshold cannot fix it. Escalation should rest on explicit criteria with few-shot examples of ambiguous cases. Calibrating scores is a sound idea in extraction review but needs labeled data that does not exist here, and still would not capture policy authority.",
+  "why_others_wrong": {
+   "D": "A higher threshold repeats the failed adjustment; the score is uninformative about authority, so it only escalates more routine work.",
+   "A": "Per-type calibration needs a labeled escalation set the team lacks, and a score would still not encode what the policy permits.",
+   "B": "Sentiment is another unreliable proxy; an angry customer can have a solvable issue while a calm one hits a policy gap."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (explicit criteria and few-shot; sentiment and self-reported confidence are unreliable)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-applied-still-failing",
+   "heuristic:criteria-plus-few-shot",
+   "distractor:confidence-proxy",
+   "distractor:sentiment-proxy"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.2-12",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "When the support agent calls escalate_to_human, it currently sends only the ticket ID. The human specialists work in a separate queue tool, cannot see the agent conversation or its tool results, and report spending the first 5 to 10 minutes re-asking customers for details. Which change to the handoff best fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Attach the full raw transcript of the conversation, including every tool response, to the ticket and let specialists find what they need."
+   },
+   {
+    "key": "B",
+    "text": "Have the agent end its last message to the customer with a request that they restate the problem in full to whoever picks up the case."
+   },
+   {
+    "key": "C",
+    "text": "Keep sending the ticket ID alone, and ask the specialists to read the stored conversation in the logging system before they contact the customer."
+   },
+   {
+    "key": "D",
+    "text": "Send a structured summary: customer ID, issue, relevant order amounts, steps already taken, the reason for escalation and a recommended action."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A human who cannot see the transcript needs a self-contained, compact case summary: who the customer is, what the problem is, what was already done, why it is being escalated and what is recommended. This removes the re-asking without making specialists dig through raw logs.",
+  "why_others_wrong": {
+   "C": "This pushes the lookup burden onto the humans and leaves them without the context in the queue tool where they work.",
+   "A": "A raw dump with bulky tool output buries the key facts and slows the person reading it; the handoff should be distilled.",
+   "B": "Asking the customer to repeat everything reproduces the very problem the specialists are complaining about."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.2 (escalation with context); Task Statement 1.4 (structured handoff summaries)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:structured-handoff",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The web search subagent calls a licensed news archive and gets HTTP 403 because the subscription credential has expired. Its local recovery retries the call, and after the team raised retries from 3 to 5 with exponential backoff it still fails every time, adding about 90 seconds to each run before it returns 'search unavailable'. The coordinator has a free open-access source it could use instead. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the subagent stop all work and fail the research run, since a credential problem makes any result from this source untrustworthy."
+   },
+   {
+    "key": "B",
+    "text": "Increase the backoff ceiling and add jitter so that retries are spread out over a longer window and the archive's authentication service has time to recover."
+   },
+   {
+    "key": "C",
+    "text": "Let the subagent keep its current five retries but return an empty result set when they run out, so that the coordinator does not stall waiting on the failure."
+   },
+   {
+    "key": "D",
+    "text": "Classify the failure as non-retryable, skip local retries, and return a structured error with the type, the query and the open-access alternative."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Local recovery suits transient failures such as timeouts or rate limits; an authorization failure will not fix itself, so retrying is wasted time. The subagent should classify the error (retryable metadata is a design convention) and propagate structured context, including alternatives, so the coordinator can route around it.",
+  "why_others_wrong": {
+   "B": "Tuning backoff helps transient failures; a 403 from an expired credential will keep failing at any spacing.",
+   "C": "An empty result reports a successful search that found nothing, hiding an access failure from the coordinator.",
+   "A": "Terminating the whole run discards the other sources and partial results when an alternative is available."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (local recovery for transient failures; propagate unresolvable errors with context)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-applied-still-failing",
+   "heuristic:classify-then-propagate",
+   "distractor:silent-suppression",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.3-10",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A document-analysis subagent returns partial results (6 of 9 requested filings) plus a structured error: failure_type: paywall_403, query: 'filings FY2023 supplier list', is_retryable: false, alternatives: ['open-access regulator mirror, summaries only']. The brief goes out in ten minutes. What should the coordinator do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delegate the three missing filings to the regulator mirror, use the six existing results, and mark in the brief that the three are summary-level only."
+   },
+   {
+    "key": "B",
+    "text": "Synthesize from the six results alone and leave the three filings out, since the failure cannot be retried and the deadline is close."
+   },
+   {
+    "key": "C",
+    "text": "Discard the six partial results and the error, then rerun the whole analysis so that the brief rests on one consistent attempt."
+   },
+   {
+    "key": "D",
+    "text": "Re-delegate the identical query with a longer timeout in case the paywall response was a one-off, and wait for the full set."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "The structured error exists so the coordinator can act on it: the failure type and is_retryable flag rule out retrying, and the alternatives field names a viable route. The coordinator uses valid partial results, covers the gap through the alternative, and annotates the lower-detail coverage in the output.",
+  "why_others_wrong": {
+   "D": "The error says the failure is not retryable, so repeating the identical query is the anti-pattern the metadata is meant to prevent.",
+   "C": "Discarding good partial results and rerunning would hit the same paywall and waste the time available.",
+   "B": "Dropping the three filings silently ignores the offered alternative and leaves an unannounced coverage gap."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.3 (structured error context: failure type, attempted query, partial results, alternatives; coverage annotations)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:error-context-drives-recovery",
+   "distractor:valid-but-not-first",
+   "distractor:silent-suppression"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-09",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After reading 14 files, Claude Code and the developer have established the root cause of a duplicate-charge bug and the three call sites that need changes. The session is at 85% context and the developer will continue tomorrow in a new session. Last week, a summary produced by /compact left out the exact call-site list. The details must be available to later questions after the boundary. What is the most reliable approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resume the same session tomorrow so that the entire conversation is carried forward intact, and rely on the existing history to answer later questions about the call sites."
+   },
+   {
+    "key": "B",
+    "text": "Run /compact at the end of the day and trust that the generated summary will keep the root cause and the call-site list for tomorrow."
+   },
+   {
+    "key": "C",
+    "text": "Have Claude write the root cause, the three call sites and open questions to a notes file in the repo, then reference that file at the start of the next session."
+   },
+   {
+    "key": "D",
+    "text": "Start tomorrow's session fresh and have Claude re-read all 14 files, since re-reading guarantees it rediscovers the same root cause and the same three call sites."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Key findings should be persisted outside the context window in a scratchpad or notes file that later questions and sessions reference, because summarization is lossy and long sessions degrade. The file makes the root cause and call sites explicit and cheap to reload.",
+  "why_others_wrong": {
+   "B": "The stem shows compaction already dropped the call-site list once; a summary is not a guarantee of exact details.",
+   "D": "Re-reading everything repeats the expensive discovery and may not reproduce conclusions reached through the conversation.",
+   "A": "Resuming restores the same bloated context at 85% usage, where earlier specifics are already at risk of being lost."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4 (scratchpad files persist key findings across context boundaries)",
+   "https://code.claude.com/docs/en/commands"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:scratchpad-persists-findings",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.4-10",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude Code's session reached 90% context while the developer and Claude were designing a new interface. The developer ran /compact with no arguments. Afterward context is at 35%, but Claude no longer cites the exact signature changes and file paths agreed earlier, and proposes contradictory ones. Nothing was written to a file. What is the most effective way to recover and prevent a repeat?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send all further file reads through subagents, so that verbose tool output no longer appears in the main session and the context stays well under the limit."
+   },
+   {
+    "key": "B",
+    "text": "Re-state the agreed signatures and paths, save them to a notes file, and use /compact with instructions naming what must be preserved."
+   },
+   {
+    "key": "C",
+    "text": "Run /compact again, since a second pass will condense the session more tightly and should surface the signature and path details that matter most."
+   },
+   {
+    "key": "D",
+    "text": "Run /clear and restart from the original task description, since a clean context avoids carrying forward any distorted summary of the earlier design discussion."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A bare /compact produces a generic summary, which is why the specifics were lost. The decisions must be re-supplied (the earlier detail is no longer in context), persisted to a scratchpad file, and later compactions should carry focus instructions naming the interfaces, paths and decisions to keep. /compact accepts optional instructions.",
+  "why_others_wrong": {
+   "D": "Clearing discards everything, including what the summary did retain, and leaves the agreed design unrecoverable.",
+   "C": "A second compaction summarizes the already-lossy summary and cannot restore details that are gone.",
+   "A": "Subagents limit future verbose output, but the problem here is lost decisions, which delegation does not recover or protect."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.4 (/compact; scratchpad files)",
+   "https://code.claude.com/docs/en/commands",
+   "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-applied-still-failing",
+   "heuristic:compact-with-focus-plus-scratchpad",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-08",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The support agent auto-approves refund-eligibility decisions when a per-field confidence is at or above thresholds that were set last quarter from a labeled, stratified sample. Since then the team switched to a new model version and rewrote the system prompt. Auto-approved decisions now draw more customer disputes, especially for bundle orders, although reported confidence is as high as before. What is the most effective step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send every bundle-order decision to human review permanently, without re-checking whether other order types also changed."
+   },
+   {
+    "key": "B",
+    "text": "Re-label a fresh stratified sample under the new model and prompt, recompute accuracy by segment, and reset each field's threshold from it."
+   },
+   {
+    "key": "C",
+    "text": "Raise every confidence threshold by the same amount until disputes return to last quarter's level, and keep the other settings unchanged."
+   },
+   {
+    "key": "D",
+    "text": "Keep the thresholds, since confidence scores are still high and the thresholds were validated, and treat the extra disputes as normal variation."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Confidence thresholds are valid only for the model and prompt they were calibrated on. After either changes, scores can stay high while accuracy shifts in particular segments, so the team must re-validate against labeled, stratified data and recalibrate per field and segment before continuing to automate.",
+  "why_others_wrong": {
+   "C": "A uniform increase guesses at the size of the shift and ignores that the error is concentrated in specific segments and fields.",
+   "D": "The calibration no longer applies to the new model and prompt; unchanged high scores do not show unchanged accuracy.",
+   "A": "Permanently routing one segment sends work to reviewers on an assumption, and does not check other segments or measure the new error rates."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (calibrate field-level confidence on labeled validation sets; validate accuracy by segment)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:recalibrate-after-change",
+   "distractor:over-engineered",
+   "distractor:wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.5-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The research system's synthesis step produces about 600 claims a day. Fact-checkers can verify only 40 a day. Claims carry a confidence value, and the team also wants an ongoing estimate of the error rate among claims that are published without checking. Select TWO allocation rules that best use the limited review capacity.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Skip checking altogether for any claim that carries a source citation, since a citation shows that the claim was traced to a source."
+   },
+   {
+    "key": "B",
+    "text": "Verify the first 40 claims in the output each day, because they are the ones that readers of the brief will see first."
+   },
+   {
+    "key": "C",
+    "text": "Set aside a small stratified random slice of capacity for unflagged claims, spread across topic types, to estimate error and catch new patterns."
+   },
+   {
+    "key": "D",
+    "text": "Lower the confidence cutoff for flagging until about 40 claims fall below it, and treat everything above it as verified."
+   },
+   {
+    "key": "E",
+    "text": "Reserve most capacity for claims that are low-confidence, ambiguous or backed by contradictory sources, and prioritize them in that queue."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "E"
+  ],
+  "explanation": "Limited reviewers should be pointed first at the claims most likely to be wrong (low-confidence, ambiguous, contradictory), while a small stratified random sample of unflagged claims gives an ongoing error estimate and exposes problems that confidence scores miss.",
+  "why_others_wrong": {
+   "B": "Position in the output is unrelated to risk, so this neither targets likely errors nor measures the unflagged error rate.",
+   "D": "Tuning the cutoff to fit capacity hides risk and declares unreviewed claims verified, with no measurement of their accuracy.",
+   "A": "A citation shows a source exists, not that it supports the claim; citation presence is not a quality check."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.5 (route low-confidence or ambiguous items to review; stratified sampling of high-confidence output)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:prioritize-review-plus-stratified-audit",
+   "distractor:hides-risk"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-09",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two document-analysis subagents report the supplier's FY2023 revenue: $4.2B (annual report, filed 2024-03) and $3.9B (an analyst dataset restated 2025-01, which excludes a divested unit). Both sources are credible. The coordinator has the full research brief and knows whether the report concerns the group as it was or as it is now. The synthesis agent currently receives only a single merged figure. What is the best design?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Instruct each subagent to return only the most recent figure it finds, so that the synthesis agent always receives a single up-to-date value."
+   },
+   {
+    "key": "B",
+    "text": "Let both subagents finish and return their values with source, date and basis; the coordinator reconciles or marks them contested before synthesis."
+   },
+   {
+    "key": "C",
+    "text": "Have the synthesis agent average the two figures and present the result as the supplier's revenue, noting that sources differ slightly."
+   },
+   {
+    "key": "D",
+    "text": "Drop the analyst figure as the less authoritative source, and have the synthesis agent cite only the annual report as the supplier's FY2023 revenue."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Conflicting values from credible sources should be preserved with attribution, not silently resolved. Document analysis completes with conflicts included; the coordinator, which holds the task context (here, as-reported versus restated scope), reconciles them or passes both forward annotated, before the synthesis agent writes.",
+  "why_others_wrong": {
+   "A": "Choosing by recency at the subagent level hides the conflict, and the newer figure here differs because of scope, not correction.",
+   "C": "An average is a number no source reported and conceals the different bases.",
+   "D": "Dropping a credible source discards information and presents a contested figure as settled."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (conflict annotation; coordinator reconciles before synthesis; dates)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:annotate-conflicts-coordinator-reconciles",
+   "distractor:arbitrary-resolution"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D5-5.6-10",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A synthesis report covers three kinds of content: eight quarters of revenue and margin figures for four suppliers, a narrative assessment of each supplier's regulatory exposure, and a list of discrete open issues. The team had the agent render everything as uniform bullet points under section headers. Reviewers say they cannot compare the figures across suppliers and the narrative lost its caveats. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Render the figures as a table, the regulatory assessment as prose that keeps its caveats and source characterizations, and the open issues as a list."
+   },
+   {
+    "key": "B",
+    "text": "Convert the whole report into a single large table with one row per supplier so that every item is directly comparable."
+   },
+   {
+    "key": "C",
+    "text": "Keep the bullets but add more section headers and a bold label on each figure so that readers can find the numbers more easily."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the whole report as flowing narrative paragraphs, which allow the figures, caveats and open issues to be explained in context for each supplier."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Content should be rendered in the form that suits its type: tabular comparisons for financial data, prose for nuanced assessment so caveats and source characterizations survive, and lists for discrete items. Uniform formatting erases structure that readers need.",
+  "why_others_wrong": {
+   "B": "A single table cannot carry narrative caveats or a list of issues, so it flattens exactly the nuance that was lost.",
+   "D": "Prose makes eight-quarter, four-supplier comparisons hard to read, and the figures become difficult to compare.",
+   "C": "More headers and labels leave the same uniform bullet structure, which is the cause of the problem."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "exam-guide: Domain 5, Task Statement 5.6 (render different content types appropriately)"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:fix-applied-still-failing",
+   "heuristic:render-by-content-type",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ }
+]

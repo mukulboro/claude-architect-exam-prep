@@ -1,0 +1,732 @@
+[
+ {
+  "id": "D4-4.1-11",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your CI review job posts comments in an 'injection risk' category with 38% precision. The security team says this category must stay enabled on every PR under their policy. Two weeks ago you added 'only report security issues you are highly confident about' to the prompt, and precision did not change (36% this week). Developers now skim past all bot comments. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Mark the category as low severity so its comments are collapsed by default in the PR view while it stays enabled."
+   },
+   {
+    "key": "B",
+    "text": "Switch the review job to a larger model tier with a bigger context window and extended thinking so it can better separate real injection risks from benign code, with no change to the prompt."
+   },
+   {
+    "key": "C",
+    "text": "Rewrite the category's criteria with concrete report and skip cases, such as report: user input concatenated into a SQL string; skip: parameterized queries and constant strings."
+   },
+   {
+    "key": "D",
+    "text": "Ask the model to attach a numeric confidence to each injection finding and drop findings below 0.8 before posting."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "General instructions such as 'be highly confident' do not change what the model counts as an injection risk, which is why the first fix did nothing. Explicit criteria with concrete report and skip examples define the category and cut false positives while leaving it enabled, which is the stated constraint. Temporarily disabling a noisy category is the usual alternative, but here policy forbids it.",
+  "why_others_wrong": {
+   "A": "Hiding the comments by presentation does not fix the false positives and risks burying real findings in a security-critical category.",
+   "D": "Self-reported confidence is not calibrated and is the same vague-filter approach that already failed.",
+   "B": "A bigger model does not know your definition of a reportable issue; the problem is undefined criteria, not capability."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:explicit-criteria",
+   "distractor:vague-instruction",
+   "distractor:over-engineered",
+   "pattern:fix-failed-still-failing"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.1-12",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI review bot's per-category precision after three weeks is: logic bugs 91%, security 88%, performance suggestions 34%, readability 29%. Developers have started dismissing every comment without reading it, and a release is in 3 days. Nothing forbids turning categories off. Which action best restores trust fastest?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a global rule that the bot should only post findings it is at least 90% confident about, across all categories."
+   },
+   {
+    "key": "B",
+    "text": "Keep all four categories but label the performance and readability comments as optional so developers can ignore them."
+   },
+   {
+    "key": "C",
+    "text": "Disable the whole review bot until every category reaches 90% precision, then re-launch it."
+   },
+   {
+    "key": "D",
+    "text": "Temporarily disable the performance and readability categories now, and rewrite their criteria with report and skip examples off-line before re-enabling."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "False positives in some categories undermine trust in the accurate ones. Removing the low-precision categories immediately protects the high-precision bug and security findings, while refining their criteria off-line gives a path back. Disabling only what is noisy is proportionate to the problem and fits the 3-day deadline.",
+  "why_others_wrong": {
+   "A": "A global confidence threshold relies on uncalibrated self-reported confidence and would also suppress valid findings in the accurate categories.",
+   "B": "Labeling does not stop the noise, and developers already ignore comments regardless of labels.",
+   "C": "Disabling the accurate bug and security categories throws away the value that already works, so this is not the proportionate fix."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.1"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:disable-noisy-category",
+   "distractor:confidence-filter",
+   "distractor:over-broad"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.2-10",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction prompt classifies documents as invoice, credit_note, or pro_forma. It already has 20 examples of clear-cut documents and is 98% accurate on them. Failures are concentrated in borderline cases, such as a document headed 'Invoice' with negative line totals, which gets labeled invoice instead of credit_note. New borderline variants appear every week. What is the most effective improvement?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add an instruction to default to the conservative label whenever the document type is uncertain."
+   },
+   {
+    "key": "B",
+    "text": "Expand the example set from 20 to 60 clear-cut documents so every common layout is represented several times."
+   },
+   {
+    "key": "C",
+    "text": "Add 3 examples of borderline documents, each showing the chosen label and a brief reason it was chosen over the plausible alternative."
+   },
+   {
+    "key": "D",
+    "text": "List every known borderline pattern as an explicit if-then rule and extend the list weekly."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The model already handles clear cases; the inconsistency is in ambiguous ones. A few targeted examples with reasoning demonstrate the judgment, and the model generalizes it to novel borderline patterns rather than only the listed ones. More easy examples add volume without covering the failure region.",
+  "why_others_wrong": {
+   "B": "Adding more clear-cut cases does not address the ambiguous-case failures.",
+   "A": "'Conservative' gives no criterion for which label is conservative here, so it does not resolve the inconsistency.",
+   "D": "An enumerated rule list only covers patterns you have already seen, so it will lag the new variants appearing each week."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.2"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:few-shot-ambiguous-cases",
+   "distractor:more-is-better",
+   "distractor:vague-instruction"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-13",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your extraction tool uses a strict JSON schema with invoice_date typed as string. Output is always schema-valid, but the warehouse join fails because dates arrive as '03/04/2026' on some documents and '4 March 2026' on others. Some of the slash-formatted dates are genuinely ambiguous between day-first and month-first. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Change the invoice_date field to an enum of all the date formats seen so far in the archive so the model must choose exactly one of them for each document."
+   },
+   {
+    "key": "B",
+    "text": "Add normalization rules to the prompt next to the schema: output ISO 8601, and return null when day and month cannot be determined."
+   },
+   {
+    "key": "C",
+    "text": "Force the extraction tool with a specific tool_choice so the model has to call extract_invoice on every document and cannot reply with free text instead."
+   },
+   {
+    "key": "D",
+    "text": "Wrap the call in a retry loop that re-runs extraction up to three times whenever the returned JSON fails to parse against the schema or the request errors."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A schema enforces structure and types, not the format or meaning of values. Normalization rules belong in the prompt alongside the schema, with an explicit null or unclear path so ambiguous dates are not guessed. Current docs note: strict mode guarantees tool input matches the schema, but semantic and value-format issues remain your responsibility.",
+  "why_others_wrong": {
+   "A": "An enum of formats does not normalize anything, since the value is still a date string, and it cannot list every possible date.",
+   "C": "Forcing a tool call only guarantees a tool call happens; the calls were already happening and valid.",
+   "D": "There are no parse failures to retry; the output is valid JSON with inconsistently formatted values."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+   "Exam Guide v1.0, Task Statement 4.3"
+  ],
+  "tags": [
+   "heuristic:normalization-in-prompt",
+   "distractor:right-tool-wrong-layer",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-14",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An intake endpoint receives email attachments and has one tool, extract_invoice. About 15% of attachments are cover letters, signature images, or other non-invoices, and the product requirement is that for these Claude may reply in text explaining it cannot extract an invoice (the reply is logged, not shown to customers). Which tool_choice setting matches the requirement?",
+  "options": [
+   {
+    "key": "A",
+    "text": "auto, so Claude calls extract_invoice when the attachment is an invoice and otherwise answers in text."
+   },
+   {
+    "key": "B",
+    "text": "none, so Claude answers in text and a second step parses the extraction from the prose."
+   },
+   {
+    "key": "C",
+    "text": "A forced selection of extract_invoice, so the call is guaranteed and the schema is always populated."
+   },
+   {
+    "key": "D",
+    "text": "any, so every attachment produces a tool call and the response is always structured, whichever tool Claude picks."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "With auto, Claude decides whether to call the tool or reply in text, which fits inputs where extraction is not always possible. any and forced selection would push fabricated extractions out of non-invoices, and none prevents tool calls entirely. Current docs note: forced any/tool settings return a 400 on some newer models and with manual extended thinking, while auto and none work everywhere; the default with tools present is auto.",
+  "why_others_wrong": {
+   "D": "any guarantees a tool call, so non-invoices would receive fabricated or empty extractions instead of a text reply.",
+   "C": "Forcing extract_invoice removes the model's ability to decline, with the same fabrication risk.",
+   "B": "none disables tool use, so you lose schema-validated structured output on the 85% of attachments that are invoices."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "Exam Guide v1.0, Task Statement 4.3"
+  ],
+  "tags": [
+   "heuristic:tool-choice-semantics",
+   "distractor:forced-when-not-needed",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.3-15",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "An extraction pipeline uses a tool with strict: true and a schema where category is an enum of hardware, software, and services. A batch review finds two kinds of bad records that all passed schema validation: (1) line_items sum to 1,240.00 while the stated invoice total is 1,420.00; (2) cloud-credit purchases were labeled hardware because no enum value fit. Select TWO changes that address these problems.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add code that compares the sum of line_items to the stated total and flags a mismatch, for example with calculated_total and stated_total fields."
+   },
+   {
+    "key": "B",
+    "text": "Add 20 more few-shot examples of correctly labeled hardware invoices to the prompt."
+   },
+   {
+    "key": "C",
+    "text": "Re-enable strict: true on the tool definition so the output is guaranteed to follow the schema."
+   },
+   {
+    "key": "D",
+    "text": "Switch tool_choice to a forced selection of the extraction tool so the model fills the fields more carefully."
+   },
+   {
+    "key": "E",
+    "text": "Add an 'other' enum value with a category_detail string field so unfamiliar categories are recorded rather than forced."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "E"
+  ],
+  "explanation": "Strict mode already guarantees schema-conformant structure, but it cannot catch a sum that disagrees with the stated total, so cross-field validation in your own code is needed. A closed enum forces a wrong label when nothing fits; an 'other' value plus a detail field lets the extension happen without misclassification. Docs advise validating content in your own code.",
+  "why_others_wrong": {
+   "D": "Forcing the tool changes whether a tool is called, not the correctness of values; the tool is already being called.",
+   "C": "Strictness is already on and is the reason both bad records are schema-valid; it does not address semantic errors.",
+   "B": "More hardware examples would reinforce the wrong label for cloud credits and do nothing for the sum mismatch."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use",
+   "Exam Guide v1.0, Task Statement 4.3"
+  ],
+  "tags": [
+   "heuristic:strict-not-semantic",
+   "heuristic:enum-other-detail",
+   "distractor:right-tool-wrong-layer",
+   "pattern:fix-applied-still-failing"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.4-11",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly Message Batches extraction of 80,000 contracts leaves 4,000 records failing validation. Triage shows 2,600 have format errors (dates not ISO 8601, amounts with currency symbols) and 1,400 have a null purchase_order_number because the source contracts contain no PO number. Each request used custom_id equal to the contract ID. What is the most effective handling?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resubmit all 4,000 with the validation errors appended, instructing the model to supply the missing purchase order number."
+   },
+   {
+    "key": "B",
+    "text": "Resubmit all 4,000 failed records in a new batch with the same prompt, since extraction is non-deterministic and many will pass."
+   },
+   {
+    "key": "C",
+    "text": "Relax the schema so dates and amounts are free-form strings, which removes the 2,600 format failures without another run."
+   },
+   {
+    "key": "D",
+    "text": "Resubmit only the 2,600 format-error custom_ids with the document, the failed output, and the specific validation error, and route the 1,400 absent-PO records onward as null."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Retry with specific error feedback works for format and structural errors, because the information is in the document. It is ineffective when the information is absent from the source, so those records should be nullable and routed on rather than retried. custom_id lets you resubmit just the fixable subset in a new batch.",
+  "why_others_wrong": {
+   "B": "Unchanged retries rarely fix systematic format errors and burn another batch run on the 1,400 records that cannot succeed.",
+   "A": "Asking for a value that is absent from the source invites fabrication; retries cannot create missing information.",
+   "C": "Free-form strings move the format problem downstream to the join and validation steps instead of fixing it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.4"
+  ],
+  "tags": [
+   "heuristic:retry-only-when-fixable",
+   "distractor:retry-for-absent-info",
+   "heuristic:custom-id-resubmit"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-10",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer contract promises that extracted data will be delivered within 20 hours of each document's arrival. Finance wants the 50% Message Batches discount. Proposals: batch hourly so documents never wait long. Observed batch completion in testing is usually under an hour. Which assessment is correct?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Hourly batches fit the commitment because 1 hour of waiting plus typical sub-hour processing is well inside 20 hours."
+   },
+   {
+    "key": "B",
+    "text": "Split each hourly batch into many small batches, since smaller batches are guaranteed to complete sooner than larger ones."
+   },
+   {
+    "key": "C",
+    "text": "Batches can meet the commitment if the request sets a 20-hour completion deadline, because the window is configurable."
+   },
+   {
+    "key": "D",
+    "text": "Batches cannot guarantee the 20-hour commitment because the processing window alone can be up to 24 hours, so this workload should stay on the synchronous API."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Batches have no latency SLA and may take up to 24 hours. Worst-case delivery is the submission wait plus 24 hours, which exceeds 20 hours no matter how often you submit, so a hard 20-hour commitment cannot be met on batch. Observed typical times are not guarantees.",
+  "why_others_wrong": {
+   "A": "It plans on the typical case; the worst case is 1 hour plus up to 24 hours, which breaks the commitment.",
+   "B": "Smaller batches carry no completion guarantee, so the 24-hour bound still applies.",
+   "C": "There is no such per-batch deadline setting; do not assume a configurable window."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:batch-no-sla",
+   "distractor:typical-vs-guaranteed",
+   "distractor:nonexistent-feature"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-11",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A compliance extraction job submits one batch every 6 hours. Product wants to quote customers the tightest delivery time the team can honestly guarantee, counting from the moment a document arrives, using the Message Batches API's stated processing window of up to 24 hours. What turnaround should be quoted?",
+  "options": [
+   {
+    "key": "A",
+    "text": "18 hours, because the 6-hour submission gap reduces the 24-hour window."
+   },
+   {
+    "key": "B",
+    "text": "6 hours, because documents are submitted at that interval and batches usually finish quickly."
+   },
+   {
+    "key": "C",
+    "text": "30 hours, because a document that just missed a submission waits 6 hours and then up to 24 hours."
+   },
+   {
+    "key": "D",
+    "text": "24 hours, because that is the maximum processing window for a batch."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Worst-case delivery equals the submission interval plus the 24-hour window: 6 + 24 = 30 hours. Equivalently, the maximum submission interval for a given SLA is the SLA minus 24 hours. Typical completion times are not guarantees.",
+  "why_others_wrong": {
+   "D": "It ignores the time a document waits for the next submission.",
+   "A": "The wait adds to the processing window rather than subtracting from it.",
+   "B": "It treats typical speed as a guarantee and ignores the 24-hour upper bound."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:sla-arithmetic",
+   "distractor:typical-vs-guaranteed"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-12",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Nightly test generation for 12 tenants is submitted as one batch at 20:00 and read the next afternoon, which works well. One tenant's contract now requires its tests to be ready for a 07:00 standup. Batches have been finishing in about 45 minutes. Everything else is unchanged. What is the best design?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep all 12 tenants in the batch because 45-minute completion leaves ten hours of slack before 07:00."
+   },
+   {
+    "key": "B",
+    "text": "Move all 12 tenants to the synchronous API so that the deadline is guaranteed for everyone."
+   },
+   {
+    "key": "C",
+    "text": "Submit the batch at 17:00 instead of 20:00 so the 24-hour window ends before the 07:00 standup."
+   },
+   {
+    "key": "D",
+    "text": "Move only the deadline tenant to the synchronous API and keep the other 11 tenants in the nightly batch."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Batch has no guaranteed completion time, so a hard 07:00 deadline cannot rely on typical speed. Only the tenant with a deadline needs the guaranteed-latency path; the others have no deadline and keep the 50% saving. Matching the API to each workload's latency requirement is the right granularity.",
+  "why_others_wrong": {
+   "A": "Observed performance is not a guarantee; the window can be up to 24 hours.",
+   "B": "It forfeits the discount for 11 tenants that have no deadline.",
+   "C": "A 17:00 submission could still finish as late as 17:00 the next day, which is after 07:00, so the deadline is not guaranteed."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:match-api-to-latency",
+   "distractor:typical-vs-guaranteed",
+   "distractor:over-broad"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-13",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are about to run a new extraction prompt over 80,000 archived documents as a single batch. A colleague argues you should launch everything now, since custom_id lets you resubmit any failures afterward. The business needs the whole archive loaded within three days. Your prompt has only been tried on 10 documents. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Split the archive into 80 batches of 1,000 and submit them all at once so failures are spread across batches."
+   },
+   {
+    "key": "B",
+    "text": "Run the entire archive through the synchronous API so each prompt defect is seen immediately and can be fixed while the run is in progress."
+   },
+   {
+    "key": "C",
+    "text": "Launch the full batch now; resubmitting by custom_id means any prompt problems cost only the failed subset."
+   },
+   {
+    "key": "D",
+    "text": "Run a representative sample of a few hundred documents first, check validation results, refine the prompt, and then launch the full batch."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Resubmission by custom_id helps with scattered failures but not with a systematic prompt defect, which would affect most of the 80,000 requests and cost another full processing window each time. Refining on a sample first maximizes first-pass success and protects the three-day deadline.",
+  "why_others_wrong": {
+   "C": "A systematic defect would fail most requests, so each correction cycle could cost up to 24 hours of the three-day budget.",
+   "A": "Submitting everything at once with an untested prompt spreads the same defect across batches and fixes nothing.",
+   "B": "It gives up the 50% savings for a workload with no latency requirement; a small sample gives the same feedback."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:sample-then-bulk",
+   "distractor:valid-but-not-first",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.5-15",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The CI team is evaluating five jobs for migration from the synchronous API to the Message Batches API to cut cost. Nothing else about the pipeline will change. Select TWO jobs that are good candidates.",
+  "options": [
+   {
+    "key": "A",
+    "text": "An agentic fix-it job that calls a linter tool, reads the output, and continues within the same request until the lint is clean."
+   },
+   {
+    "key": "B",
+    "text": "The pre-merge review that blocks a pull request until the bot's verdict arrives."
+   },
+   {
+    "key": "C",
+    "text": "A hotfix review that must report within 10 minutes during an incident."
+   },
+   {
+    "key": "D",
+    "text": "A nightly docs-coverage analysis of 3,000 files whose output is consumed by a dashboard the next day."
+   },
+   {
+    "key": "E",
+    "text": "A weekly dependency-license audit report that is read on Monday mornings by the compliance lead."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Batches suit latency-tolerant, non-blocking work: a weekly report and a nightly analysis can absorb a window of up to 24 hours at half cost. Blocking pre-merge checks and incident-time reviews need predictable latency, and the guide says batch does not support multi-turn tool calling within a single request, so tool-result loops do not fit.",
+  "why_others_wrong": {
+   "B": "A blocking check needs a bounded latency that batch does not offer.",
+   "A": "Tool results cannot be returned mid-request in a batch, so a tool loop within one request cannot run there.",
+   "C": "A 10-minute incident deadline is incompatible with a window of up to 24 hours."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "Exam Guide v1.0, Task Statement 4.5"
+  ],
+  "tags": [
+   "heuristic:batch-for-non-blocking",
+   "distractor:blocking-on-batch",
+   "distractor:multi-turn-tools"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-10",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In your CI pipeline one Claude session generates a patch with extended thinking enabled, then the same session reviews it. The review rarely finds anything, yet post-merge incidents show the patches contain subtle logic bugs. The team proposes giving the review step a larger thinking budget. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the review in a separate fresh Claude instance that receives the diff and review criteria but not the generator's reasoning."
+   },
+   {
+    "key": "B",
+    "text": "Append an instruction telling the model to assume the patch has bugs and re-check each line before approving."
+   },
+   {
+    "key": "C",
+    "text": "Increase the thinking budget for the review step so the model reasons for much longer about its own patch before it approves or rejects it."
+   },
+   {
+    "key": "D",
+    "text": "Run the same-session review twice with different prompt wording and approve only when both passes agree that there are no issues."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A session that generated the code retains its reasoning, which makes it unlikely to question its own decisions; more thinking, stronger instructions, or repeated passes do not remove that retained context. An independent instance given only the artifact and criteria reviews it without the generator's rationale and is more effective at catching subtle issues.",
+  "why_others_wrong": {
+   "C": "More reasoning in the same session still starts from the generator's own conclusions.",
+   "B": "A prompt nudge does not remove the retained reasoning that biases self-review.",
+   "D": "Repeating the same-session review repeats the same bias, so agreement adds little evidence."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:independent-reviewer",
+   "distractor:extended-thinking",
+   "pattern:fix-proposed-wouldnt-work"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-11",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Every pull request in your CI pipeline now gets per-file passes, an integration pass, and an independent reviewer instance. Review spend has tripled and queue time averages 4 hours, mostly from docs and typo PRs that account for 60% of volume. A payments-module PR last month had a real cross-file defect that only the integration pass caught. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tier the review by risk: keep the independent reviewer and integration pass for payments and multi-file changes, and use one lightweight pass for docs and typo PRs."
+   },
+   {
+    "key": "B",
+    "text": "Reduce every pull request, including payments, to a single combined pass to match the cheapest tier."
+   },
+   {
+    "key": "C",
+    "text": "Keep the full review on every pull request, because uniform process avoids classification mistakes."
+   },
+   {
+    "key": "D",
+    "text": "Remove the independent reviewer and integration pass for everything, since the generating session can review its own change."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Safeguard strength should match risk. Cross-file and payments changes justify independent and integration passes, as the caught defect shows, while docs and typo changes do not. Tiering controls cost and queue time without removing the review where it pays off.",
+  "why_others_wrong": {
+   "C": "It ignores the stated cost and queue-time problem and spends the heaviest review on the lowest-risk changes.",
+   "D": "Self-review is the weaker approach, and removing the passes would lose the cross-file defect detection that just proved valuable.",
+   "B": "A single pass dilutes attention across files and would have missed the payments defect."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:safeguard-proportional-to-risk",
+   "distractor:universal-heavy-process"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D4-4.6-12",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your review agent attaches a self-reported confidence to each finding. The team auto-closes any finding above 0.9 without a human looking. A sample audit shows findings rated 0.95 are actually wrong 20% of the time, and several real defects were auto-closed. Someone proposes raising the cutoff to 0.99. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the auto-close cutoff to 0.99 so only the most certain findings bypass human review."
+   },
+   {
+    "key": "B",
+    "text": "Run a second self-review in the same session to confirm each confidence score before auto-closing."
+   },
+   {
+    "key": "C",
+    "text": "Ask the model to justify each confidence score in prose and auto-close only when the justification sounds convincing."
+   },
+   {
+    "key": "D",
+    "text": "Label a sample of findings with human reviewers, measure accuracy per confidence band and category, set routing thresholds from that data, and keep ongoing human sampling."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Self-reported confidence is not calibrated to actual accuracy, so thresholds must be validated against labeled outcomes before they drive automatic routing; sampling should continue because calibration drifts. Moving the cutoff or asking the same model to vouch for itself leaves the uncalibrated signal in charge.",
+  "why_others_wrong": {
+   "A": "A higher number on an uncalibrated scale has no known relation to accuracy and may just reflect how the model reports.",
+   "C": "A convincing explanation measures fluency, not correctness, and is another form of self-assessment.",
+   "B": "Same-session self-review shares the generator's bias, so it cannot calibrate the score."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "Exam Guide v1.0, Task Statement 4.6"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "heuristic:calibrate-confidence",
+   "distractor:llm-self-confidence",
+   "pattern:fix-proposed-wouldnt-work"
+  ],
+  "shuffled": true
+ }
+]

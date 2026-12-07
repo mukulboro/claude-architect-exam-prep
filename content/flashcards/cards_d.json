@@ -1,0 +1,355 @@
+[
+ {
+  "id": "FC-1.1-x1",
+  "task_statement": "1.1",
+  "front": "Loop gets stop_reason pause_turn or refusal. What should it do?",
+  "back": "pause_turn: continue (append assistant content unchanged, call again). refusal: HTTP 200 and not an error; handle as its own branch, do not blind-retry, route to a fallback or escalation. Docs list 7 stop_reason values; the guide names two.",
+  "tags": [
+   "exact-fact",
+   "guide-docs-gap"
+  ]
+ },
+ {
+  "id": "FC-1.1-x2",
+  "task_statement": "1.1",
+  "front": "When is a fixed, pre-configured tool sequence the right choice over a model-driven loop?",
+  "back": "When a regulation or policy mandates the same steps in the same order for every request. Enforce those steps in code and keep the model-driven loop inside the steps where choices vary.",
+  "tags": [
+   "decision",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-1.3-x1",
+  "task_statement": "1.3",
+  "front": "Four Task calls: three independent, one depends on their output. How to emit them?",
+  "back": "Only the independent calls go in one response (parallel). The dependent call waits for the next turn and gets the findings explicitly in its prompt; subagents share no context.",
+  "tags": [
+   "decision",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-1.4-x1",
+  "task_statement": "1.4",
+  "front": "Ownership check on a tool you cannot change (third-party MCP server). Where to enforce?",
+  "back": "In an interception hook in your own agent layer (deny on mismatch). Hooks are one layer; if you own a shared server, also validate server-side for defense in depth.",
+  "tags": [
+   "decision",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-1.2-x1",
+  "task_statement": "1.2",
+  "front": "Report is incomplete but the coordinator log shows correct, distinct subtopic assignments. Whose fault?",
+  "back": "The subagent that ignored its scope. Read the log first: blame the coordinator's decomposition only when the assignments themselves were narrow.",
+  "tags": [
+   "trap",
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-1.7-x1",
+  "task_statement": "1.7",
+  "front": "--continue vs --resume <name> vs --fork-session: when each?",
+  "back": "--continue: most recent session in the current directory. --resume <name|id>: a specific named session, to carry on the same work. --fork-session (with resume): new session copying history, for divergent branches only.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-1.7-x2",
+  "task_statement": "1.7",
+  "front": "Does fork_session isolate file changes between branches?",
+  "back": "No. A fork copies conversation history, not the filesystem. Give each branch its own working copy (for example a git worktree) or use file checkpointing.",
+  "tags": [
+   "trap",
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-1.5-x1",
+  "task_statement": "1.5",
+  "front": "Can a PostToolUse hook block a tool call?",
+  "back": "No: it runs after execution, so it transforms results (for example date normalization) but cannot prevent or undo the call. Block with a PreToolUse (interception) hook; its denial text goes back to the model.",
+  "tags": [
+   "trap",
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-2.3-x1",
+  "task_statement": "2.3",
+  "front": "tool_choice 'none' and the forced-selection caveat (guide vs docs)?",
+  "back": "'none' = no tool calls (default when no tools); 'auto' and 'none' always work. Guide semantics: any = must call some tool, forced tool = named tool. Docs caveat: any/tool return 400 on listed newer models and with manual extended thinking; use auto + strict tool use or structured outputs there.",
+  "tags": [
+   "exact-fact",
+   "guide-docs-gap"
+  ]
+ },
+ {
+  "id": "FC-2.4-x1",
+  "task_statement": "2.4",
+  "front": "MCP scopes, storage and precedence?",
+  "back": "local (default, current project, in ~/.claude.json), project (.mcp.json in repo root, shared via VCS), user (~/.claude.json, all projects). Precedence local > project > user. Set with claude mcp add --scope local|project|user. Guide mentions only project vs user.",
+  "tags": [
+   "exact-fact",
+   "guide-docs-gap"
+  ]
+ },
+ {
+  "id": "FC-2.4-x2",
+  "task_statement": "2.4",
+  "front": "How are MCP tools named in permissions, subagent tool lists and hook matchers?",
+  "back": "mcp__<server>__<tool>, with patterns like mcp__server__* for a whole server. Use this to give each subagent only the MCP tools its role needs.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-2.4-x3",
+  "task_statement": "2.4",
+  "front": "MCP resource vs tool: when each?",
+  "back": "Resource = read-only content catalog the agent should see without exploratory calls (DB schema, issue summaries, doc hierarchy). Tool = action or parameterized query. Stable catalog needing no parameters -> resource.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-2.5-x1",
+  "task_statement": "2.5",
+  "front": "Edit fails: what are the remedies by error type?",
+  "back": "Non-unique old_string: add longer surrounding context to make it unique, or replace_all for every occurrence, or Read + Write (guide fallback, esp. no unique anchor). Not found: file changed or text wrong, so Read the current file and re-anchor. Edit requires a prior Read. Never blind-retry.",
+  "tags": [
+   "decision",
+   "guide-docs-gap"
+  ]
+ },
+ {
+  "id": "FC-2.5-x2",
+  "task_statement": "2.5",
+  "front": "Bash's role among built-in tools?",
+  "back": "Bash = execution: run tests, builds, git, scripts and read their real output. Use Grep for content search, Glob for path patterns, Read/Write/Edit for files. Docs note: on macOS/Linux/WSL, Grep/Glob are omitted by default and search goes through Bash.",
+  "tags": [
+   "concept",
+   "guide-docs-gap"
+  ]
+ },
+ {
+  "id": "FC-2.2-x1",
+  "task_statement": "2.2",
+  "front": "MCP protocol error vs isError result?",
+  "back": "Protocol (JSON-RPC) errors: unknown tool, malformed request. Tool execution errors (downstream API failure, validation, business rule) are returned in the result with isError true so the model can see and react. errorCategory/isRetryable are recommended conventions inside the result, not spec fields.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-2.5-x3",
+  "task_statement": "2.5",
+  "front": "Grep and Glob docs facts?",
+  "back": "Grep = ripgrep content search (modes files_with_matches default, content, count), respects .gitignore. Glob = filename patterns, capped at 100 results sorted by mtime, does not respect .gitignore by default.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-3.6-x1",
+  "task_statement": "3.6",
+  "front": "claude -p stalls or reports tool denial in CI. What is the least-privilege fix?",
+  "back": "Headless runs cannot prompt, so pre-approve only the needed tools (--allowedTools \"Read,Edit,Bash\"), optionally with a locked-down permission mode such as dontAsk. Not a blanket bypassPermissions, not a pty auto-yes, not prompt text.",
+  "tags": [
+   "decision",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-3.6-x2",
+  "task_statement": "3.6",
+  "front": "How should a CI step detect that claude -p failed?",
+  "back": "Exit status (0 success, non-zero failure) plus presence of structured_output in the JSON when --json-schema is used (absent if no valid output). Do not grep the result text for ERROR.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-3.6-x3",
+  "task_statement": "3.6",
+  "front": "Generator and reviewer both run via claude -p; reviewer resumes the generator session and rubber-stamps. Fix?",
+  "back": "Run the reviewer as a fresh invocation (new session) with only the diff and criteria. Prompts like 'be skeptical' cannot remove reasoning still in the resumed context.",
+  "tags": [
+   "trap",
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-3.4-x2",
+  "task_statement": "3.4",
+  "front": "40-file one-to-one rename with compiler and tests as checks: plan or direct?",
+  "back": "Direct execution then compile/test and fix. File count is not the criterion: plan mode is for multiple valid approaches, architectural impact, or unclear scope.",
+  "tags": [
+   "trap",
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-3.1-x1",
+  "task_statement": "3.1",
+  "front": "Does @import reduce what loads at session start?",
+  "back": "No. Imported files load with the importer (organization, not token saving). To defer loading use .claude/rules/ files with paths: globs or skills.",
+  "tags": [
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-3.5-x1",
+  "task_statement": "3.5",
+  "front": "Mixed batch of fixes: how to hand them to Claude?",
+  "back": "Interacting fixes together in one message; independent fixes sequentially. Examples still fail on odd inputs: add I/O pairs or a failing test for those edge cases.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-4.5-x1",
+  "task_statement": "4.5",
+  "front": "Batch SLA arithmetic: worst-case delivery and maximum submission interval?",
+  "back": "Worst-case delivery = submission interval + 24h window. Max interval for a target SLA = SLA - 24h. An SLA of 24h or less cannot be guaranteed on batch (no latency SLA), whatever the submission frequency.",
+  "tags": [
+   "exact-fact",
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-4.5-x2",
+  "task_statement": "4.5",
+  "front": "Resubmitting a partly failed batch: what is the correct approach?",
+  "back": "Collect failed custom_ids, fix the cause per group (chunk oversize inputs, correct bad definitions), and resubmit only those requests. Never re-run the whole batch. Refine the prompt on a small sample first so a systematic defect does not cost a full window.",
+  "tags": [
+   "decision",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-4.3-x1",
+  "task_statement": "4.3",
+  "front": "tool_choice none vs auto vs any vs forced?",
+  "back": "auto = model may call a tool or reply in text (default when tools are present); any = must call one of the tools; forced = must call the named tool; none = never call a tool. Use auto when some inputs are not extractable. Docs caveat: any/forced return 400 on some newer models and with manual extended thinking; auto and none always work.",
+  "tags": [
+   "exact-fact",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-4.6-x1",
+  "task_statement": "4.6",
+  "front": "What does an independent reviewer instance receive?",
+  "back": "The artifact (diff or output) plus the review criteria, not the generator's reasoning. Extended thinking, a bigger thinking budget, or a 'double-check' instruction in the same session does not replace independence.",
+  "tags": [
+   "concept",
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-4.4-x1",
+  "task_statement": "4.4",
+  "front": "Agent SDK result subtype when structured output validation never passes?",
+  "back": "error_max_structured_output_retries. Retries are capped; do not loop forever. Retry works for format errors, not for information absent from the source.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-4.5-x3",
+  "task_statement": "4.5",
+  "front": "What is custom_id for in Message Batches?",
+  "back": "A unique ID per request in the batch used to correlate results to inputs. Use a natural key such as the document ID so failures can be resubmitted selectively.",
+  "tags": [
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-4.2-x1",
+  "task_statement": "4.2",
+  "front": "Few-shot: how many examples and which ones?",
+  "back": "2-4 targeted examples of ambiguous cases with brief reasoning for the chosen answer. The model generalizes the judgment to novel patterns, not only listed cases. Piling on easy examples or enumerating rules does not fix borderline failures.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-4.6-x2",
+  "task_statement": "4.6",
+  "front": "Self-reported confidence for routing findings?",
+  "back": "It is uncalibrated: validate thresholds against human-labeled outcomes per band and category before auto-closing or auto-routing, and keep ongoing human sampling. Raising the cutoff or asking the model to justify itself does not calibrate it.",
+  "tags": [
+   "trap",
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-5.1-x1",
+  "task_statement": "5.1",
+  "front": "Is the Messages API stateful? What must the app send each request?",
+  "back": "No. The model sees only what is in the request, so the app must pass the complete ordered history (assistant turns and tool_result blocks included) every time, plus a case-facts block. A larger window or a one-line digest does not substitute.",
+  "tags": [
+   "trap",
+   "exact-fact"
+  ]
+ },
+ {
+  "id": "FC-5.1-x2",
+  "task_statement": "5.1",
+  "front": "Multi-issue session mixing up details between issues. Fix?",
+  "back": "Extract each issue's facts (IDs, amounts, dates, status) into a separate structured layer outside the summarized history, keyed per issue, and inject it in every prompt.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-5.3-x1",
+  "task_statement": "5.3",
+  "front": "Access failure vs valid empty result: how to tell them apart?",
+  "back": "A failure (timeout, 401/403) must come back as a structured error with type, query and alternatives; a valid empty result is a successful search that found nothing. Recording both as 'no data' hides outages as coverage conclusions.",
+  "tags": [
+   "trap"
+  ]
+ },
+ {
+  "id": "FC-5.3-x2",
+  "task_statement": "5.3",
+  "front": "Which failures get local recovery and which propagate?",
+  "back": "Retry locally only transient failures (timeouts, rate limits). Non-retryable ones (403, expired credential, validation) skip retries and propagate a structured error with partial results and alternatives so the coordinator can reroute.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-5.4-x1",
+  "task_statement": "5.4",
+  "front": "Scratchpad file vs crash-recovery manifest?",
+  "back": "Scratchpad: Claude writes key findings and decisions to a notes file and re-reads it after context boundaries. Manifest: structured state (completed IDs, status) written by the orchestrator after each unit so a restart skips finished work.",
+  "tags": [
+   "concept"
+  ]
+ },
+ {
+  "id": "FC-5.5-x1",
+  "task_statement": "5.5",
+  "front": "Why sample high-confidence output too, and why per-field thresholds?",
+  "back": "Accuracy varies by field and segment, and confidence is only valid for the model and prompt it was calibrated on. Use per-field thresholds from labeled data, send low-confidence items to review, and audit a stratified random slice of auto-approved output; recalibrate after model or prompt changes.",
+  "tags": [
+   "decision"
+  ]
+ },
+ {
+  "id": "FC-5.2-x1",
+  "task_statement": "5.2",
+  "front": "Customer is frustrated but has not asked for a human. When to escalate?",
+  "back": "Acknowledge, offer the in-policy resolution. If the customer then reiterates a request for a human, or declines and asks for a person, escalate immediately with a structured summary. Sentiment alone is not a trigger.",
+  "tags": [
+   "decision"
+  ]
+ }
+]

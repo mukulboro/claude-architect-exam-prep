@@ -1,0 +1,651 @@
+[
+ {
+  "id": "D2-2.1-12",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your research subagent has two tools: search_sources (public web) and find_sources (internal archive). Both take one query string and return the same result shape. Last sprint you rewrote both descriptions with explicit boundaries and example queries, but misrouting only fell from 40% to 25%. Traces show the chosen tool follows the word 'sources' in the user's query rather than the intended corpus. What is the most effective next step that changes only the tool interface, without adding new components in front of the subagent?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a lightweight classifier model in front of the subagent that infers the target corpus from each query and forwards the request to the matching tool, calling both tools when its confidence is low."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to force find_sources on the first turn and let the subagent call search_sources only on a later turn."
+   },
+   {
+    "key": "C",
+    "text": "Add twenty worked routing examples to the subagent's system prompt, each pairing a sample query with the corpus (public web or internal archive) it belongs to, and refresh them whenever misrouted traces turn up."
+   },
+   {
+    "key": "D",
+    "text": "Rename the tools to purpose-specific names such as search_public_web and search_internal_archive and remove the shared 'sources' vocabulary from both descriptions."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The ladder for misrouting is: richer descriptions first, then remove the overlap itself. The rewrite was already done and the trace shows the residual cause is overlapping names and shared vocabulary, so renaming (and, if needed, splitting) the tools to distinct purposes is the proportionate next rung. Classifiers, prompt examples and forced selection all sit on top of an ambiguous interface. Current docs note: docs also recommend namespaced, distinct tool names.",
+  "why_others_wrong": {
+   "A": "A routing classifier is an extra layer built before fixing the ambiguous interface that the trace points to; it adds latency and a new failure point.",
+   "C": "Few-shot routing examples are another prompt-level patch; the descriptions were already improved and the overlap in names remains, so this is likely only a partial gain.",
+   "B": "Forcing one tool first would send every web query to the internal archive; forced selection is for fixed ordering, not for resolving ambiguity between siblings."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "style:fix-applied-still-failing",
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:valid-but-not-first",
+   "ladder:rename-split"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-13",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The search subagent has web_search and query_internal_reports, and a review confirms both descriptions state their boundaries and include examples accurately. Its system prompt contains the line 'Always use the web for anything current or recent.' Traces show the agent calls web_search and skips query_internal_reports only when the query contains words like 'current', 'latest' or 'recent', including internal figures such as 'current Q3 pipeline numbers'. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a PreToolUse hook that blocks web_search whenever the query mentions an internal term from a maintained keyword list."
+   },
+   {
+    "key": "B",
+    "text": "Force query_internal_reports with tool_choice on the first turn of every subagent run, then let the agent fall back to web_search on later turns once it has seen the internal results."
+   },
+   {
+    "key": "C",
+    "text": "Reword the prompt line so web search applies to public news and events, and internal figures go to query_internal_reports regardless of how recent they are."
+   },
+   {
+    "key": "D",
+    "text": "Expand both tool descriptions with more examples that contain the words current, latest and recent for each corpus, and add a note on which corpus holds the newest data."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "When descriptions are verified accurate and the misroute correlates with a keyword in the system prompt, the prompt is the layer causing the wrong association. Keyword-sensitive instructions can override tool descriptions, so the proportionate fix is to scope the prompt wording. Attributing the failure to the right layer comes before adding mechanisms.",
+  "why_others_wrong": {
+   "D": "The descriptions are already accurate; adding more examples treats the wrong layer and the broad prompt rule would keep steering the agent.",
+   "A": "A keyword blocklist hook is brittle machinery for a wording problem and will miss internal queries phrased with terms not on the list.",
+   "B": "Forcing the internal tool first would break genuine public-news queries and does not fix the misleading prompt instruction."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "style:layer-attribution",
+   "heuristic:fix-the-cause-layer",
+   "distractor:wrong-layer",
+   "distractor:over-engineered",
+   "keyword-sensitive-prompt"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.1-14",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A developer-productivity agent has get_status (CI pipeline status) and get_state (deployment state), each described as 'Gets the current status or state.' CLAUDE.md also says 'For anything about the latest build, check status first.' The agent calls get_status for 35% of deployment questions and reports pipeline results instead of rollout state. Select TWO changes that best address the root causes.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Put a small classifier model in front of the agent that labels each question as pipeline or deployment and rewrites it before the agent sees it."
+   },
+   {
+    "key": "B",
+    "text": "Force get_state with tool_choice on every turn so deployment questions are always answered correctly."
+   },
+   {
+    "key": "C",
+    "text": "Rename the tools to get_ci_pipeline_status and get_deployment_rollout_state and rewrite each description with inputs, outputs, example queries and a note on when to use the other tool instead."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the CLAUDE.md line so that it applies only to questions about CI pipelines and builds, and no longer mentions the word 'latest' as a trigger."
+   },
+   {
+    "key": "E",
+    "text": "Switch the agent to a larger model so that it infers the intended tool from the near-identical descriptions."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Two causes are visible: near-identical names and one-line descriptions, and a keyword-laden instruction ('latest build', 'status first') that steers selection. The key fixes are distinct names with full descriptions that include boundaries, and scoping the instruction. Both are low-cost changes at the layers that cause the error.",
+  "why_others_wrong": {
+   "A": "A classifier plus query rewriting is a new infrastructure layer; it leaves the ambiguous tool interface and the steering instruction in place.",
+   "E": "A larger model does not remove ambiguity that exists in the interface itself; it is an expensive substitute for a better description.",
+   "B": "Forcing get_state would break every pipeline question and bypass selection instead of fixing it."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "style:multi-causes",
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:bigger-model",
+   "keyword-sensitive-prompt"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-14",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The payments API sometimes answers process_refund with HTTP 429 and a Retry-After: 30 header. Your MCP wrapper returns isError with the text 'Refund failed', and the agent apologizes and escalates. Logs show 20% of these escalated refunds succeed when re-run a minute later. Which error content for this case lets the agent recover on its own?",
+  "options": [
+   {
+    "key": "A",
+    "text": "errorCategory 'transient', isRetryable true, with a description stating the service is rate limiting and the call should be retried after about 30 seconds."
+   },
+   {
+    "key": "B",
+    "text": "errorCategory 'business', isRetryable false, with a description that refunds are temporarily limited and the customer should be offered a callback."
+   },
+   {
+    "key": "C",
+    "text": "errorCategory 'transient', isRetryable true, with a generic description 'Refund failed, please try again', so the agent retries as soon as it can."
+   },
+   {
+    "key": "D",
+    "text": "errorCategory 'permission', isRetryable false, with a description telling the agent that the payments service denied the request and a human must review it."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A 429 is a rate limit, so it is transient and retryable, and the useful detail is the wait time from Retry-After. Structured metadata (category, retryability, instructive description) lets the agent wait and retry instead of escalating. The category and isRetryable fields are recommended conventions inside the result, not MCP protocol fields.",
+  "why_others_wrong": {
+   "D": "Treating a rate limit as a permission denial makes the agent escalate cases that would succeed on retry, which is the failure already seen in the logs.",
+   "C": "Correct category, but without the wait time the agent retries immediately and hits the same limit, wasting attempts.",
+   "B": "A rate limit is not a business rule; marking it non-retryable and offering a callback repeats the unnecessary escalation."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:structured-error-metadata",
+   "distractor:wrong-category",
+   "distractor:valid-but-not-first",
+   "rate-limit"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.2-15",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A customer asks for a $640 refund, but policy caps agent-approved refunds at $500. Your process_refund tool currently returns isError with the text 'Error', and the agent loops, trying slightly different amounts. Which error result best lets the agent respond correctly to the customer?",
+  "options": [
+   {
+    "key": "A",
+    "text": "errorCategory 'transient', isRetryable true, description 'The refund system is busy, please ask the customer to wait a few minutes and try again.'"
+   },
+   {
+    "key": "B",
+    "text": "errorCategory 'business', isRetryable false, a plain-language explanation that refunds above $500 need specialist approval, and a suggested next step of offering escalation."
+   },
+   {
+    "key": "C",
+    "text": "errorCategory 'permission', isRetryable false, with the full internal rule text including the policy ID, the threshold logic and the name of the approver group."
+   },
+   {
+    "key": "D",
+    "text": "errorCategory 'validation', isRetryable true, with a description that the amount field is invalid and should be resubmitted with a value the system accepts, plus the field name and expected numeric format."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A policy limit is a business-rule violation: not retryable, and the agent needs customer-appropriate wording plus a next action (escalate or offer alternatives). Structured fields stop the retry loop and the explanation tells the agent what to say. Fields like errorCategory are design conventions, not MCP-spec fields.",
+  "why_others_wrong": {
+   "A": "Calling it transient invites retries and gives the customer a false promise that waiting will fix it.",
+   "C": "Internal policy details are not suitable to relay to a customer and the category misdescribes a policy rule as an access problem.",
+   "D": "Marking it validation and retryable encourages the agent to resubmit a smaller amount, which would circumvent the policy rather than escalate."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/tools",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  ],
+  "tags": [
+   "heuristic:structured-error-metadata",
+   "distractor:wrong-category",
+   "distractor:circumvents-policy",
+   "customer-facing-wording"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-11",
+  "source": "original",
+  "scenario": "S6",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An extraction service receives mixed documents (invoices, receipts, contracts) and exposes three extraction tools, extract_invoice, extract_receipt and extract_contract, each with its own schema. The document type is not known when the request is sent. With tool_choice auto, 9% of runs return conversational text instead of a tool call, which breaks the downstream parser. Without adding another model call, which tool_choice setting most directly fixes this while keeping the right schema per document?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep auto and add a system prompt sentence requiring that the model always answer by calling one of the three tools."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to any so the model must call one of the three tools and picks the schema matching the document."
+   },
+   {
+    "key": "C",
+    "text": "Force extract_invoice by name, since a named tool is the most reliable setting and guarantees structured output."
+   },
+   {
+    "key": "D",
+    "text": "Run a separate classification call to label the type, then force the matching extraction tool in a second request."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "When several tools exist and the input type is unknown, 'any' guarantees a tool call (no prose) while leaving the choice of which tool to the model. Forcing one named tool guarantees structure but runs the wrong schema for most documents. A prompt instruction is probabilistic, and a classification step is extra machinery when 'any' addresses the stated failure. Current docs note: forced any/tool is rejected on some newer models and with manual extended thinking; there, auto plus strict tool use or structured outputs is used, but the guide's semantics for 'any' remain the answer.",
+  "why_others_wrong": {
+   "C": "A forced named tool would apply the invoice schema to receipts and contracts, producing wrong or fabricated fields.",
+   "A": "Prompt wording only lowers the rate of prose replies; the 9% failure is a guarantee problem that tool_choice solves.",
+   "D": "A two-call classify-then-force design is over-engineered here because 'any' already ensures a tool call and lets the model choose the schema."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "heuristic:programmatic-over-prompt",
+   "distractor:over-engineered",
+   "distractor:forced-wrong-schema",
+   "tool_choice:any",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.3-12",
+  "source": "original",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "To stop round trips, you gave the synthesis agent a narrow verify_fact tool (dates, names, single statistics). It now resolves about 85% of fact checks itself. The remaining 15% need cross-checking across several sources, and for these the synthesis agent either gives up or asks to run its own web searches. What is the most effective way to handle the 15%?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Broaden verify_fact so that it accepts open-ended queries and crawls multiple sites behind the scenes, merging the pages it finds into one verdict before answering."
+   },
+   {
+    "key": "B",
+    "text": "Create a second synthesis agent with the complete 18-tool set and route every request that fails verify_fact to it."
+   },
+   {
+    "key": "C",
+    "text": "Give the synthesis agent web_search and fetch_url as well, so it can run the multi-source checks itself without involving other agents or waiting on the coordinator."
+   },
+   {
+    "key": "D",
+    "text": "Keep verify_fact narrow and have the synthesis agent return multi-source cases to the coordinator, which delegates them to the search subagent."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A scoped cross-role tool handles the common, simple need; complex cases keep flowing through the coordinator to the agent specialized for them. This preserves the small tool set and role boundaries that make selection reliable. Widening the tool or the agent re-creates the over-tooled, out-of-role problem.",
+  "why_others_wrong": {
+   "C": "Full search tools in synthesis invite out-of-specialization use and larger tool sets, undoing the point of the narrow tool.",
+   "A": "Turning verify_fact into an open-ended crawler removes its narrow contract and becomes a hidden search subagent inside a tool.",
+   "B": "A second agent with all 18 tools worsens selection reliability and duplicates the coordinator's routing job."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/agent-sdk/subagents",
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:least-privilege-tools",
+   "distractor:over-engineered",
+   "distractor:wrong-layer",
+   "scoped-cross-role-tool"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Developers use an agent to write SQL against a 47-table analytics database through an MCP server that exposes a run_query tool. About 30% of generated queries fail because the agent guesses table and column names. The schema is read-only reference data that changes only on weekly migrations. Which approach gives the agent visibility of the schema with the least overhead?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Expose the schema catalog from the MCP server as a resource that the agent can read, regenerated from the live database."
+   },
+   {
+    "key": "B",
+    "text": "Expand the run_query description to list every table and column name so that the agent can see them when it picks the tool."
+   },
+   {
+    "key": "C",
+    "text": "Paste the complete DDL for all 47 tables into CLAUDE.md and update it by hand after each migration."
+   },
+   {
+    "key": "D",
+    "text": "Add a list_tables tool and instruct the agent to call it, then a describe_table tool, before each query it writes."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "MCP resources expose content catalogs (such as database schemas, issue summaries or documentation hierarchies) so the agent knows what data exists without exploratory calls. The schema is stable, read-only and needs no parameters, which fits a resource rather than a tool the agent must invoke repeatedly. Generating it from the live database keeps it current.",
+  "why_others_wrong": {
+   "D": "Tools are for actions or parameterized queries; forcing extra list and describe calls before every query adds round trips for static content.",
+   "C": "Static DDL in CLAUDE.md costs tokens in every session and goes stale between manual updates after migrations.",
+   "B": "A tool description is meant to explain how and when to use the tool; embedding 47 tables there bloats it and still needs manual upkeep."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://modelcontextprotocol.io/specification/latest/server/resources",
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:resource-for-catalogs",
+   "distractor:tool-for-static-content",
+   "distractor:stale-inline-context",
+   "mcp-resources"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-12",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your support agent must create, search and comment on tickets in Jira, which a mature community MCP server already handles. One step is specific to your company: moving a ticket to an 'Approved-by-Finance' state through an internal approval API that no community server supports. The team wants to avoid building what already exists. What is the best integration approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use the community server for the standard ticket operations and write one small custom MCP tool for the approval transition, configured alongside it."
+   },
+   {
+    "key": "B",
+    "text": "Build a complete custom MCP server that reimplements ticket creation, search and comments along with the approval transition, to keep one codebase."
+   },
+   {
+    "key": "C",
+    "text": "Adopt the community server unchanged and have the agent describe the approval step to the customer as something the finance team will do manually."
+   },
+   {
+    "key": "D",
+    "text": "Fork the community server, patch in the approval transition, and take on maintaining the fork for all Jira operations from now on."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Community servers are preferred for standard integrations; custom development is justified only for the team-specific part. A hybrid keeps maintenance small while covering the unsupported workflow. The deciding constraint is that only the approval step lacks support.",
+  "why_others_wrong": {
+   "C": "This drops a required capability and shifts the work to humans when a small custom tool can cover it.",
+   "B": "Reimplementing standard operations duplicates well-maintained work and expands the custom maintenance surface without any need.",
+   "D": "Forking transfers ongoing maintenance of the whole community codebase to the team just to add one internal call."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered",
+   "distractor:shifts-burden-to-humans",
+   "community-vs-custom"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-13",
+  "source": "original",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support agent has an MCP tool search_tickets described only as 'Searches tickets.' Exported ticket files from last month also sit in the workspace, and the agent keeps using Grep on them instead of the MCP tool, so answers miss tickets from the last three weeks. The MCP tool queries live data and supports status, customer and date filters. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask the team to stop producing export files and delete the existing ones from the workspace."
+   },
+   {
+    "key": "B",
+    "text": "Add a system prompt rule that the agent must always prefer MCP tools over built-in tools for any search, whether the target is ticket data, source code or local files, and restate it at the start of every task."
+   },
+   {
+    "key": "C",
+    "text": "Remove Grep and Read from the agent's allowed tools entirely so that only MCP tools remain for finding information."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the search_tickets description to say it searches live ticket data, list its filters and inputs, include example queries and state when to prefer it over Grep on exports."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The agent picks built-in tools when the MCP tool's description does not say what it can do. A capability-rich description with inputs, examples and boundaries addresses the cause directly. A blanket preference rule or removing built-ins would break cases where Grep or Read is the right tool.",
+  "why_others_wrong": {
+   "B": "A blanket rule is prompt-level and over-broad; it would also push the agent to the MCP tool for local file searches where Grep is correct.",
+   "C": "Removing Read and Grep breaks all other file work in the agent and does not teach it when search_tickets is appropriate.",
+   "A": "Deleting files shifts the burden to humans and removes data some tasks may legitimately need, without fixing the description."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+   "https://code.claude.com/docs/en/mcp"
+  ],
+  "tags": [
+   "heuristic:proportionate-first-step",
+   "distractor:blanket-prompt-rule",
+   "distractor:shifts-burden-to-humans",
+   "mcp-vs-builtin"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.4-14",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A team's project .mcp.json now configures four MCP servers that together expose 28 tools, and the team needs all four for different workflows. After the fourth server was added, the review subagent started picking similar-looking tools from two different servers, for example search_issues and find_issues. Select TWO changes that best address this.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Configure each subagent's tools to include only the MCP tool names its role needs, using the mcp__server__tool naming, so the review subagent no longer sees the unrelated tools."
+   },
+   {
+    "key": "B",
+    "text": "Rewrite the descriptions of the two overlapping tools so each states its server's purpose, inputs and when to use the other one instead."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to any for the review subagent so that it must call a tool on every turn."
+   },
+   {
+    "key": "D",
+    "text": "Assume that only the first listed server is active at any time and move the new server to the end of the file."
+   },
+   {
+    "key": "E",
+    "text": "Remove the fourth server from .mcp.json and ask developers to run its workflows by hand."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "Tools from all configured MCP servers are available at the same time, so selection degrades as the set grows and similar tools collide. The proportionate fixes are restricting each subagent to the tools its role needs and disambiguating the overlapping descriptions. Both keep all four servers available to the workflows that need them.",
+  "why_others_wrong": {
+   "D": "Servers are not exclusive and file order does not select an active server; all configured servers' tools are available together.",
+   "E": "Dropping a needed server discards capability and pushes work to humans instead of scoping the tools.",
+   "C": "tool_choice any only guarantees that some tool is called; it does nothing to help choose between the overlapping tools."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/mcp",
+   "https://code.claude.com/docs/en/agent-sdk/subagents"
+  ],
+  "tags": [
+   "style:multi-causes",
+   "heuristic:least-privilege-tools",
+   "distractor:shifts-burden-to-humans",
+   "distractor:nonexistent-behavior",
+   "simultaneous-servers"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-10",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The agent calls Edit on src/billing/rates.py and gets an error that the old_string was not found. Its old_string came from a Read about 20 minutes ago, and a teammate merged a refactor of that file this morning. The agent's next plan is to simply repeat the same Edit up to three times in case the failure was transient. What is the best next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Retry the Edit using only the first half of the old string so that the shorter fragment is more likely to match somewhere in the refactored file, then check the result."
+   },
+   {
+    "key": "B",
+    "text": "Write the whole file from the earlier Read output, replacing the refactored version with the targeted change applied, so the content is known and no anchor is needed."
+   },
+   {
+    "key": "C",
+    "text": "Read the current version of the file, anchor on text that exists now, and then make the Edit, or use Read plus Write if no unique anchor remains."
+   },
+   {
+    "key": "D",
+    "text": "Repeat the same Edit up to three times with a short pause between attempts, since the failure may be caused by a file lock or a concurrent write from the merge."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A not-found error means Edit's exact-string match failed because the file content differs from what the agent remembers. The remedy is to refresh knowledge of the file with Read and re-anchor; if a unique anchor is no longer available, Read plus Write is the fallback. Blind retries cannot succeed against changed text, and rewriting from stale content destroys the teammate's changes.",
+  "why_others_wrong": {
+   "D": "The error is a content mismatch, not a transient lock, so an identical retry will fail every time.",
+   "A": "A partial fragment guesses at text that may no longer exist, and could match a different location after the refactor.",
+   "B": "Writing the earlier version over the file would silently erase the merged refactor."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "style:fix-applied-still-failing",
+   "heuristic:diagnose-before-retry",
+   "distractor:blind-retry",
+   "distractor:destroys-work",
+   "edit-not-found"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D2-2.5-11",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Production logs show 'ConnectionRefused: pool exhausted' and you must find where in a 400-file repository this error is raised. The module that raises it could be named anything, and several modules have 'pool' in their file names for unrelated reasons. Which approach locates the source most efficiently?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Read every file under src/ in order, keeping the error text in mind as it goes."
+   },
+   {
+    "key": "B",
+    "text": "Use Bash with find to list all files modified in the last month and open the most recently changed ones, on the assumption that the error comes from recent code."
+   },
+   {
+    "key": "C",
+    "text": "Grep the codebase for the distinctive message text, such as 'pool exhausted', then Read the matching file around the reported line."
+   },
+   {
+    "key": "D",
+    "text": "Glob for **/*pool* and read every matching file in turn until the raise statement turns up, then widen to **/*connection* if nothing matches."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Locating where a message is raised is a content search, so Grep on the distinctive string finds the exact file and line directly. File names are only loosely related to where an error is raised, so Glob by name (the path-based tool) answers a different question. Reading the surrounding code afterward builds understanding incrementally.",
+  "why_others_wrong": {
+   "D": "Glob matches paths, not contents, and the stem says pool-named files are unrelated; it also may miss the real module entirely.",
+   "A": "Reading every file wastes context on irrelevant code when a targeted search can pinpoint the line.",
+   "B": "Recent modification time does not indicate where an error string lives; it is a guess unrelated to the evidence."
+  },
+  "difficulty": 1,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/tools-reference"
+  ],
+  "tags": [
+   "heuristic:right-tool-for-task",
+   "distractor:right-tool-wrong-layer",
+   "grep-vs-glob",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ }
+]

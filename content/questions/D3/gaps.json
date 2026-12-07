@@ -1,0 +1,592 @@
+[
+ {
+  "id": "D3-3.6-11",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly job runs claude -p \"Generate tests for the modules changed today\" on a CI runner with no terminal attached. The job finishes in 40 seconds and writes no files; the output says the Edit tool and a Bash call to the test runner were not permitted. Adding 'you have permission to edit files and run commands' to the prompt changed nothing. The security team requires that the job get no more capability than it needs. What is the most effective fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run the job in bypassPermissions mode so that no tool call can ever be refused during the nightly run."
+   },
+   {
+    "key": "B",
+    "text": "Move the permission statement from the job's prompt into the project CLAUDE.md so that it is loaded on every run."
+   },
+   {
+    "key": "C",
+    "text": "Pre-approve only the tools the job needs, such as Read, Edit and Bash, with --allowedTools in the claude -p command."
+   },
+   {
+    "key": "D",
+    "text": "Wrap the job in a pseudo-terminal with an expect-style helper that answers yes to every permission prompt that appears, whichever tool the model asks for."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A headless run cannot ask anyone to approve a tool, and text in the prompt does not grant permissions. Permissions are configuration, so the programmatic fix is to pre-approve the specific tools the job needs with --allowedTools (a permission mode such as dontAsk can deny everything else for a locked-down job). This satisfies least privilege. Current docs note: the same tool-approval settings can also live in settings files.",
+  "why_others_wrong": {
+   "D": "Auto-answering every prompt approves any tool the model requests, which is a blanket grant implemented in a fragile way and ignores the least-privilege requirement.",
+   "A": "bypassPermissions removes all permission checks, which grants far more capability than the job needs and violates the stated constraint.",
+   "B": "CLAUDE.md is context the model reads; it is not enforced configuration and does not change which tools are approved."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:programmatic-over-prompt",
+   "distractor:over-broad-fix",
+   "distractor:prompt-only-instead-of-programmatic"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-12",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A pipeline step runs claude -p with --output-format json and a --json-schema for security findings, then a shell script greps the result text for the word ERROR to decide whether to fail the build. Twice this week the build passed even though Claude never produced a usable report. In both runs the JSON had no structured_output field, the process had exited non-zero, and the script had ignored the exit status. What is the most effective change to the step's failure handling?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Widen the grep to also match words like unable, cannot and sorry, so more failure phrasings are recognized in the text."
+   },
+   {
+    "key": "B",
+    "text": "Add an instruction to the prompt that Claude must begin its reply with ERROR whenever it cannot complete the review."
+   },
+   {
+    "key": "C",
+    "text": "Add a second claude -p call that reads the first call's output and classifies it as success or failure before the build continues."
+   },
+   {
+    "key": "D",
+    "text": "Fail the step on a non-zero exit status or a missing structured_output field, and read findings only from structured_output."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "claude -p signals failure through its exit status, and with --json-schema the validated findings appear in structured_output, which is absent when no valid output was produced. Both are deterministic signals that the log shows were available and ignored. Scraping the free-text result is the brittle approach the schema was meant to replace. Current docs note: this relies on the documented exit codes (0 success, non-zero failure) and the structured_output field of the JSON result.",
+  "why_others_wrong": {
+   "B": "A prompt instruction is probabilistic, and a run that failed outright may produce no text at all, so the keyword never appears.",
+   "A": "Keeps scraping free text and will keep missing new phrasings; the reliable signals are not in the text.",
+   "C": "Adds a probabilistic classifier and extra cost to reconstruct information the exit status and schema field already give for free."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:programmatic-over-prompt",
+   "distractor:prompt-only-instead-of-programmatic",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-13",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your pipeline has one claude -p step generate a patch and a second claude -p step review it. To save tokens, the review step runs with --resume on the generator's session ID. The reviewer approved 37 of the last 40 patches; 8 of those later needed fixes for defects the generator had earlier reasoned were fine. You already added a 'be highly skeptical, assume bugs exist' instruction to the reviewer prompt, and the approval rate did not change. The repository checkout is available to any job. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a second reviewer that also resumes the generator's session and require both reviewers to approve."
+   },
+   {
+    "key": "B",
+    "text": "Keep the resumed session and append an instruction telling the reviewer to disregard the earlier reasoning in the history."
+   },
+   {
+    "key": "C",
+    "text": "Expand the reviewer prompt with a checklist of ten specific defect categories to examine for each patch."
+   },
+   {
+    "key": "D",
+    "text": "Run the reviewer as a fresh claude -p invocation in a new session that receives only the diff and the review criteria."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A resumed session carries the generator's plan and justifications, so the reviewer is anchored to them; instructions in the prompt cannot remove context that is still in the conversation. An independent review instance with its own session sees the diff and criteria without the author's reasoning, which restores real scrutiny. The repository checkout still supplies the code context, so the token saving from resuming is not needed.",
+  "why_others_wrong": {
+   "C": "A better checklist is prompt-level; the reviewer still reads the generator's justifications and inherits its framing.",
+   "A": "A second reviewer resuming the same session shares the same anchoring context, so two approvals add little independence.",
+   "B": "Asking the model to ignore context it can see is prompt-only and unreliable; the reasoning remains in the session."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.6",
+   "https://code.claude.com/docs/en/headless"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "source-basis:guide",
+   "heuristic:independent-review",
+   "distractor:prompt-only-instead-of-programmatic",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.6-14",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A weekly dependency-audit job runs claude -p on an unattended runner. Requirements: it must never block waiting for a permission answer, it may use only Read and Bash, and a runaway session must not spend unbounded money or turns. Select TWO configuration choices that meet these requirements.",
+  "options": [
+   {
+    "key": "A",
+    "text": "Cap the run with --max-turns and --max-budget-usd so that a runaway session stops on its own."
+   },
+   {
+    "key": "B",
+    "text": "Tell Claude in the prompt to stop after ten tool calls and to never ask for permission."
+   },
+   {
+    "key": "C",
+    "text": "Pre-approve only Read and Bash with --allowedTools and use a locked-down permission mode such as dontAsk."
+   },
+   {
+    "key": "D",
+    "text": "Run in bypassPermissions mode so that the job cannot be stalled by any permission decision."
+   },
+   {
+    "key": "E",
+    "text": "Start the job in a pseudo-terminal and pipe a stream of yes answers into it for any prompt."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "Pre-approving exactly the needed tools with a locked-down permission mode prevents prompts without granting extra capability, and --max-turns plus --max-budget-usd are mechanical limits on length and spend. Prompt statements, blanket bypass and auto-answering prompts do not satisfy the least-privilege or hard-cap requirements.",
+  "why_others_wrong": {
+   "E": "Auto-approving every prompt grants any requested tool, contradicting the Read and Bash only requirement.",
+   "D": "bypassPermissions removes permission checks entirely, which is far broader than Read and Bash.",
+   "B": "A prompt-level limit is probabilistic; it neither enforces a turn cap nor changes permissions."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/headless",
+   "https://code.claude.com/docs/en/cli-reference",
+   "https://code.claude.com/docs/en/permission-modes"
+  ],
+  "tags": [
+   "heuristic:programmatic-over-prompt",
+   "distractor:over-broad-fix",
+   "distractor:prompt-only-instead-of-programmatic"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.4-12",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Your team is renaming the type AccountRef to CustomerRef everywhere. It appears in 40 files; the mapping is strictly one-to-one, no signatures or behavior change, the code is statically typed so the compiler flags every missed usage, and 900 tests run in 3 minutes. A developer wants to begin in plan mode because the change touches 40 files. There is no design question to settle. What is the most effective approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have Claude interview the developer about naming and migration edge cases before starting the rename."
+   },
+   {
+    "key": "B",
+    "text": "Split the rename into five separate plan-mode sessions of eight files each, with a review gate after each."
+   },
+   {
+    "key": "C",
+    "text": "Start in plan mode and use Explore to build a full inventory of every usage before any edit is allowed."
+   },
+   {
+    "key": "D",
+    "text": "Use direct execution for the rename, then run the compiler and the tests and let Claude fix what they flag."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "File count alone does not decide plan versus direct. Plan mode pays off when there are multiple valid approaches, architectural implications or unclear scope; here the mapping is mechanical, scope is checkable by the compiler, and tests give fast verification, so direct execution with test-driven verification is proportionate. This is distinct from an open-ended library migration where the approach itself must be chosen.",
+  "why_others_wrong": {
+   "C": "The compiler already reveals every usage; an inventory and approval gate adds cost to resolve a question that does not exist.",
+   "A": "Interviewing helps when requirements are unclear; here they are fully specified by the one-to-one mapping.",
+   "B": "Five plan sessions multiply approvals for a change with no approach decision and fragment a single mechanical rename."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/permission-modes",
+   "exam-guide: Task Statement 3.4"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:proportionate-first-step",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-12",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Developers complain that every Claude Code session starts with about 14,000 tokens of instructions loaded from a 900-line CLAUDE.md, most of it irrelevant to the task at hand. A teammate proposes splitting it into six topic files pulled into the root CLAUDE.md with @import lines, and a first trial that did this shows the same token count at session start. The goal is to cut what loads at the start of a session. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move area-specific content into .claude/rules/ files with paths globs, and long procedures into skills that load on demand."
+   },
+   {
+    "key": "B",
+    "text": "Keep the six imports, since imported files are resolved lazily and only enter context when a related topic comes up during the session."
+   },
+   {
+    "key": "C",
+    "text": "Move the six topic files into each developer's ~/.claude directory and import them from there, so that the repository's CLAUDE.md file stays small."
+   },
+   {
+    "key": "D",
+    "text": "Trim the root file to under 200 lines and make each of the six imported files smaller so that the combined total of loaded text drops."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "@import organizes content but does not reduce context cost, because imported files are still loaded with the file that imports them; the trial's unchanged count confirms it. To reduce start-of-session context, content must move to mechanisms that load conditionally: path-scoped rules load when matching files are used, and skills load when invoked.",
+  "why_others_wrong": {
+   "D": "Shrinking every file is a content-cutting exercise that discards rules instead of deferring their loading.",
+   "B": "Imports are not lazy; the unchanged token count in the trial contradicts this.",
+   "C": "User-level files are also loaded at launch, and moving them removes the shared team copy while saving nothing."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:proportionate-first-step",
+   "distractor:right-tool-wrong-layer",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.1-13",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two developers on the same repository get different test-file naming from Claude Code for the same request. You confirmed that both clones have an identical, committed project CLAUDE.md and the same .claude/rules/ files, and strengthening the naming sentence in the project CLAUDE.md did not remove the difference. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delete the .claude/rules/ directory so that the project CLAUDE.md is the only source of conventions for every session."
+   },
+   {
+    "key": "B",
+    "text": "Have both developers reinstall Claude Code and clear their settings so the sessions start from the same defaults."
+   },
+   {
+    "key": "C",
+    "text": "Inspect which memory files each session has loaded and compare their contents, including personal user-level and local files."
+   },
+   {
+    "key": "D",
+    "text": "Rewrite the naming rule with the word MUST in capitals and repeat it at the top of each rules file so that it carries more weight with the model."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The committed files are identical, so the difference must come from something that is not shared: a personal user-level file, a gitignored local file, or a different set of loaded memory files. Verifying what each session actually loaded and then reading those files finds the divergent source. Rewording the shared files has already been shown not to help. Current docs note: /memory opens and edits memory files, while /context all lists the loaded memory files.",
+  "why_others_wrong": {
+   "B": "Reinstalling touches neither the project nor the user memory files, which are the likely sources of the difference.",
+   "D": "Emphasis is another prompt-level tweak to a file that was already identical and did not explain the divergence.",
+   "A": "Removing shared rules reduces project guidance and still would not reveal a personal or local file overriding the behavior."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/commands"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "heuristic:root-cause-before-fix",
+   "distractor:valid-but-not-first",
+   "guide-docs-gap"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.2-11",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A 12-person team wants a /fix-issue command that every developer gets automatically after cloning the repository. It is a single prompt template that takes an issue number, needs no supporting files and needs no isolated context. A teammate says slash commands are outdated and suggests keeping it personal and sharing the text in chat. Which approach delivers the team-wide requirement most directly?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Post the command text in team chat and ask each developer to create a personal skill with a different name."
+   },
+   {
+    "key": "B",
+    "text": "Describe the fix-issue steps in a paragraph of the project CLAUDE.md and ask developers to type them as needed."
+   },
+   {
+    "key": "C",
+    "text": "Document the file in the README so each developer saves it in their own personal commands directory."
+   },
+   {
+    "key": "D",
+    "text": "Commit the command file under .claude/commands/ in the repository so that cloning the repo makes it available."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Project-scoped commands in .claude/commands/ are version-controlled and available to everyone who clones the repository; personal commands are per-user. For a single template with no supporting files or fork isolation, a command file is sufficient. Current docs note: commands and skills are merged and both work; a skill directory is the choice only when supporting files or frontmatter such as context: fork are needed.",
+  "why_others_wrong": {
+   "C": "Personal-directory commands exist only on each machine, so availability depends on every developer copying the file.",
+   "B": "CLAUDE.md is always-loaded context, not an invokable command, and it asks developers to retype steps.",
+   "A": "Personal skills are per-user and manually distributed, so the team gets drifting copies instead of one shared definition."
+  },
+  "difficulty": 2,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "heuristic:match-scope-to-audience",
+   "distractor:wrong-scope",
+   "distractor:shifts-burden-to-humans"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.3-11",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A frontend monorepo needs three pieces of guidance placed correctly. (1) Conventions for *.test.tsx files, which sit in about 30 different directories, must apply whenever Claude edits any test and should not load otherwise. (2) A 20-step release-notes procedure is used twice a month and is invoked deliberately. (3) 'TypeScript strict mode and no default exports' applies to all work. Which placement fits all three?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A .claude/rules file with a **/*.test.tsx paths glob for (1), a skill for (2), and the root CLAUDE.md for (3)."
+   },
+   {
+    "key": "B",
+    "text": "A skill for (1), a rule with a paths glob for (2), and the root CLAUDE.md for (3) so each loads on demand."
+   },
+   {
+    "key": "C",
+    "text": "A CLAUDE.md in each of the 30 directories containing tests for (1), a skill for (2), and the root CLAUDE.md for (3)."
+   },
+   {
+    "key": "D",
+    "text": "Put all three in the root CLAUDE.md, since one file is the simplest thing for the team to maintain and review in pull requests."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Test conventions scattered across directories and needed automatically whenever matching files are touched belong in a path-scoped rule with a glob. A long procedure invoked on demand belongs in a skill so it is not always loaded, and a universal convention belongs in the always-loaded CLAUDE.md.",
+  "why_others_wrong": {
+   "D": "Loads the long procedure and the test conventions in every session, wasting context where they are not needed.",
+   "C": "Thirty directory-level files duplicate the conventions and miss test files in directories that have none.",
+   "B": "Swaps the mechanisms: a skill is invoked deliberately so it will not auto-apply to tests, and a path rule cannot be invoked as a procedure."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "https://code.claude.com/docs/en/memory",
+   "https://code.claude.com/docs/en/skills"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "heuristic:match-scope-to-audience",
+   "distractor:right-tool-wrong-layer",
+   "distractor:over-engineered"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-11",
+  "source": "original",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI review produced five findings to fix: (1) rename the API field userId to accountId, (2) update the serializer that emits that field, and (3) to (5) fix typos in three unrelated docstrings in different modules. Findings 1 and 2 depend on each other; 3 to 5 touch nothing else. Which way of handing these to Claude Code is the most effective?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Send all five one after another, in separate messages, so that each fix is verified before the next."
+   },
+   {
+    "key": "B",
+    "text": "Send all five findings in one message so that Claude has the complete picture before changing anything."
+   },
+   {
+    "key": "C",
+    "text": "Send findings 3, 4 and 5 together in one message, and handle findings 1 and 2 one after the other."
+   },
+   {
+    "key": "D",
+    "text": "Send findings 1 and 2 together in one message, and handle each of findings 3, 4 and 5 sequentially."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Interacting problems should be given in a single message so Claude can design one consistent fix, whereas independent problems are best handled sequentially so each stays focused and verifiable. The field rename and serializer interact; the three docstring fixes do not. Splitting the interacting pair risks a rename that breaks the serializer.",
+  "why_others_wrong": {
+   "B": "Bundling independent typo fixes with the coupled pair dilutes focus without any consistency benefit.",
+   "A": "Sequential handling of the coupled pair risks an inconsistent intermediate state between rename and serializer.",
+   "C": "Inverts the rule: it splits the interacting pair and bundles the independent ones."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5"
+  ],
+  "tags": [
+   "source-basis:guide",
+   "style:tie-breaker",
+   "heuristic:match-technique-to-problem",
+   "distractor:right-tool-wrong-layer"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-12",
+  "source": "original",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You gave Claude Code three input/output examples for a normalize_dates function, all with well-formed ISO dates. Its output is inconsistent on an empty list and on locale strings such as '03/04/2025' in a day-first locale. You added two more well-formed examples, and the inconsistency on those inputs remains. What is the most effective next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch to plan mode so that Claude lists possible edge cases before the function is written again."
+   },
+   {
+    "key": "B",
+    "text": "Add input/output examples, or a failing test, for the empty list and for the day-first locale case."
+   },
+   {
+    "key": "C",
+    "text": "Add a prose paragraph describing in general terms how unusual or ambiguous inputs ought to be treated."
+   },
+   {
+    "key": "D",
+    "text": "Add five more well-formed ISO examples so that the overall pattern of the function is reinforced further."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Concrete input/output pairs communicate the exact expected behavior; the examples given so far covered only the happy path, so the observed variation is exactly where no example exists. Adding examples or tests for the empty list and the locale case closes that gap, and a failing test additionally lets Claude iterate against a concrete check.",
+  "why_others_wrong": {
+   "C": "General prose is what the examples were meant to replace and leaves the interpretation of each odd input ambiguous.",
+   "D": "More happy-path examples repeat the information already given and say nothing about the failing inputs.",
+   "A": "Plan mode helps with choosing among approaches; here the expected outputs for specific inputs are what is missing."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5"
+  ],
+  "tags": [
+   "style:fix-ladder",
+   "source-basis:guide",
+   "heuristic:concrete-examples-over-prose",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "D3-3.5-13",
+  "source": "original",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer must build idempotent retry handling for payment webhooks but has never worked in this area. Claude's first draft handled only the plain retry, and the developer cannot yet say what other failures matter, so writing input/output examples or a test suite up front is not possible. Which technique is the most effective at this point?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Write a complete test suite for the retry handler first and have Claude iterate on it until all tests pass."
+   },
+   {
+    "key": "B",
+    "text": "Write three input/output examples of retry behavior and ask Claude to match them in its next draft."
+   },
+   {
+    "key": "C",
+    "text": "Have Claude interview the developer, raising failure modes such as duplicates and partial failures, before it implements."
+   },
+   {
+    "key": "D",
+    "text": "Start plan mode and ask Claude to choose the architecture and propose a design before any further code is written for the handler."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The deciding constraint is that the developer does not yet know the requirements, so examples and tests have nothing to encode. The interview pattern has Claude ask questions that surface considerations the developer has not anticipated, after which concrete examples or tests can be written from the answers.",
+  "why_others_wrong": {
+   "B": "Examples require the developer to know the expected behavior for cases they cannot yet enumerate.",
+   "A": "Tests also encode requirements the developer does not have; this is a sound later step, not the first.",
+   "D": "Plan mode chooses among approaches but does not draw out unknown requirements from the developer."
+  },
+  "difficulty": 3,
+  "doc_refs": [
+   "exam-guide: Task Statement 3.5"
+  ],
+  "tags": [
+   "style:tie-breaker",
+   "source-basis:guide",
+   "heuristic:match-technique-to-problem",
+   "distractor:valid-but-not-first"
+  ],
+  "shuffled": true
+ }
+]
