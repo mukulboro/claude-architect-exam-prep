@@ -1,6 +1,6 @@
 # CCAR-F Prep
 
-**A free, self-hosted study platform for the Claude Certified Architect – Foundations exam.** 485 original scenario-based questions, a timed mock exam with a separate hard bank, flashcards with spaced repetition, study notes, labs and a cheat sheet. Single user, no login, one command to run.
+**A free, self-hosted study platform for the Claude Certified Architect – Foundations exam.** 485 original scenario-based questions plus a 60-question Medium bank from a third-party practice set, a timed mock exam with a separate hard bank, flashcards with spaced repetition, study notes, labs and a cheat sheet. Single user, no login, one command to run.
 
 > ### Passed with 938 / 1000
 > The author passed the real exam with a score of **938 out of 1,000** (pass mark 720), using this platform as their **only** practice material.
@@ -8,7 +8,7 @@
 >
 > That is one person's result, not a guarantee. See [How far to trust the content](#how-far-to-trust-the-content).
 
-> **Not affiliated with or endorsed by Anthropic.** This repo contains **no real or leaked exam content**. All questions are original, written from the public exam guide and official documentation. Please keep it that way (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+> **Not affiliated with or endorsed by Anthropic.** To our knowledge this repo contains **no real or leaked exam content**. Apart from the clearly labelled third-party Medium bank, all questions are original, written from the public exam guide and official documentation. Please keep it that way (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Quickstart
 
@@ -25,7 +25,7 @@ Your progress is stored in the Docker volume `ccarf_data` and survives restarts.
 | Feature | What it does |
 |---|---|
 | **Practice** | 485 questions. Filter by domain, task, scenario, difficulty, style, missed, flagged or weak. Confidence rating, an explanation, why each wrong option is wrong, and a rule-out mode |
-| **Mock exam** | 60 items, 120-minute timer, 4 of 6 scenarios, blueprint-weighted (27/18/20/20/15%), flagging, navigator, no feedback until the end, pause and resume, and a score report with per-domain % and every miss. **Standard**, **Hard** (a separate 120-question bank written in the reported style of the real exam) or an optional local **Medium** bank |
+| **Mock exam** | 60 items, 120-minute timer, 4 of 6 scenarios, blueprint-weighted (27/18/20/20/15%), flagging, navigator, no feedback until the end, pause and resume, and a score report with per-domain % and every miss. **Standard**, **Hard** (a separate 120-question bank written in the reported style of the real exam) or **Medium** (60 questions, see below) |
 | **Weak-spot engine** | Queues missed and low-confidence questions and due flashcards |
 | **Flashcards** | 186 cards with SM-2 spaced repetition |
 | **Syllabus** | All 30 task statements with status, notes and linked practice |
@@ -49,7 +49,9 @@ Light and dark themes, WCAG-AA contrast, keyboard-first, usable on a phone.
 
 ## How far to trust the content
 
-- Questions are original, written from the official exam guide's 30 task statements and the current official docs. Answer keys follow the **guide's wording**, which sometimes differs from current docs (for example the subagent tool `Task` vs `Agent`). Explanations carry the docs caveat.
+- **The Medium bank (`content/questions/medium/`, ids `M-*`) is not original to this repo.** It is 60 questions from a third-party practice set (`ccar-f-mock.pdf`) that the author found useful. Its author is unverified, and its keys and task-statement mapping were not checked by us the way the other banks were. Treat it as extra practice. If you are its author or rights holder and want it removed, open an issue.
+
+- The other questions are original, written from the official exam guide's 30 task statements and the current official docs. Answer keys follow the **guide's wording**, which sometimes differs from current docs (for example the subagent tool `Task` vs `Agent`). Explanations carry the docs caveat.
 - Keys were checked by independent AI reviewers that never saw the answers. They are the same model family that wrote the questions, so agreement shows a key is *unambiguous*, not that it matches the real exam.
 - **The standard bank is probably easier than the real exam.** The hard bank is closer to the reported style: every option is a real technique and the stem's details decide. About 19 of its 120 items are known to be debatable.
 - The simulated "scaled score" is `100 + 900 × raw%`, an approximation. The real scaling is unpublished. Aim for 75% or more on timed mocks.
@@ -84,13 +86,10 @@ Multi-response items use `type: "multi"`, 5 options, `select_count` 2 or 3, and 
 
 ## Optional local content
 
-Things deliberately **not** in this repo:
+Things deliberately **not** in this repo (the app works without them):
 
 - The official **exam guide PDF**. Download it from the Anthropic Partner Academy and save it as `content/exam-guide.pdf` to enable the embedded viewer on the Syllabus page.
 - The guide's **12 official sample questions**. If you create `content/questions/official.json` in the same schema (`"source": "official_sample"`), the app loads them.
-- A **medium** mock bank. Put your own questions in `content/questions/medium/*.json` (ids start with `M-`, tag `bank:medium`, same schema). That folder is gitignored, and the Medium mock option appears only when it has questions.
-
-The app works fully without all three.
 
 ## Repository layout
 

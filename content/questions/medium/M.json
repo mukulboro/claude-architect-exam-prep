@@ -1,0 +1,2637 @@
+[
+ {
+  "id": "M-1.1",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Audit logs show that 7% of refunds last month were issued against a customer ID that appeared in the user's own message but was not returned by get_customer. The agent's system prompt already says to verify identity first. Which change most reliably prevents this class of incident?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Expand the system prompt to explain the audit finding and state that any customer ID passed to process_refund must have been returned by get_customer earlier in the same conversation."
+   },
+   {
+    "key": "B",
+    "text": "Add four few-shot examples in which users volunteer a customer ID and the agent still calls get_customer first and then uses the ID that the tool returns."
+   },
+   {
+    "key": "C",
+    "text": "Track the customer ID returned by get_customer and intercept process_refund and lookup_order calls, rejecting any call whose ID differs and telling the agent to verify first."
+   },
+   {
+    "key": "D",
+    "text": "Force get_customer with tool_choice on the first turn of every conversation so that verification happens before any other tool call is made."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A programmatic gate gives the deterministic guarantee that financial operations require, and binding the ID to the value get_customer returned closes the gap that merely checking whether get_customer ran would leave.",
+  "why_others_wrong": {
+   "A": "A and B depend on probabilistic compliance, which has a non-zero failure rate.",
+   "B": "A and B depend on probabilistic compliance, which has a non-zero failure rate.",
+   "D": "D only controls the first turn: it does not bind later calls to the verified ID, and it fails when a conversation opens without an identifier."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.2",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "lookup_order returns the same isError response with the text 'Search failed' in two situations: the order service times out, and a valid search matches no orders. The agent retries both five times and then tells customers the system is down, even when the order simply does not exist. What is the best redesign?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Return a successful result with zero matches when the search ran, and return a transient, retryable error describing what was attempted when the service times out."
+   },
+   {
+    "key": "B",
+    "text": "Keep isError for both cases but give each a distinct message string, and add system prompt guidance listing which message strings mean retry and which mean stop retrying and tell the customer."
+   },
+   {
+    "key": "C",
+    "text": "Reduce the retry limit from five to one for every error type, so customers see a fallback message sooner and less time is spent on repeated calls to the service."
+   },
+   {
+    "key": "D",
+    "text": "Mark both situations as business errors with retriable false and a customer-friendly explanation, so the agent stops retrying and escalates the case to a human."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A valid empty result is a successful query with no matches, while a timeout is an access failure that needs a retry decision, so each must be reported differently with structured metadata.",
+  "why_others_wrong": {
+   "B": "B pushes interpretation of message strings into the prompt, which is fragile.",
+   "C": "C is a blunt cap that abandons transient failures that would have succeeded.",
+   "D": "D mislabels a timeout as a business error and treats a valid empty result as a failure, so real transient problems are not retried and valid empty results are escalated."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.3",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "get_customer returns three records for 'Maria Gonzalez'. The customer, visibly annoyed, writes: 'Just look me up, I do not have time for questions.' Escalation volume is already above target. What should the agent do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Select the record with the most recent order, since recency is a strong signal, and confirm the choice by reading that order back to the customer."
+   },
+   {
+    "key": "B",
+    "text": "Escalate to a human immediately, because multiple matches combined with a frustrated customer indicate a case beyond the agent's capability."
+   },
+   {
+    "key": "C",
+    "text": "Have the agent estimate its confidence for each candidate record and proceed with the highest one, escalating when confidence is below 7 out of 10."
+   },
+   {
+    "key": "D",
+    "text": "Acknowledge the frustration briefly and ask for one additional identifier, such as the email address or an order number, before any account action."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Multiple matches call for clarification with an additional identifier, not heuristic selection, and the agent can acknowledge frustration while still resolving the case.",
+  "why_others_wrong": {
+   "A": "A picks by recency, a heuristic that selects the wrong account some of the time and discloses another person's order details when wrong.",
+   "B": "B treats sentiment as a proxy for complexity, which it is not, and adds to escalation load.",
+   "C": "C relies on self-reported confidence, which is poorly calibrated."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.4",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Three MCP tools return dates in different forms (Unix seconds, ISO 8601 strings, and a numeric status code such as 2 for 'shipped'), and the agent occasionally misorders events and misreads status. Separately, policy requires human review for refunds above $500. Which hook design covers both needs?",
+  "options": [
+   {
+    "key": "A",
+    "text": "One PostToolUse hook that normalizes the formats and also checks the refund amount once process_refund returns, escalating to a human reviewer whenever the amount exceeds the $500 limit."
+   },
+   {
+    "key": "B",
+    "text": "A PostToolUse hook that converts timestamps and status codes to one format before the model sees them, plus a hook on outgoing process_refund calls that blocks amounts above $500 and escalates."
+   },
+   {
+    "key": "C",
+    "text": "A hook on outgoing calls that rewrites tool arguments into one date format, plus the $500 rule written into the process_refund tool description for the model to follow when it decides."
+   },
+   {
+    "key": "D",
+    "text": "System prompt sections that document every tool's date and status conventions and state the $500 limit, reviewed each month against the tools' actual behavior and output."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A PostToolUse hook transforms results before the model processes them, which fixes the format problem, and an interception hook on outgoing calls enforces the $500 limit before the refund executes.",
+  "why_others_wrong": {
+   "A": "A checks the amount only after process_refund has returned, so the refund has already been processed.",
+   "C": "C normalizes arguments rather than results, so the format problem persists, and leaves the policy in a description the model may not follow.",
+   "D": "D relies on probabilistic compliance for both needs."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.5",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "process_refund returns isError true with the text 'Refund rejected' both for a request outside the 30-day return window and for a payment gateway timeout. The agent retries both and then tells customers there is a technical problem. Which TWO changes fix this? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "For the policy violation, return retriable false with a customer-friendly explanation of the 30-day window that the agent can relay."
+   },
+   {
+    "key": "B",
+    "text": "Return the raw gateway status code and stack trace for every failure, so the agent can diagnose the cause on its own."
+   },
+   {
+    "key": "C",
+    "text": "For the gateway timeout, return error category transient with isRetryable true, so retries go to failures that can succeed."
+   },
+   {
+    "key": "D",
+    "text": "List the possible rejection strings and their meanings in the system prompt, so the agent can interpret the text of each error message."
+   },
+   {
+    "key": "E",
+    "text": "Lower the retry limit to one attempt for all errors, which reduces wasted calls without changing the tool's responses."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "C"
+  ],
+  "explanation": "A policy violation is a business error: non-retryable, paired with an explanation the agent can relay. A transient timeout is retryable, and the metadata tells the agent where retries are worth spending.",
+  "why_others_wrong": {
+   "B": "B exposes internals the agent cannot use.",
+   "D": "D moves interpretation into fragile prompt text instead of structured metadata.",
+   "E": "E is a blunt cap that still wastes an attempt on non-retryable errors and abandons transient failures too early."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.6",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A support agent runs a hard-coded sequence of get_customer, lookup_order, then process_refund on every request. About 40% of tickets are account-access problems with no order, and each new issue type needs another branch added to the sequence. What is the best direction?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Run a loop where Claude picks each next tool from accumulated results while stop_reason is tool_use, with identity verification kept as a programmatic prerequisite."
+   },
+   {
+    "key": "B",
+    "text": "Extend the decision tree with a branch for each new ticket type, so every category has a tested, predictable sequence of tool calls and nothing is left to model judgment."
+   },
+   {
+    "key": "C",
+    "text": "Keep the fixed sequence but add a classifier that skips steps when the ticket type indicates a step is not needed, so account-access tickets bypass the order lookup."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to produce the complete tool sequence in a single response, then execute that sequence step by step without returning to the model between the individual steps."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Model-driven decisions let Claude pick the next tool from accumulated results and adapt to ticket types that do not fit the sequence, while a programmatic prerequisite preserves the deterministic identity check.",
+  "why_others_wrong": {
+   "B": "B grows a brittle tree that needs a branch per new type.",
+   "C": "C is still a pre-configured sequence with extra logic.",
+   "D": "D removes the model from reasoning over intermediate results, so it cannot adapt when a tool returns something unexpected."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.7",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A session covers a damaged-item refund of $212.40 on order #A, an address change on order #B, and a missing loyalty credit. After the history was summarized at turn 20, the agent applied the refund amount to the loyalty credit discussion and mixed up the order numbers. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Raise the summarization threshold so the history is condensed later in the conversation, which reduces how often details are compressed into summary text."
+   },
+   {
+    "key": "B",
+    "text": "Instruct the summarizer to preserve all numbers and order IDs, and review a sample of summaries every week to catch details that were lost."
+   },
+   {
+    "key": "C",
+    "text": "Remove summarization and keep complete tool outputs for the whole session, so that no detail is lost as the conversation keeps growing longer."
+   },
+   {
+    "key": "D",
+    "text": "Keep a structured record per issue (order ID, amount, status) in a separate context layer sent with every prompt, outside the summarized history."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Transactional facts and per-issue data belong in a persistent structured layer included in each prompt outside the summarized history, so summarization cannot blur them.",
+  "why_others_wrong": {
+   "A": "A only delays the loss.",
+   "B": "B still relies on a prose summary to preserve number-to-order mappings.",
+   "C": "C lets tool outputs, which carry many irrelevant fields, consume tokens and does not scale."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.8",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The support agent has 18 tools covering support, billing analytics, and admin functions. Tool selection errors rose after the last two tools were added, even though every description is detailed. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep all 18 tools and extend each description with more example queries, edge cases, and boundary statements about similar tools."
+   },
+   {
+    "key": "B",
+    "text": "Give the agent the 4 or 5 tools that the support role needs, and move analytics and admin tools to agents with those roles."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to any so the model must call a tool on every turn rather than replying with conversational text."
+   },
+   {
+    "key": "D",
+    "text": "Merge the 18 tools into six broad tools that take an action parameter, which reduces the number of choices the model sees."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Too many tools (the guide contrasts 18 with 4 or 5) degrade selection by increasing decision complexity, so scoping tools to the role is the strongest lever.",
+  "why_others_wrong": {
+   "A": "A improves discrimination between similar tools but leaves the complexity in place.",
+   "C": "C forces a tool call on every turn, which does not improve which tool is chosen and prevents a final text reply.",
+   "D": "D creates generic tools, the opposite of the purpose-specific tools the guide recommends."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.9",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 1,
+  "task_statement": "1.4",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A customer reports a duplicate charge of $86.50 on order #5521 and an account lockout that only a human can clear. The human team cannot see the conversation transcript. Which TWO behaviors are correct? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Escalate the entire conversation immediately, because one of the two issues requires a human and the human team can handle both issues together."
+   },
+   {
+    "key": "B",
+    "text": "Investigate and resolve the refund, which is within the agent's authority, and reply with one message that covers both items."
+   },
+   {
+    "key": "C",
+    "text": "Paste the last 20 raw messages into the escalation note so that no detail from the conversation is lost for the human team."
+   },
+   {
+    "key": "D",
+    "text": "Resolve the lockout first, then ask the customer to resend the refund request as a separate message once the lockout is cleared."
+   },
+   {
+    "key": "E",
+    "text": "Escalate the lockout with a structured summary: customer ID, root cause analysis, refund amount, and recommended action."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "E"
+  ],
+  "explanation": "Multi-concern messages are decomposed and answered with one unified resolution, and an escalation for a human who lacks the transcript needs a structured handoff summary with customer ID, root cause analysis, amounts, and a recommended action.",
+  "why_others_wrong": {
+   "A": "A discards work within the agent's capability.",
+   "C": "C dumps unprocessed noise and leaves the analysis to the human.",
+   "D": "D forces the customer to repeat a request already made."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-1.10",
+  "source": "third_party_mock",
+  "scenario": "S1",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After a prompt update added the rule 'When a message mentions an account, follow the account verification workflow', the agent began calling get_customer for order questions such as 'my account shows order #4471 missing'. The tool descriptions are detailed and were not changed. What is the best next step?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add more example queries to the lookup_order description, since that tool is now being outcompeted by get_customer for order questions."
+   },
+   {
+    "key": "B",
+    "text": "Add five few-shot examples of order questions that mention the word account and are correctly routed to lookup_order."
+   },
+   {
+    "key": "C",
+    "text": "Reword the new rule around intent, such as verifying identity before account-changing operations, then re-test the ambiguous queries."
+   },
+   {
+    "key": "D",
+    "text": "Place a routing layer in front of the agent that picks the tool from the identifier pattern found in each incoming message."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "A keyword-sensitive instruction in the system prompt created an unintended tool association that overrides well-written descriptions, so the instruction itself must be reworded around intent and re-tested.",
+  "why_others_wrong": {
+   "A": "A and B add information that was not the cause, and B adds token overhead.",
+   "B": "A and B add information that was not the cause, and B adds token overhead.",
+   "D": "D adds a routing layer that bypasses the model's language understanding and is disproportionate to a wording problem."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.1",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Claude ignores the API conventions in packages/api for several developers. The conventions live in docs/api-standards.md, and the root CLAUDE.md mentions that path in plain text without importing it. What is the best diagnosis and fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Copy the full contents of docs/api-standards.md into the root CLAUDE.md so that every package in the repository receives the conventions."
+   },
+   {
+    "key": "B",
+    "text": "Ask each developer to add the conventions to their own ~/.claude/CLAUDE.md, where they will load in every session on that machine."
+   },
+   {
+    "key": "C",
+    "text": "Convert docs/api-standards.md into a skill, so the conventions are available whenever a developer works on the API package."
+   },
+   {
+    "key": "D",
+    "text": "Use /context to confirm which memory files are loaded, then add an @import for docs/api-standards.md to the CLAUDE.md in packages/api."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "/context lists the memory files that actually loaded (/memory lists and opens memory file locations), and an @import is the mechanism that pulls an external file into a package's CLAUDE.md, which loads when Claude works on files in packages/api.",
+  "why_others_wrong": {
+   "A": "A bloats the root file so every package gets standards it does not need.",
+   "B": "B puts shared standards in user-level files, which are not shared through version control.",
+   "C": "C uses an on-demand mechanism for standards that should apply to that package without anyone invoking them."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.2",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Storybook files named *.stories.tsx are spread across 30 component folders under packages/ui and apps/. They need conventions that no other file needs, and the team wants those tokens loaded only when such files are edited. What is the most maintainable setup?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a CLAUDE.md to each of the 30 folders that contain stories, each holding the same Storybook conventions, and keep the copies in sync as the rules change."
+   },
+   {
+    "key": "B",
+    "text": "Create a .claude/rules/ file whose paths field holds a glob such as **/*.stories.tsx, so the rules load when matching files are edited."
+   },
+   {
+    "key": "C",
+    "text": "Add a Storybook section to the root CLAUDE.md, so every session has the conventions available whenever they are needed."
+   },
+   {
+    "key": "D",
+    "text": "Create a skill with context fork that contains the conventions, and invoke it manually before editing any story file."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "A path-scoped rule with a glob loads when matching files are edited, regardless of directory, which also saves tokens.",
+  "why_others_wrong": {
+   "A": "A is directory-bound and needs 30 files to maintain.",
+   "C": "C loads the content in every session.",
+   "D": "D relies on manual invocation, which does not give automatic application by file path."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.3",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A /analyze-codebase skill dumps thousands of lines of exploration output into the main conversation, and one run edited a file during analysis. The team wants the skill to keep its output out of the main session and to be unable to modify files. Which frontmatter configuration achieves both?",
+  "options": [
+   {
+    "key": "A",
+    "text": "context: fork together with agent set to a read-only subagent type, such as Explore, so the forked run has no write tools."
+   },
+   {
+    "key": "B",
+    "text": "allowed-tools limited to Read, Grep, and Glob, which both restricts the tools and keeps the verbose output out of the main conversation."
+   },
+   {
+    "key": "C",
+    "text": "context: fork on its own, because an isolated context also prevents the skill from writing to files in the repository."
+   },
+   {
+    "key": "D",
+    "text": "An argument-hint describing the target directory, so that the skill examines a smaller part of the codebase on each run."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "context: fork runs the skill in a subagent whose output stays out of the main conversation, and the agent field picks that subagent's type, so a read-only type removes write tools.",
+  "why_others_wrong": {
+   "B": "B is wrong because allowed-tools only pre-approves the listed tools for the turn; per the docs it 'does not restrict which tools are available', and the output still lands in the main session.",
+   "C": "C isolates output, but the default general-purpose subagent keeps write tools.",
+   "D": "D prompts for parameters and neither isolates output nor restricts tools."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.4",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Three hours into mapping a 2,000-file legacy system, Claude starts answering with 'typical repository patterns' rather than naming the LegacyInvoiceBatcher class it found earlier. You must continue for several more hours across three more subsystems. What should you do?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Ask Claude to re-read the earlier files whenever a question touches them, so that its answers are grounded in the actual code again each time."
+   },
+   {
+    "key": "B",
+    "text": "Switch to a model with a larger context window, so that the session no longer degrades as it continues running for several more hours."
+   },
+   {
+    "key": "C",
+    "text": "Have Claude record key findings in a scratchpad file, delegate verbose probing to subagents, and run /compact as discovery output accumulates."
+   },
+   {
+    "key": "D",
+    "text": "Add a CLAUDE.md instruction telling Claude to cite specific classes instead of typical patterns whenever it answers questions about the system."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Context degradation, shown by generic 'typical patterns' replacing specifics, is countered by scratchpad files that persist key findings, subagents that isolate verbose exploration, and /compact when discovery output fills context.",
+  "why_others_wrong": {
+   "A": "A reloads files at high token cost and does not scale.",
+   "B": "B misreads the problem, since a larger window does not fix attention quality.",
+   "D": "D is an instruction that cannot restore specifics that are no longer being attended to."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.5",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Four tasks are queued: (1) fix a null-pointer error in one function with a clear stack trace, (2) migrate a date library across 45 files, (3) add a date-format check to one validator, and (4) choose between webhooks and polling for a new integration, where the two need different infrastructure. Which plan of action is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use plan mode for all four tasks, because the cost of planning is small compared with the cost of rework when a hidden dependency appears."
+   },
+   {
+    "key": "B",
+    "text": "Use direct execution for all four tasks and switch to plan mode only if tests begin to fail along the way."
+   },
+   {
+    "key": "C",
+    "text": "Use plan mode for tasks 1 and 2, and direct execution for tasks 3 and 4, since task 4 is a decision rather than a code change."
+   },
+   {
+    "key": "D",
+    "text": "Use plan mode for tasks 2 and 4, direct execution for tasks 1 and 3, and implement the migration directly once its plan is settled."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Plan mode suits architectural decisions and multi-file changes (tasks 2 and 4), and direct execution suits well-scoped fixes (tasks 1 and 3); combining planning for investigation with direct execution for implementation fits the migration.",
+  "why_others_wrong": {
+   "A": "A adds overhead to simple tasks.",
+   "B": "B defers planning for a migration whose complexity is already known.",
+   "C": "C reverses the logic: task 1 is a simple fix, and task 4 is exactly an architectural decision between approaches."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.6",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A migration script handles null values and timezone conversion inconsistently. Three prose descriptions of the desired behavior have produced three different results, and fixing the null handling changes how timezones are treated. Which TWO approaches are most effective? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Restate the prose requirements more emphatically in the next message, with the key rules written in capital letters and repeated twice."
+   },
+   {
+    "key": "B",
+    "text": "Report the null-handling problem now and the timezone problem in a later message, so each fix can be verified in isolation."
+   },
+   {
+    "key": "C",
+    "text": "Provide two or three concrete input and expected output examples, including one with a null value, to pin down the transformation."
+   },
+   {
+    "key": "D",
+    "text": "Ask Claude to implement the script fully first, then write tests afterward to confirm that the behavior is correct."
+   },
+   {
+    "key": "E",
+    "text": "Describe both problems together in one detailed message, because the fixes interact and need to be reasoned about at once."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "E"
+  ],
+  "explanation": "Concrete input and output examples, including a null case, resolve prose that is interpreted inconsistently, and interacting issues are best described together in one message.",
+  "why_others_wrong": {
+   "A": "A repeats the prose that already failed.",
+   "B": "B isolates fixes that interact.",
+   "D": "D inverts test-driven iteration, which writes tests first and iterates on failures."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.7",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "single",
+  "select_count": 1,
+  "stem": "On Monday you built a named session, payments-investigation, analyzing 40 files. By Wednesday, teammates merged changes touching 3 of those files. You need to continue the investigation. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resume payments-investigation and continue directly, since the session retained everything it learned about the 40 files."
+   },
+   {
+    "key": "B",
+    "text": "Start a new session without notes, so that no stale tool results can influence the analysis going forward."
+   },
+   {
+    "key": "C",
+    "text": "Resume with --resume payments-investigation and tell Claude which 3 files changed, so it re-analyzes those without re-exploring the rest."
+   },
+   {
+    "key": "D",
+    "text": "Start a fresh session with a structured summary of the earlier findings, then re-explore all 40 files to refresh the picture."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Most of the prior context is still valid (37 of 40 files unchanged), so resuming the named session and reporting the changed files supports targeted re-analysis.",
+  "why_others_wrong": {
+   "A": "A ignores the stale results for the 3 changed files.",
+   "B": "B discards valid work.",
+   "D": "D is the right pattern when most prior tool results are stale, not when only a few are, and it wastes effort on re-exploration."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.8",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A 900-line root CLAUDE.md in a monorepo with six packages mixes testing, API, and deployment standards. Each package's maintainers want to receive only the standards relevant to their package. Which TWO steps best restructure it? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move package-specific standards into .claude/rules/ files with a paths field scoped to each package, such as packages/api/**."
+   },
+   {
+    "key": "B",
+    "text": "Move each package's standards into the maintainers' ~/.claude/CLAUDE.md files, so that each person loads their own set."
+   },
+   {
+    "key": "C",
+    "text": "Keep one file but add headers per package, and rely on Claude to infer which section applies to the current work."
+   },
+   {
+    "key": "D",
+    "text": "Keep only the universal standards that every package needs in the root CLAUDE.md, trimmed to a short, focused file."
+   },
+   {
+    "key": "E",
+    "text": "Move all standards into skills, which Claude then loads for every session in the repository without being asked."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "D"
+  ],
+  "explanation": "Path-scoped rules load only when Claude works on matching files, so each package receives only its own standards, and the root CLAUDE.md keeps the universal content every session needs (the docs target under 200 lines).",
+  "why_others_wrong": {
+   "B": "B uses user-level files, which are not shared through version control.",
+   "C": "C relies on inference rather than explicit loading.",
+   "E": "E misuses skills, which are invoked on demand rather than loaded for every session. Note that rules without a paths field load unconditionally, and @imports load with the file that imports them, so neither reduces context cost on its own."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.9",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 5,
+  "task_statement": "5.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A coordinator and four subagents spent 90 minutes mapping a codebase before the host process crashed. Rerunning from scratch is too costly, and the subagents share no memory between invocations. Which design lets the work resume?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Each agent exports its state to a known location, and on restart the coordinator loads a manifest and injects that state into agent prompts."
+   },
+   {
+    "key": "B",
+    "text": "Rerun only the coordinator and rely on each subagent to remember what it analyzed before the crash, so completed work is not repeated and only unfinished parts run again."
+   },
+   {
+    "key": "C",
+    "text": "Store every subagent's raw conversation transcript and replay all of them into the coordinator's context when the system restarts after a crash."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator save its final synthesis at the end of the run, and restart from that file if a failure occurs."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Structured state exported to a known location and a manifest loaded on resume let the coordinator inject state into agent prompts.",
+  "why_others_wrong": {
+   "B": "B assumes subagents keep memory between invocations, which they do not.",
+   "C": "C replays bulky transcripts, which wastes context.",
+   "D": "D saves only the end result, so a crash mid-run still loses 90 minutes of intermediate work."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-2.10",
+  "source": "third_party_mock",
+  "scenario": "S2",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A 600-line CLAUDE.md includes universal code standards and a 120-line release checklist that matters only when cutting a release and needs the version number as input. The file is expensive to load in every session. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move both the standards and the checklist into skills, so that nothing loads at the start of a session."
+   },
+   {
+    "key": "B",
+    "text": "Move the checklist into a skill with an argument-hint for the version, and keep the universal standards in CLAUDE.md."
+   },
+   {
+    "key": "C",
+    "text": "Move the checklist to ~/.claude/commands/ so that it is out of the repository's CLAUDE.md and out of every session."
+   },
+   {
+    "key": "D",
+    "text": "Split the checklist into .claude/rules/ files without a paths field, so that each file is small and focused on one step."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Skills are on-demand for task-specific workflows, with argument-hint prompting for the version, while universal standards belong in the always-loaded CLAUDE.md.",
+  "why_others_wrong": {
+   "A": "A removes universal standards from always-loaded context.",
+   "C": "C makes the checklist personal, so teammates do not get it.",
+   "D": "D keeps unscoped rules, which do not load conditionally because they have no paths field."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.1",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A coordinator sends every query through search, document analysis, synthesis, and report generation. A simple question about a company's founding year takes 90 seconds and four subagent calls, while broad topic requests do benefit from the full pipeline. What change is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Cache the results of previous queries and return cached answers when similar queries arrive in the future."
+   },
+   {
+    "key": "B",
+    "text": "Have the coordinator analyze each query's requirements and choose which subagents to invoke, using the full pipeline for broad topics."
+   },
+   {
+    "key": "C",
+    "text": "Give the synthesis agent web search tools so that it can answer simple questions on its own without invoking the other agents in the pipeline each time."
+   },
+   {
+    "key": "D",
+    "text": "Add a keyword filter in front of the coordinator that routes questions beginning with 'when' or 'who' to the search agent alone."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The coordinator should analyze the query and dynamically select which subagents to invoke instead of running the full pipeline each time.",
+  "why_others_wrong": {
+   "A": "A treats the symptom for repeat queries only.",
+   "C": "C over-provisions the synthesis agent with tools outside its role.",
+   "D": "D substitutes a brittle keyword heuristic for the coordinator's judgment."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.2",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In staging, a coordinator answers research questions by itself without delegating. In another configuration where delegation works, three independent subtopic searches run one per turn and take three times as long as expected. What changes fix both problems?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add the Agent tool to each subagent's allowedTools, and give the coordinator a system prompt instruction to delegate more often and to wait for each result."
+   },
+   {
+    "key": "B",
+    "text": "Raise the coordinator's token limit, and run each subtopic search in a separate session started in parallel by the user."
+   },
+   {
+    "key": "C",
+    "text": "Include the Agent tool in the coordinator's allowedTools, and spawn one subagent per turn so each result is available before the next starts."
+   },
+   {
+    "key": "D",
+    "text": "Include the Agent tool in the coordinator's allowedTools, and have it emit multiple Agent tool calls in a single response for independent subtopics."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "The coordinator needs the Agent tool (named Task before Claude Code v2.1.63, and still listed as Task in the system:init tools list) in its allowedTools to spawn subagents, and parallel spawning is done by emitting multiple Agent calls in a single response.",
+  "why_others_wrong": {
+   "A": "A grants the tool to the wrong agents.",
+   "B": "B splits work across sessions manually and does not address the coordinator configuration.",
+   "C": "C keeps sequential spawning, which is what causes the latency."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.3",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The document analysis subagent has 15 tools. Logs show it fetching arbitrary social media pages with a generic fetch_url tool and occasionally calling the report formatter. Which change gives the largest reliability gain?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a line to its system prompt telling it to fetch documents that are relevant to the research question."
+   },
+   {
+    "key": "B",
+    "text": "Set tool_choice to any so that the subagent must call a tool, which keeps it from drifting into other behavior."
+   },
+   {
+    "key": "C",
+    "text": "Restrict it to the 4 or 5 tools its role needs, replacing fetch_url with a load_document tool that validates document URLs."
+   },
+   {
+    "key": "D",
+    "text": "Add five few-shot examples of correct fetches so that it learns which kinds of URLs should be loaded."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Restricting a subagent to role-relevant tools and replacing a generic tool with a constrained one removes the opportunity for misuse.",
+  "why_others_wrong": {
+   "A": "A and D depend on probabilistic behavior and keep the misuse path open.",
+   "D": "A and D depend on probabilistic behavior and keep the misuse path open.",
+   "B": "B forces a tool call but does not constrain which tool is called."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.4",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "One of five research sources stays unavailable after the subagent's local retries on timeouts. The other four produce useful findings. How should the system finish the run?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Proceed with partial results and structured error context, and have the synthesis annotate which findings are well supported and which topics have gaps."
+   },
+   {
+    "key": "B",
+    "text": "Terminate the workflow and restart the entire run once all five sources are available again, so that every report is built from complete data on every topic."
+   },
+   {
+    "key": "C",
+    "text": "Omit any mention of the missing source, so the final report reads as complete and avoids confusing readers with caveats."
+   },
+   {
+    "key": "D",
+    "text": "Add a general disclaimer to each report stating that some sources may have been unavailable during research."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Structured error context lets the coordinator proceed with partial results, and coverage annotations show which findings are well supported and where gaps remain.",
+  "why_others_wrong": {
+   "B": "B terminates the whole workflow on a single failure.",
+   "C": "C hides the gap and risks misleading readers.",
+   "D": "D is a generic note that gives no information about which topics are affected."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.5",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.3",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The synthesis subagent produces fluent summaries but cites no sources and misses findings from the search and analysis subagents, because the coordinator invokes it with only the research topic. Which TWO changes fix this? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rely on the synthesis subagent inheriting the coordinator's conversation history, and enable that through its tool configuration."
+   },
+   {
+    "key": "B",
+    "text": "Include the complete findings from the prior agents directly in the synthesis subagent's prompt."
+   },
+   {
+    "key": "C",
+    "text": "Pass findings as structured data that separates content from metadata such as source URLs, document names, and page numbers."
+   },
+   {
+    "key": "D",
+    "text": "Store the previous findings in the synthesis AgentDefinition system prompt, so they exist when the subagent starts."
+   },
+   {
+    "key": "E",
+    "text": "Replace the coordinator's goal-level instructions with a detailed step-by-step script for the synthesis subagent to follow."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "C"
+  ],
+  "explanation": "Subagents do not inherit the coordinator's context, so complete prior findings must be in the prompt, and structured data that separates content from metadata preserves attribution.",
+  "why_others_wrong": {
+   "A": "A assumes inheritance that does not exist.",
+   "D": "D fixes static content into the definition, which cannot carry findings from the current run.",
+   "E": "E replaces goal-level guidance with procedure, which reduces adaptability."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.6",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 5,
+  "task_statement": "5.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Two credible sources report AI adoption among firms: 38% from a 2023 survey of 1,200 firms, and 52% from a 2025 industry panel. The synthesis agent reported 52% and omitted the other figure, and a reviewer flagged the report as ignoring conflicting evidence. What is the best design?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Prefer the most recent figure and drop the older one, since newer data is more likely to be accurate and the report then stays short and clear."
+   },
+   {
+    "key": "B",
+    "text": "Report the average of the two figures, with a note explaining that the underlying sources differ in their methods and in the year of collection."
+   },
+   {
+    "key": "C",
+    "text": "Require dates and methodology in the claims, then present both values with attribution so readers can interpret the difference."
+   },
+   {
+    "key": "D",
+    "text": "Remove statistics that conflict from the report and keep only the figures that several sources agree on, so the report reads as consistent."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Conflicting statistics should be annotated with source attribution instead of arbitrarily selected, and dates and methodology prevent a temporal difference from being read as a contradiction.",
+  "why_others_wrong": {
+   "A": "A picks one value arbitrarily.",
+   "B": "B invents a figure that neither source reports.",
+   "D": "D drops information that readers need."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.7",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The search wrapper returns an empty list when the provider answers HTTP 429, and the coordinator then reports that no research exists on the topic. Which change corrects the behavior?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Keep returning an empty list for the 429 case but write the status to a log file so that the team can review the failures later."
+   },
+   {
+    "key": "B",
+    "text": "Return a transient, retryable error with what was attempted and any partial results, and keep an empty success for queries that ran and found nothing."
+   },
+   {
+    "key": "C",
+    "text": "Raise an exception from the wrapper that propagates to the top-level handler and ends the whole research run immediately, so that the failure is visible to everyone."
+   },
+   {
+    "key": "D",
+    "text": "Retry five times inside the wrapper and return an empty list if all attempts fail, which keeps the wrapper's interface simple for the coordinator."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "An access failure such as a rate limit must be distinguishable from a valid empty result, and a transient, retryable error with partial results lets the coordinator decide what to do.",
+  "why_others_wrong": {
+   "A": "A suppresses the error as success.",
+   "C": "C terminates everything on one failure.",
+   "D": "D hides the failure behind an empty success after retries."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.8",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "About 20% of final reports omit an aspect of the topic. Subagents run correctly, and the coordinator's initial decomposition is usually reasonable but sometimes misses a branch. Which design best raises coverage?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the synthesis agent list gaps in an appendix so that readers know what was not covered by the research and can follow up themselves."
+   },
+   {
+    "key": "B",
+    "text": "Run every subagent twice on each query and merge the results, which improves coverage through repeated sampling of the same sources."
+   },
+   {
+    "key": "C",
+    "text": "Widen the search agent's first pass with more queries and broader terms, without changing how the coordinator decomposes the topic."
+   },
+   {
+    "key": "D",
+    "text": "Have the coordinator check the synthesis for gaps, re-delegate targeted queries, and re-invoke synthesis until coverage is sufficient."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "An iterative refinement loop, where the coordinator evaluates gaps and re-delegates targeted queries until coverage suffices, addresses the missed branch.",
+  "why_others_wrong": {
+   "A": "A reports the gap without filling it.",
+   "B": "B doubles cost without targeting the gap.",
+   "C": "C improves one agent's breadth but not the coordinator's decomposition."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.9",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 2,
+  "task_statement": "2.1",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The coordinator confuses analyze_content (used on web pages) and analyze_document (used on PDFs and reports); both carry near-identical descriptions, and the second handles extraction, summarization, and verification. Which TWO changes best reduce misrouting? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Merge both tools into one analyze tool that decides internally which kind of input it has received and what to do with it."
+   },
+   {
+    "key": "B",
+    "text": "Prefix both descriptions with IMPORTANT and add a sentence urging careful tool selection whenever the request is ambiguous."
+   },
+   {
+    "key": "C",
+    "text": "Add a system prompt rule that sends any request containing the word web to analyze_content, and every other request to analyze_document."
+   },
+   {
+    "key": "D",
+    "text": "Rename analyze_content to extract_web_results and give it a description specific to web content, inputs, and outputs."
+   },
+   {
+    "key": "E",
+    "text": "Split analyze_document into purpose-specific tools such as extract_data_points and verify_claim_against_source with defined contracts."
+   }
+  ],
+  "answer_keys": [
+   "D",
+   "E"
+  ],
+  "explanation": "Renaming to remove functional overlap and splitting a generic tool into purpose-specific ones with defined contracts remove the ambiguity.",
+  "why_others_wrong": {
+   "A": "A consolidates into a generic tool.",
+   "B": "B adds emphasis without discrimination.",
+   "C": "C adds a keyword-sensitive instruction that creates unintended tool associations."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-3.10",
+  "source": "third_party_mock",
+  "scenario": "S3",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Three search subagents return results in which 70% of sources overlap, which inflates cost and latency. Their prompts each say to research the topic thoroughly. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Have the coordinator assign each subagent a distinct subtopic or source type before delegation."
+   },
+   {
+    "key": "B",
+    "text": "Keep the assignments as they are and remove duplicates in the synthesis step, once all results have arrived."
+   },
+   {
+    "key": "C",
+    "text": "Run the three subagents one after another, so that later ones can see what the earlier ones have found."
+   },
+   {
+    "key": "D",
+    "text": "Tell each subagent to avoid sources that another subagent might also be using for the same topic."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Partitioning scope by distinct subtopic or source type minimizes duplication.",
+  "why_others_wrong": {
+   "B": "B pays for the duplication and removes it afterward.",
+   "C": "C adds latency and still leaves each agent's scope undefined.",
+   "D": "D asks for coordination that isolated subagents cannot perform, since they cannot see one another's sources."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.1",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You must find every consumer of legacyAuth.verify. Two wrapper modules re-export it as checkAuth and assertSession, and many callers use those names. Which approach finds all consumers with the least wasted effort?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Read the wrapper modules to list every exported name, then Grep for each name across the codebase."
+   },
+   {
+    "key": "B",
+    "text": "Grep for legacyAuth.verify alone, since the wrappers re-export the same function under the same behavior."
+   },
+   {
+    "key": "C",
+    "text": "Glob for files with auth in their names and Read each one, looking for calls to the function."
+   },
+   {
+    "key": "D",
+    "text": "Read every source file up front, so that the complete picture is available before any searching begins."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Tracing usage across wrapper modules means identifying all exported names first, then searching for each name with Grep.",
+  "why_others_wrong": {
+   "B": "B misses callers that use the re-exported names.",
+   "C": "C searches by file name, not content.",
+   "D": "D reads everything upfront instead of building understanding incrementally."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.2",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "You are asked to add comprehensive tests to a 400-module legacy codebase with unknown structure and undocumented dependencies. Which approach fits best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Chain fixed steps in alphabetical order, one module at a time, generating tests with identical instructions for each module."
+   },
+   {
+    "key": "B",
+    "text": "Give one prompt that lists all modules and ask for tests across the entire codebase in a single pass."
+   },
+   {
+    "key": "C",
+    "text": "Map the structure first, identify high-impact areas, then create a prioritized plan that adapts as dependencies are discovered."
+   },
+   {
+    "key": "D",
+    "text": "Ask for tests for the modules with the lowest coverage first, and fix the resulting failures in one later session."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Open-ended tasks call for mapping the structure, identifying high-impact areas, and a prioritized plan that adapts as dependencies appear.",
+  "why_others_wrong": {
+   "A": "A is a fixed chain that ignores dependencies and impact.",
+   "B": "B overloads a single pass.",
+   "D": "D skips mapping, so order is driven by coverage alone and failures are deferred."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.3",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team wants a shared Jira integration for everyone, with each developer using their own token, and one developer wants to try an experimental database server without affecting teammates. What setup is best?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Place both servers in the project's .mcp.json so that everyone has the same tools, and let developers ignore the experimental one if they do not want it in their sessions."
+   },
+   {
+    "key": "B",
+    "text": "Put a community Jira server in project-scoped .mcp.json with ${JIRA_TOKEN} expansion, and the experimental server in that developer's ~/.claude.json."
+   },
+   {
+    "key": "C",
+    "text": "Put both servers in each developer's ~/.claude.json, and document the Jira setup steps in the repository's README."
+   },
+   {
+    "key": "D",
+    "text": "Build a custom Jira MCP server for the team, and reference its token directly in .mcp.json for convenience."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Shared tooling belongs in project-scoped .mcp.json with environment variable expansion for the token, personal or experimental servers in user-scoped ~/.claude.json, and a community server suits a standard integration.",
+  "why_others_wrong": {
+   "A": "A pushes a personal server onto teammates.",
+   "C": "C leaves shared tooling to manual setup.",
+   "D": "D builds custom where a community server fits and places a secret in a committed file."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.4",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Despite a system prompt rule, an agent twice ran Bash commands that modified production config files. Policy allows no such modifications. Which fix provides the strongest guarantee?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Rewrite the rule in bold at the top of the system prompt, and repeat it before each tool call the agent makes during a run."
+   },
+   {
+    "key": "B",
+    "text": "Add a PostToolUse hook that detects modified production files and reverts the changes after the command has run."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples showing the agent declining to run commands that touch production config files, including a case with a plausible justification."
+   },
+   {
+    "key": "D",
+    "text": "Add a hook on outgoing tool calls that blocks Bash commands targeting production config files and redirects to an approval workflow."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "A hook on outgoing tool calls enforces the compliance rule deterministically before the command runs.",
+  "why_others_wrong": {
+   "A": "A and C depend on probabilistic compliance.",
+   "C": "A and C depend on probabilistic compliance.",
+   "B": "B acts after the modification has happened, so the violation still occurs."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.5",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Before adding a consumer to an event bus spanning 60 services, you explored it in the main session, and search output consumed 70% of the context window, leaving little room for implementation. How should the work be restructured?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Continue in the main session, and run /compact after discovery so that the output is condensed before the implementation phase."
+   },
+   {
+    "key": "B",
+    "text": "Delegate discovery to an Explore subagent that returns a summary, plan the design in plan mode, then implement through direct execution."
+   },
+   {
+    "key": "C",
+    "text": "Skip further exploration and begin implementing, then correct mistakes as the tests reveal them."
+   },
+   {
+    "key": "D",
+    "text": "Split the work into two sessions and resume the first with --resume, so context from the exploration keeps accumulating."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "The Explore subagent isolates verbose discovery and returns a summary, plan mode supports the design phase, and direct execution implements it.",
+  "why_others_wrong": {
+   "A": "A condenses output only after the context has been consumed.",
+   "C": "C skips discovery for a change with architectural implications.",
+   "D": "D keeps accumulating exploration context in the same thread."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.6",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 2,
+  "task_statement": "2.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "You must find where the message 'Payment declined: code 51' originates and understand how it propagates through a large codebase. Which TWO approaches are most effective? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Grep for the message string to find the places where it is raised."
+   },
+   {
+    "key": "B",
+    "text": "Glob for **/*Payment* and treat the matching files as the places where the message is raised."
+   },
+   {
+    "key": "C",
+    "text": "Read all files under src/ first, so that a full picture exists before any tracing begins."
+   },
+   {
+    "key": "D",
+    "text": "Glob for test files that mention declines and trust their names to describe the code paths."
+   },
+   {
+    "key": "E",
+    "text": "Read the matching files and follow imports step by step to trace the flow."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "E"
+  ],
+  "explanation": "Grep searches content for strings such as error messages, and tracing flows is done incrementally by reading matches and following imports.",
+  "why_others_wrong": {
+   "B": "B uses Glob, which matches file names, not content.",
+   "C": "C reads everything upfront.",
+   "D": "D trusts file names for behavior."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.7",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.7",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "After a three-hour analysis of an auth module, you want to compare two refactoring strategies from the same understanding, and tomorrow you will continue the named session auth-investigation after teammates change a few files. Which TWO actions are best? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Try strategy one, then strategy two, in the same session so each benefits from the other's context."
+   },
+   {
+    "key": "B",
+    "text": "Use fork_session to create independent branches from the shared analysis baseline, one per strategy."
+   },
+   {
+    "key": "C",
+    "text": "Start a new session each day without notes, because resuming sessions is unreliable."
+   },
+   {
+    "key": "D",
+    "text": "Resume tomorrow with --resume auth-investigation and tell Claude which files changed, so it re-analyzes those."
+   },
+   {
+    "key": "E",
+    "text": "Create the two branches as subagents of the current session, which share the session's memory between invocations."
+   }
+  ],
+  "answer_keys": [
+   "B",
+   "D"
+  ],
+  "explanation": "fork_session creates independent branches from a shared baseline, and resuming a named session with a note on changed files supports targeted re-analysis.",
+  "why_others_wrong": {
+   "A": "A lets one strategy contaminate the other.",
+   "C": "C discards valid context.",
+   "E": "E is wrong because subagents do not share memory between invocations."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.8",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 3,
+  "task_statement": "3.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A developer wants a stricter personal version of the team's project skill /review, and wants it to prompt for a target branch when invoked without arguments, without affecting teammates. What is the best approach?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Create a personal skill under ~/.claude/skills/ with a different name, and add an argument-hint to its frontmatter."
+   },
+   {
+    "key": "B",
+    "text": "Create ~/.claude/skills/review with the same name, so that the personal version replaces the team's version for that developer."
+   },
+   {
+    "key": "C",
+    "text": "Edit .claude/skills/review/SKILL.md locally, add it to .gitignore, and leave the team's committed file unchanged."
+   },
+   {
+    "key": "D",
+    "text": "Add the stricter checks to a section of the project CLAUDE.md, and select them with an argument when needed."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Personal variants go in ~/.claude/skills/ under a different name, and argument-hint shows the expected argument during autocomplete.",
+  "why_others_wrong": {
+   "B": "B is not ambiguous: personal skills take precedence over project skills with the same name, so /review would run the personal version, but that hides the team's /review from this developer.",
+   "C": "C diverges from the team's committed file through local edits.",
+   "D": "D uses always-loaded context for an on-demand workflow."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.9",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A coordinator for a developer-productivity agent keeps sending documentation tasks to its test-writer subagent and test tasks to its doc-writer subagent. Each AgentDefinition has a name and the same set of tools. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Give every subagent all available tools so that either can handle any task the coordinator sends."
+   },
+   {
+    "key": "B",
+    "text": "Add keyword rules to the coordinator prompt that route messages with the word test or doc to the matching subagent."
+   },
+   {
+    "key": "C",
+    "text": "Invoke both subagents for each request and merge their answers in the coordinator."
+   },
+   {
+    "key": "D",
+    "text": "Give each AgentDefinition a precise description, a focused system prompt, and tool restrictions matching its role."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "AgentDefinition configuration comprises a description, system prompt, and tool restrictions, which together define each subagent's role and let the coordinator route correctly.",
+  "why_others_wrong": {
+   "A": "A removes specialization and invites misuse.",
+   "B": "B uses keyword routing in place of the coordinator's judgment from descriptions.",
+   "C": "C wastes work and defeats selection."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-4.10",
+  "source": "third_party_mock",
+  "scenario": "S4",
+  "domain": 1,
+  "task_statement": "1.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "An agent calls Grep for 'TODO(auth)'. Your code runs it and prints the matches to the console, then sends the next request containing the user's message and the assistant's tool_use turn. The agent calls the same Grep again, repeatedly. What is the root cause and fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "The model's max_tokens is too low to process the results, so raise it until the model can finish its answer without being cut off."
+   },
+   {
+    "key": "B",
+    "text": "The loop has no iteration limit, so add a cap of ten iterations and stop the loop when that cap is reached during a run."
+   },
+   {
+    "key": "C",
+    "text": "The tool result was not added to the history, so append a result block that references the call before the next request."
+   },
+   {
+    "key": "D",
+    "text": "The model is repeating itself because tool_choice is auto, so force the Grep tool for the next request to focus its behavior."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The model can reason about tool output only if the tool result is appended to the conversation history before the next request.",
+  "why_others_wrong": {
+   "A": "A and B treat symptoms, and an iteration cap is not the primary fix.",
+   "B": "A and B treat symptoms, and an iteration cap is not the primary fix.",
+   "D": "D forces more of the same call."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.1",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A CI step runs claude -p with a review prompt and --output-format json, but the script that posts inline PR comments fails because the findings do not match the expected structure. Which change is most appropriate?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a sentence to the prompt telling Claude to respond with JSON matching the expected structure and nothing else."
+   },
+   {
+    "key": "B",
+    "text": "Parse the output with a regular expression that extracts the first JSON-looking block from the returned text."
+   },
+   {
+    "key": "C",
+    "text": "Rely on --output-format json alone, since it enforces the structure of the individual findings in the output."
+   },
+   {
+    "key": "D",
+    "text": "Add --json-schema with a findings schema alongside --output-format json, so that output is machine-parseable and shaped as expected."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "--output-format json with --json-schema produces machine-parseable structured findings.",
+  "why_others_wrong": {
+   "A": "A is a prompt-only request that does not enforce structure.",
+   "B": "B is fragile parsing.",
+   "C": "C is wrong because --output-format json alone does not enforce a findings schema."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.2",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A review bot reports many minor style comments and local-pattern nitpicks. Developers have started ignoring all of its comments, including accurate security findings. What is the best response?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Define explicit categories to report (bugs, security) and to skip (minor style, local patterns), and pause the noisy categories while you refine them."
+   },
+   {
+    "key": "B",
+    "text": "Add an instruction to be conservative and report only high-confidence findings in every review that the bot runs on pull requests."
+   },
+   {
+    "key": "C",
+    "text": "Have the model rate its confidence for each finding and discard those below a threshold that the team chooses after reviewing sample output."
+   },
+   {
+    "key": "D",
+    "text": "Run the review three times and post only the findings that appear in at least two of the runs, which filters out one-off comments."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Explicit categorical criteria beat vague instructions, and temporarily disabling noisy categories protects developer trust while prompts improve.",
+  "why_others_wrong": {
+   "B": "B and C use general or confidence-based filtering, which the guide says fails to improve precision.",
+   "C": "B and C use general or confidence-based filtering, which the guide says fails to improve precision.",
+   "D": "D suppresses real bugs that appear intermittently."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.3",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A nightly audit of newly merged code must deliver results within 36 hours of a merge. Message Batches API jobs can take up to 24 hours with no guaranteed latency. How often should batches be submitted to meet the SLA?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Every 24 hours, since each batch finishes within 24 hours and the audit then completes within that window."
+   },
+   {
+    "key": "B",
+    "text": "Every 14 hours, which gives frequent coverage while leaving the batch processing window intact for each job."
+   },
+   {
+    "key": "C",
+    "text": "Every 6 hours, so that waiting time before submission plus the 24-hour processing window stays within 36 hours."
+   },
+   {
+    "key": "D",
+    "text": "As each merge occurs, relying on batches usually finishing well before the 24-hour limit is reached."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "The worst-case wait before submission plus the 24-hour batch window must fit within the SLA: 6 + 24 = 30 hours is within 36. 24 + 24 = 48 and 14 + 24 = 38 both exceed it.",
+  "why_others_wrong": {
+   "D": "D relies on batches finishing early, but there is no guaranteed latency SLA.",
+   "A": "The worst-case wait before submission plus the 24-hour batch window must fit within the SLA: 6 + 24 = 30 hours is within 36. 24 + 24 = 48 and 14 + 24 = 38 both exceed it. D relies on batches finishing early, but there is no guaranteed latency SLA.",
+   "B": "The worst-case wait before submission plus the 24-hour batch window must fit within the SLA: 6 + 24 = 30 hours is within 36. 24 + 24 = 48 and 14 + 24 = 38 both exceed it. D relies on batches finishing early, but there is no guaranteed latency SLA."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.4",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After each new commit, the CI review re-runs and posts comments on issues already reported on earlier commits, which developers have started ignoring. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Delete every earlier review comment before each run, and post the complete set of findings again."
+   },
+   {
+    "key": "B",
+    "text": "Include the prior review findings in context and instruct Claude to report only new issues or ones that remain unaddressed."
+   },
+   {
+    "key": "C",
+    "text": "Compare comment text with a hash after generation and skip any exact duplicate before posting it."
+   },
+   {
+    "key": "D",
+    "text": "Run the review on the final commit of each pull request, and ignore the intermediate commits."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Providing prior findings and instructing Claude to report only new or still-unaddressed issues avoids duplicates.",
+  "why_others_wrong": {
+   "A": "A re-posts everything.",
+   "C": "C misses reworded duplicates.",
+   "D": "D delays feedback and loses coverage of intermediate commits."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.5",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "The same Claude session writes code and then reviews it, and its reviews rarely find problems that human reviewers later catch. Which TWO changes improve defect detection? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Turn on extended thinking in the same session and instruct it to review its own code critically before it reports findings."
+   },
+   {
+    "key": "B",
+    "text": "Tell the session at the start of the review to assume the code contains at least three bugs."
+   },
+   {
+    "key": "C",
+    "text": "Use a second, independent Claude instance without the generator's reasoning context to review the code."
+   },
+   {
+    "key": "D",
+    "text": "Re-run the review later in the same session, after /compact has condensed the context of the earlier generation work."
+   },
+   {
+    "key": "E",
+    "text": "Split the review into a focused pass on each file for local defects plus a separate cross-file integration pass, run by the independent instance."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "E"
+  ],
+  "explanation": "A second independent instance without the generator's reasoning context catches subtle issues better than self-review, and splitting the review into per-file local passes plus a cross-file integration pass avoids attention dilution and contradictory findings.",
+  "why_others_wrong": {
+   "A": "A is self-review with extended thinking, which independent instances outperform.",
+   "B": "B adds a self-review instruction with the same limitation.",
+   "D": "D stays in the same session, so the review is still not independent."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.6",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Review comments arrive in inconsistent formats, some lacking severity or location, and the bot flags acceptable local patterns as issues even though the prompt contains detailed prose rules. Which change addresses both problems?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Extend the prose rules with more detailed descriptions of each severity level, each acceptable pattern, and the exact order of the fields."
+   },
+   {
+    "key": "B",
+    "text": "Add a JSON schema requiring location, issue, severity, and fix, and leave the judgment criteria in the prompt unchanged by the schema."
+   },
+   {
+    "key": "C",
+    "text": "Lower the sampling temperature, so the model follows the existing instructions more consistently across runs and across files."
+   },
+   {
+    "key": "D",
+    "text": "Add 2 to 4 few-shot examples showing the format (location, issue, severity, fix) and acceptable patterns versus genuine issues."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Few-shot examples are the most effective way to get consistent format and to teach the model to generalize judgment, including acceptable versus genuine issues.",
+  "why_others_wrong": {
+   "A": "A extends prose that already underperforms.",
+   "B": "B fixes format but not judgment.",
+   "C": "C does not address either problem."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.7",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 1,
+  "task_statement": "1.6",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The team has two Claude Code jobs: (1) a per-PR review covering the same four aspects on 20 to 25 files, which shows attention dilution and contradictory comments, and (2) a weekly investigation of intermittent test failures with an unknown cause. How should each be decomposed?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Use a dynamic adaptive plan for both jobs, since each run involves different files, different findings, and different amounts of context to examine."
+   },
+   {
+    "key": "B",
+    "text": "Use a fixed prompt chain for both jobs, since fixed chains give repeatable and auditable behavior and are easier to debug in production."
+   },
+   {
+    "key": "C",
+    "text": "Use per-file passes plus a cross-file integration pass for the review, and an adaptive, findings-driven plan for the investigation."
+   },
+   {
+    "key": "D",
+    "text": "Use a dynamic plan for the review, and a fixed chain of lint, unit test, and integration test steps for the investigation of failures."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Prompt chaining suits predictable multi-aspect reviews, with per-file local passes and a cross-file integration pass to avoid attention dilution, while dynamic decomposition suits open-ended investigation. A, B, and D apply the wrong pattern to at least one job.",
+  "why_others_wrong": {
+   "A": "Prompt chaining suits predictable multi-aspect reviews, with per-file local passes and a cross-file integration pass to avoid attention dilution, while dynamic decomposition suits open-ended investigation. A, B, and D apply the wrong pattern to at least one job.",
+   "B": "Prompt chaining suits predictable multi-aspect reviews, with per-file local passes and a cross-file integration pass to avoid attention dilution, while dynamic decomposition suits open-ended investigation. A, B, and D apply the wrong pattern to at least one job.",
+   "D": "Prompt chaining suits predictable multi-aspect reviews, with per-file local passes and a cross-file integration pass to avoid attention dilution, while dynamic decomposition suits open-ended investigation. A, B, and D apply the wrong pattern to at least one job."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.8",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Developers dismiss about 30% of the review findings posted as inline comments. The team wants to find out systematically which kinds of code trigger the dismissed findings. What should be added to the output?",
+  "options": [
+   {
+    "key": "A",
+    "text": "A detected_pattern field in each finding recording the code construct that triggered it, so dismissals can be analyzed by pattern."
+   },
+   {
+    "key": "B",
+    "text": "A severity field only, since dismissals correlate with low severity and that correlation will explain the pattern across pull requests."
+   },
+   {
+    "key": "C",
+    "text": "A free-text field in which developers type why they dismissed the finding, collected and read once each month by the team."
+   },
+   {
+    "key": "D",
+    "text": "A count of total findings per pull request, which will show whether the volume of findings predicts dismissal by developers."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "A detected_pattern field tracks which constructs trigger findings, enabling systematic analysis of dismissal patterns. B, C, and D do not record the construct, so grouping dismissals by code type is not possible.",
+  "why_others_wrong": {
+   "B": "A detected_pattern field tracks which constructs trigger findings, enabling systematic analysis of dismissal patterns. B, C, and D do not record the construct, so grouping dismissals by code type is not possible.",
+   "C": "A detected_pattern field tracks which constructs trigger findings, enabling systematic analysis of dismissal patterns. B, C, and D do not record the construct, so grouping dismissals by code type is not possible.",
+   "D": "A detected_pattern field tracks which constructs trigger findings, enabling systematic analysis of dismissal patterns. B, C, and D do not record the construct, so grouping dismissals by code type is not possible."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.9",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 3,
+  "task_statement": "3.6",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A CI job generates unit tests, but many are trivial or duplicate scenarios the suite already covers. Which TWO changes improve the output? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Document testing standards, criteria for valuable tests, and available fixtures in CLAUDE.md for the CI-invoked session."
+   },
+   {
+    "key": "B",
+    "text": "Provide the existing test files in context so generation avoids suggesting scenarios the suite already covers."
+   },
+   {
+    "key": "C",
+    "text": "Remove the -p flag so that Claude can ask clarifying questions about which tests are valuable before it generates them."
+   },
+   {
+    "key": "D",
+    "text": "Add --output-format json, which improves the quality of the generated tests by giving them a consistent structure."
+   },
+   {
+    "key": "E",
+    "text": "Generate the tests in the same session that wrote the code, so that it knows the implementation details and design intent."
+   }
+  ],
+  "answer_keys": [
+   "A",
+   "B"
+  ],
+  "explanation": "CLAUDE.md supplies testing standards, valuable test criteria, and fixtures, and existing test files in context prevent duplicate scenarios.",
+  "why_others_wrong": {
+   "C": "C removes -p, which makes the job hang waiting for interactive input.",
+   "D": "D changes the output format, not test value.",
+   "E": "E relies on the generating session, which is less effective at independent judgment."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-5.10",
+  "source": "third_party_mock",
+  "scenario": "S5",
+  "domain": 4,
+  "task_statement": "4.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The same string-concatenated SQL query is labeled critical in one PR and medium in another. The prompt says to classify severity sensibly. What should change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Tell the model to keep its severity labels consistent across all of the reviews it performs."
+   },
+   {
+    "key": "B",
+    "text": "Define explicit severity criteria with a concrete code example for each severity level."
+   },
+   {
+    "key": "C",
+    "text": "Drop low-confidence findings so that only the most certain labels are posted to the pull request."
+   },
+   {
+    "key": "D",
+    "text": "Add a post-processing script that rewrites severity labels using a table keyed by finding title."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Explicit severity criteria with concrete code examples per level give consistent classification.",
+  "why_others_wrong": {
+   "A": "A is a vague instruction.",
+   "C": "C filters rather than classifies.",
+   "D": "D patches labels by title, which cannot distinguish how the same title differs across contexts."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.1",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Incoming documents may be invoices, receipts, or contracts, each with its own extraction tool and schema, and the type is unknown when the call is made. With tool_choice set to auto, about 6% of responses come back as conversational text. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Force the invoice extraction tool, which covers most documents, and leave fields null where they do not apply."
+   },
+   {
+    "key": "B",
+    "text": "Keep auto and add a system prompt instruction to respond with an extraction tool call rather than text."
+   },
+   {
+    "key": "C",
+    "text": "Set tool_choice to any, so the model must call one of the extraction tools and can choose the matching one."
+   },
+   {
+    "key": "D",
+    "text": "Ask for JSON in the prompt text and parse the response, instead of using tools for extraction."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "tool_choice any guarantees a tool call while letting the model pick the matching schema when the document type is unknown.",
+  "why_others_wrong": {
+   "A": "A forces one schema regardless of type.",
+   "B": "B depends on prompt compliance and leaves auto in place.",
+   "D": "D gives up schema-enforced tool output, reintroducing syntax errors."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.2",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.4",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A validation-retry loop appends the specific validation errors and retries up to three times. Retries fix date-format mismatches, but 8% of documents still fail on required field po_number, which appears only in a purchase order that was never provided. What should change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Increase the retry limit to six for every error type, so persistent cases get more opportunities to succeed before they are flagged."
+   },
+   {
+    "key": "B",
+    "text": "Strengthen the prompt, stating that po_number must be found and that the answer cannot be left empty under any circumstances."
+   },
+   {
+    "key": "C",
+    "text": "Make the model return a best-guess po_number from nearby text, flagged for review by a person before the data is used downstream."
+   },
+   {
+    "key": "D",
+    "text": "Retry format and structural failures with the specific errors, but stop when the information is absent and route those to review or return null."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Retry with specific errors works for format and structural failures but is ineffective when the information is absent from the source.",
+  "why_others_wrong": {
+   "A": "A and B spend more effort on cases where retry cannot succeed.",
+   "B": "A and B spend more effort on cases where retry cannot succeed.",
+   "C": "C fabricates a value."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.3",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Extraction accuracy is 97% overall on the validation set. The team wants to auto-accept high-confidence extractions and cut human review by 80%. Which step should come first?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Proceed, since 97% exceeds the team's 95% target and human review capacity is limited and costly."
+   },
+   {
+    "key": "B",
+    "text": "Measure accuracy by document type and by field to confirm consistent performance before reducing review."
+   },
+   {
+    "key": "C",
+    "text": "Increase the validation set size, and recompute the overall accuracy with a tighter confidence interval around the estimate."
+   },
+   {
+    "key": "D",
+    "text": "Average the model's self-reported confidence across the set, and set the acceptance threshold at that average for all fields."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Aggregate accuracy can mask weak document types or fields, so segment accuracy must be verified before reducing review.",
+  "why_others_wrong": {
+   "A": "A trusts the aggregate.",
+   "C": "C refines the aggregate without segmentation.",
+   "D": "D uses an uncalibrated confidence average."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.4",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "The schema requires vat_number, and for receipts that show no VAT number the model returns plausible-looking invented values. The output passes schema validation. What is the best change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make vat_number optional and nullable, so the model can return null when the document does not contain it."
+   },
+   {
+    "key": "B",
+    "text": "Add strict mode to the schema, which prevents the model from outputting values that are not in the document."
+   },
+   {
+    "key": "C",
+    "text": "Add an instruction to double-check each required field against the document before answering."
+   },
+   {
+    "key": "D",
+    "text": "Add few-shot examples of receipts with a VAT number, so the model learns what real ones look like."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Optional and nullable fields stop the model from fabricating values to satisfy required fields.",
+  "why_others_wrong": {
+   "B": "B is wrong because strict mode eliminates syntax errors but not semantic ones.",
+   "C": "C and D leave the incentive to fabricate in place.",
+   "D": "C and D leave the incentive to fabricate in place."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.5",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 2,
+  "task_statement": "2.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Each document must first go through extract_metadata (document type and language) before enrichment tools run. Occasionally the model calls an enrichment tool first, producing results that assume the wrong language. Which configuration fixes this?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Set tool_choice to any so the model must call a tool, which keeps it from skipping straight to enrichment."
+   },
+   {
+    "key": "B",
+    "text": "Keep tool_choice at auto and state in the system prompt that extract_metadata comes first."
+   },
+   {
+    "key": "C",
+    "text": "Force extract_metadata on every request in the conversation so that the metadata is refreshed on each turn."
+   },
+   {
+    "key": "D",
+    "text": "Force extract_metadata on the first request, then handle enrichment in follow-up turns."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Forced tool selection on the first request guarantees extract_metadata runs first, and later steps proceed in follow-up turns.",
+  "why_others_wrong": {
+   "A": "A guarantees some tool call, not which one.",
+   "B": "B is probabilistic.",
+   "C": "C would force the same tool on every turn, so the workflow could never move on to enrichment."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.6",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.5",
+  "type": "multi",
+  "select_count": 2,
+  "stem": "A batch of 100 documents completes with 7 failures caused by documents exceeding context limits. The team will run similar batches weekly. Which TWO actions are best? (Select TWO.)",
+  "options": [
+   {
+    "key": "A",
+    "text": "Resubmit the entire batch, so that all results come from the same run and the output is consistent across documents."
+   },
+   {
+    "key": "B",
+    "text": "Move the weekly job to the synchronous API for all documents, because batch processing cannot handle failures."
+   },
+   {
+    "key": "C",
+    "text": "Resubmit only the failed documents identified by custom_id, after modifying them, such as chunking those that exceeded limits."
+   },
+   {
+    "key": "D",
+    "text": "Refine the prompt on a small sample before large batches, to improve first-pass success and reduce resubmissions."
+   },
+   {
+    "key": "E",
+    "text": "Have the batch requests fetch missing context through multi-turn tool calls during processing, so oversized documents succeed."
+   }
+  ],
+  "answer_keys": [
+   "C",
+   "D"
+  ],
+  "explanation": "Failures are identified by custom_id and resubmitted with modifications, and refining the prompt on a sample first improves first-pass success.",
+  "why_others_wrong": {
+   "A": "A repeats work that succeeded.",
+   "B": "B overstates the limitation and gives up batch cost savings.",
+   "E": "E is wrong because batch requests cannot execute tools mid-request."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.7",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.5",
+  "type": "single",
+  "select_count": 1,
+  "stem": "After launch, high-confidence extractions skip human review. The team wants to keep measuring the error rate in that stream and detect new error patterns. Which practice fits?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Stratified random sampling of the high-confidence extractions, across document types and fields, reviewed by humans on an ongoing basis."
+   },
+   {
+    "key": "B",
+    "text": "Review the low-confidence extractions, since those carry the highest error risk, and leave the rest unreviewed."
+   },
+   {
+    "key": "C",
+    "text": "Review the first 1% of each day's high-confidence extractions, selected by arrival order."
+   },
+   {
+    "key": "D",
+    "text": "Trust the calibrated confidence scores and re-calibrate once a year against a fresh labeled set."
+   }
+  ],
+  "answer_keys": [
+   "A"
+  ],
+  "explanation": "Stratified random sampling of high-confidence extractions measures error rates and detects novel patterns across segments.",
+  "why_others_wrong": {
+   "B": "B leaves the auto-accepted stream unmeasured.",
+   "C": "C samples by arrival order, which does not represent segments.",
+   "D": "D lacks ongoing validation."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.8",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.2",
+  "type": "single",
+  "select_count": 1,
+  "stem": "Extractions return null for methodology when it is described in narrative text rather than under a methodology heading, and miss citations when they are inline instead of in a bibliography. Detailed instructions did not help. What is the most effective change?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Make methodology and citations required fields, so the model searches harder before returning an answer for each document."
+   },
+   {
+    "key": "B",
+    "text": "Add an instruction to search the entire document carefully and not to stop at section headings when looking for fields."
+   },
+   {
+    "key": "C",
+    "text": "Add few-shot examples of correct extraction from varied structures, including inline citations and embedded methodology."
+   },
+   {
+    "key": "D",
+    "text": "Increase max_tokens so the model has room to reason about where the information might be found in the document."
+   }
+  ],
+  "answer_keys": [
+   "C"
+  ],
+  "explanation": "Few-shot examples covering varied document structures address empty or null extraction of fields and help generalization.",
+  "why_others_wrong": {
+   "A": "A makes fields required, which risks fabrication.",
+   "B": "B and D restate effort without demonstrating the structures.",
+   "D": "B and D restate effort without demonstrating the structures."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.9",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 4,
+  "task_statement": "4.3",
+  "type": "single",
+  "select_count": 1,
+  "stem": "In 4% of extractions, the line items do not sum to the invoice total even though the output passes schema validation. What should be added?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Switch to strict mode for the schema, which prevents inconsistent values from appearing in the extraction output for any invoice."
+   },
+   {
+    "key": "B",
+    "text": "Extract calculated_total alongside stated_total and flag discrepancies, with a conflict_detected flag for inconsistent source data."
+   },
+   {
+    "key": "C",
+    "text": "Force the extraction tool with tool_choice so that the model produces consistent totals for each invoice that it reads."
+   },
+   {
+    "key": "D",
+    "text": "Add more few-shot examples of invoices with correct totals to the extraction prompt, covering different layouts and vendors."
+   }
+  ],
+  "answer_keys": [
+   "B"
+  ],
+  "explanation": "Schema validation catches syntax errors, but semantic errors such as totals that do not sum need calculated_total next to stated_total and conflict flags.",
+  "why_others_wrong": {
+   "A": "A is wrong because strict mode does not catch semantic errors.",
+   "C": "C controls which tool is called, not value consistency.",
+   "D": "D is partial, since examples cannot guarantee arithmetic consistency."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ },
+ {
+  "id": "M-6.10",
+  "source": "third_party_mock",
+  "scenario": "S6",
+  "domain": 5,
+  "task_statement": "5.1",
+  "type": "single",
+  "select_count": 1,
+  "stem": "A synthesis step receives findings from 12 documents concatenated into one input. Reports consistently omit findings from documents 5 to 8, while documents at the beginning and end are well covered. What is the best fix?",
+  "options": [
+   {
+    "key": "A",
+    "text": "Move to a model with a larger context window, so that the middle of the input is processed as reliably."
+   },
+   {
+    "key": "B",
+    "text": "Shuffle the document order randomly on each run so that omissions average out across runs."
+   },
+   {
+    "key": "C",
+    "text": "Instruct the model to be thorough and to cover every document in its answer."
+   },
+   {
+    "key": "D",
+    "text": "Place a summary of key findings at the beginning and organize the detailed results with explicit section headers."
+   }
+  ],
+  "answer_keys": [
+   "D"
+  ],
+  "explanation": "Position effects are mitigated by placing key-findings summaries at the beginning and using explicit section headers.",
+  "why_others_wrong": {
+   "A": "A is wrong because larger windows do not fix the lost-in-the-middle effect.",
+   "B": "B randomizes rather than fixes.",
+   "C": "C is an instruction that does not change how the model processes the middle of long inputs."
+  },
+  "difficulty": 2,
+  "doc_refs": [],
+  "tags": [
+   "bank:medium"
+  ],
+  "shuffled": true
+ }
+]
